@@ -717,8 +717,9 @@ protected:
     bool TriggersDisabled();
 
     /**
-     * Lifts the character body onto the floor if the enemy was placed with its feet slightly
-     * inside static floor geometry (e.g. servant_grunt_4 in 22_torture_chancel is 15 cm into the bridge).
+     * Lifts the character body onto the floor if the enemy was placed with its feet below a static
+     * floor that cuts through its body (e.g. in 22_torture_chancel servant_grunt_4 is 15 cm into the
+     * bridge and servant_grunt_5 is 1.25 m under the floor of the room it patrols).
      */
     void LiftFeetOutOfFloor();
 

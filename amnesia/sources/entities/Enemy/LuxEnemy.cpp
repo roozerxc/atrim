@@ -2345,37 +2345,57 @@ void iLuxEnemy::LiftFeetOutOfFloor()
         return;
     }
 
-    //Only small misplacements are corrected. Anything deeper is left as the map has it.
-    const float fMaxLift = 0.5f;
-
+    //Look for floor inside the body's height: a floor that cuts through the body means the
+    //enemy was placed too low (servant_grunt_4 in 22_torture_chancel: 0.15 m into the bridge,
+    //servant_grunt_5: 1.25 m under the floor plane of the room it patrols). Anything below the
+    //feet is left alone, as are enemies whose whole body is under the floor.
     cVector3f vFeet = mpCharBody->GetFeetPosition();
-    cVector3f vStart = vFeet + cVector3f(0, fMaxLift, 0);
+    float fBodyHeight = mpCharBody->GetSize().y;
 
-    //Static, character colliding bodies only (no props, no characters).
-    cLuxClosestCharColliderCallback callback;
-    callback.Reset();
-    callback.mbCheckDynamic = false;
-    mpMap->GetPhysicsWorld()->CastRay(&callback, vStart, vFeet, true, true, false, true);
+    cVector3f vStart = vFeet + cVector3f(0, fBodyHeight, 0);
+    float fLowestFloorY = 0;
+    bool bFoundFloor = false;
 
-    if(callback.mpClosestBody == NULL)
+    //Walk down through the hits, keeping the lowest floor-like surface above the feet, so a
+    //static shelf or ledge at head height is not picked over the floor underneath it.
+    for(int i = 0; i < 8; ++i)
+    {
+        if(vStart.y <= vFeet.y + 0.005f)
+        {
+            break;
+        }
+
+        //Static, character colliding bodies only (no props, no characters).
+        cLuxClosestCharColliderCallback callback;
+        callback.Reset();
+        callback.mbCheckDynamic = false;
+        mpMap->GetPhysicsWorld()->CastRay(&callback, vStart, vFeet, true, true, false, true);
+
+        if(callback.mpClosestBody == NULL)
+        {
+            break;
+        }
+
+        float fHitY = vStart.y - callback.mfClosestDist;
+
+        //Must be floor-like, so walls, slopes and undersides are skipped.
+        if(callback.mvClosestNormal.y >= 0.7f && fHitY > vFeet.y + 0.005f)
+        {
+            fLowestFloorY = fHitY;
+            bFoundFloor = true;
+        }
+
+        vStart.y = fHitY - 0.01f;
+    }
+
+    if(bFoundFloor == false)
     {
         return;
     }
-    //Must be floor-like, so a sloped wall or the underside of something is not used.
-    if(callback.mvClosestNormal.y < 0.7f)
-    {
-        return;
-    }
 
-    float fFloorY = vStart.y - callback.mfClosestDist;
-    if(fFloorY <= vFeet.y + 0.005f)
-    {
-        return;
-    }
+    Warning("Enemy '%s' was placed %.3f below the floor, lifting it onto the floor.\n", msName.c_str(), fLowestFloorY - vFeet.y);
 
-    Warning("Enemy '%s' was placed %.3f below the floor, lifting it onto the floor.\n", msName.c_str(), fFloorY - vFeet.y);
-
-    vFeet.y = fFloorY + 0.01f;
+    vFeet.y = fLowestFloorY + 0.01f;
     mpCharBody->SetFeetPosition(vFeet);
 }
 
