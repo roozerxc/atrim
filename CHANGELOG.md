@@ -15,17 +15,21 @@
 - Added "Run (toggle)" action, bound to clicking the left stick on gamepads by default
 - Added SDL2 game controller database support (`gamecontrollerdb.txt`) and SDL2 controller button names in `user_keys.cfg`
 - Added Shader Warming option in the advanced graphics settings (`ShaderWarming` in `main_settings.cfg`) to precompile shaders before loading maps and saves, skipping shaders recorded under other graphics settings
-- Added support for custom player hands and hand objects (such as the lantern) in Custom Stories, without a Full Conversion or an edited `resources.cfg`
+- Added support for Custom Stories replacing base game files (including player hands and hand objects such as the lantern) without a Full Conversion or an edited `resources.cfg`, while core engine files stay protected
 - Added support for graphics drivers that are only able to compile OpenGL 2.0/GLSL 1.10 shader code
 - Added toggles to force-disable post effects and to force vertex arrays without VBOs
+- Added upscaled English main menu font from version 1.5
 - Added Xbox-style gamepad layout for controllers passed through by Wine
 - Allowed `B` to be bound in the gamepad input settings (`Start` cancels instead)
 - Enabled the lite G-buffer by default, which drops the normals target when the lite light shader is used
 - Fixed and restored broken gamepad support from version 1.3, making DirectInput controllers work again
 - Fixed billboards and lamp halos popping in and out or shining through walls
 - Fixed billboards and halos of inactive lamps being visible before the lamp was activated
+- Fixed broken door pieces hurting enemies and making them flinch instead of going through the door (e.g. the Brute in `27_torture_chancel_redux`)
 - Fixed broken map cache loading and building
 - Fixed camera and hand sway jitter at high frame rates
+- Fixed characters and props sinking into or falling through static meshes while touching a wall (e.g. the bridges in `22_torture_chancel`)
+- Fixed checkboxes only toggling when the gamepad or keyboard button was released
 - Fixed color banding and crushing in the gamma shader
 - Fixed CPU stalls from occlusion query reuse and late query results (`OcclusionCullingLatency` in `main_settings.cfg`)
 - Fixed crash from G-buffer layouts with an unsupported number of textures
@@ -38,19 +42,25 @@
 - Fixed decal bleeding caused by polygon offset
 - Fixed doors, drawers, levers, sliders and valves not responding properly at low frame rates
 - Fixed emotion flash text disappearing at some flashback intensity values
+- Fixed enemies freezing in a T/A-pose after breaking doors
+- Fixed enemies placed below or partly inside the floor getting stuck or sinking through it
+- Fixed enemies treating standing still as being stuck, which made them skip patrol nodes
 - Fixed enemy music not coming back after its stream stopped or failed to play (e.g. map ambience playing during a water lurker chase)
 - Fixed entities with zero scale or broken transforms making entire maps flicker (e.g. Lifeless - Descent Into Abandon)
+- Fixed flashbacks and emotion flashes making idle enemies start patrolling and patrolling enemies stop and re-path
 - Fixed frame time histogram rounding that made 0.1% lows faster than 1% lows
 - Fixed gamepad and keyboard navigation getting stuck on hidden or disabled menu options
 - Fixed gamepad and keyboard navigation in the advanced graphics options
 - Fixed gamepad right analog sticks that only worked on one axis
 - Fixed global sanity drain setting being lost when loading a save
+- Fixed Grunts and Brutes walking straight into walls when a patrol node could not be reached
 - Fixed heap corruption when taking screenshots or saving the game at resolutions with odd row sizes (e.g. 1366x768)
-- Fixed jagged and blocky edges on relief parallax surfaces
+- Fixed jagged edges, warping, swirling and shimmering on relief parallax surfaces
 - Fixed joint minimum limit speed fallback being applied to the maximum limit
 - Fixed main menu, inventory and journal crashing when their effect shaders failed to compile
 - Fixed map cache corruption after skipping invalid vertex data
 - Fixed map script `OnUpdate` not running after map changes or loading a save, and running twice per step or while paused
+- Fixed map script collide callbacks missing events while physics pre-settled on map load
 - Fixed music priority issues with event and enemy music
 - Fixed Ogg Vorbis size check overflowing on corrupt or very long files
 - Fixed pause menu background getting gamma applied twice
