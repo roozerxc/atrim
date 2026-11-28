@@ -717,6 +717,12 @@ protected:
     bool TriggersDisabled();
 
     /**
+     * Lifts the character body onto the floor if the enemy was placed with its feet slightly
+     * inside static floor geometry (e.g. servant_grunt_4 in 22_torture_chancel is 15 cm into the bridge).
+     */
+    void LiftFeetOutOfFloor();
+
+    /**
      * True if the enemy is not engaged with the player (idle, waiting, patrolling or going home).
      * Used by eLuxEnemyMessage_Reset so that flashbacks/emotion flashes do not break up patrols
      * or kick idle enemies into patrolling.

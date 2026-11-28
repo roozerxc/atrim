@@ -723,6 +723,9 @@ void iLuxEnemy::SetupAfterLoad(cWorld *apWorld)
 
 void iLuxEnemy::AfterWorldLoad()
 {
+    //Before OnMapEnter, so the start position (used when resetting) is the lifted one too.
+    LiftFeetOutOfFloor();
+
     mpPathfinder->AfterWorldLoad();
 
     OnAfterWorldLoad();
@@ -1539,6 +1542,12 @@ float iLuxEnemy::DrawDebug(cGuiSet *apSet, iFontData *apFont, float afStartY)
                     mlCurrentPatrolNode, mpMover->CalculateSpeedMul(1.0f / 60.0f));
     afStartY += 14;
 
+    cVector3f vFeet = mpCharBody->GetFeetPosition();
+    apSet->DrawFont(apFont, cVector3f(5, afStartY, 10), 13, cColor(1, 1),
+                    _W("  Feet: %.3f %.3f %.3f OnGround: %d Moving: %d PathNodes: %d"), vFeet.x, vFeet.y, vFeet.z,
+                    mpCharBody->IsOnGround() ? 1 : 0, mpPathfinder->IsMoving() ? 1 : 0, (int)mpPathfinder->GetNodeList()->size());
+    afStartY += 14;
+
     //apSet->DrawFont(apFont, cVector3f(5,afStartY,10),13,cColor(1,1),
     //    _W("  Climbing: %d"), mpCharBody->IsClimbing());
     //afStartY += 14;
@@ -2325,6 +2334,49 @@ void iLuxEnemy::UpdateAlignEntityWithGroundRay(double adFixedDelta)
 bool iLuxEnemy::TriggersDisabled()
 {
     return mbDisableTriggers || gpBase->mpPlayer->GetHelperFlashback()->IsActive();
+}
+
+//-----------------------------------------------------------------------
+
+void iLuxEnemy::LiftFeetOutOfFloor()
+{
+    if(mpCharBody == NULL || mpMap == NULL || mpMap->GetPhysicsWorld() == NULL)
+    {
+        return;
+    }
+
+    //Only small misplacements are corrected. Anything deeper is left as the map has it.
+    const float fMaxLift = 0.5f;
+
+    cVector3f vFeet = mpCharBody->GetFeetPosition();
+    cVector3f vStart = vFeet + cVector3f(0, fMaxLift, 0);
+
+    //Static, character colliding bodies only (no props, no characters).
+    cLuxClosestCharColliderCallback callback;
+    callback.Reset();
+    callback.mbCheckDynamic = false;
+    mpMap->GetPhysicsWorld()->CastRay(&callback, vStart, vFeet, true, true, false, true);
+
+    if(callback.mpClosestBody == NULL)
+    {
+        return;
+    }
+    //Must be floor-like, so a sloped wall or the underside of something is not used.
+    if(callback.mvClosestNormal.y < 0.7f)
+    {
+        return;
+    }
+
+    float fFloorY = vStart.y - callback.mfClosestDist;
+    if(fFloorY <= vFeet.y + 0.005f)
+    {
+        return;
+    }
+
+    Warning("Enemy '%s' was placed %.3f below the floor, lifting it onto the floor.\n", msName.c_str(), fFloorY - vFeet.y);
+
+    vFeet.y = fFloorY + 0.01f;
+    mpCharBody->SetFeetPosition(vFeet);
 }
 
 //-----------------------------------------------------------------------
