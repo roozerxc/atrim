@@ -1158,6 +1158,7 @@ void iLuxEnemy::PlayAnim(    const tString &asName, bool abLoop, float afFadeTim
     //////////////////////////
     //Start animation and fade previous
     bool bNewAnimWasFading = pNewAnim->IsFading();
+    bool bNewAnimWasFadingOut = pNewAnim->IsActive() && pNewAnim->IsFadingOut();
     pNewAnim->SetActive(true);
 
     //The animation can still be fading out from when it was last played (e.g. BreakDoor being
@@ -1180,7 +1181,9 @@ void iLuxEnemy::PlayAnim(    const tString &asName, bool abLoop, float afFadeTim
         else
         {
             mpCurrentAnimation->FadeOut(afFadeTime);
-            if(bNewAnimWasFading==false || abLoop==false)
+            //An animation that was fading out still holds part of the pose, fade back in from
+            //there instead of dropping it to zero weight.
+            if(bNewAnimWasFading==false || (abLoop==false && bNewAnimWasFadingOut==false))
             {
                 pNewAnim->SetWeight(0);
             }
@@ -1190,6 +1193,28 @@ void iLuxEnemy::PlayAnim(    const tString &asName, bool abLoop, float afFadeTim
     else
     {
         pNewAnim->SetWeight(1.0f);
+    }
+
+    //If no other active animation has any weight left (e.g. the move animation was started at zero
+    //weight this same frame and is now faded out again), fading in from zero means a total weight of
+    //zero. Weights are only normalized when the total is above zero, so the skeleton would show its
+    //bind pose (T/A-pose) for a frame. Start at full weight instead, there is nothing to blend from.
+    if(pNewAnim->GetWeight() <= 0.0f)
+    {
+        float fOtherWeight = 0.0f;
+        for(int i = 0; i < mpMeshEntity->GetAnimationStateNum(); ++i)
+        {
+            cAnimationState *pState = mpMeshEntity->GetAnimationState(i);
+            if(pState != pNewAnim && pState->IsActive())
+            {
+                fOtherWeight += pState->GetWeight();
+            }
+        }
+        if(fOtherWeight <= 0.0f)
+        {
+            pNewAnim->SetWeight(1.0f);
+            pNewAnim->SetFadeStep(0);
+        }
     }
     pNewAnim->SetLoop(abLoop);
 
