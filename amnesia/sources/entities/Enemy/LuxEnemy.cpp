@@ -1534,7 +1534,8 @@ float iLuxEnemy::DrawDebug(cGuiSet *apSet, iFontData *apFont, float afStartY)
 
     apSet->DrawFont(apFont, cVector3f(5, afStartY, 10), 13, cColor(1, 1),
                     _W("  Health: %f FOVMul: %f DistFromStart: %f StuckCounter: %f Speed: %f SpeedPercent: %f Vel: %f"),
-                    mfHealth, mfFOVMul, cMath::Vector3Dist(mpCharBody->GetFeetPosition(), mvStartPosition), mpMover->GetStuckCounter(), mpMover->GetMoveSpeed(), mpMover->GetWantedSpeedAmount());
+                    mfHealth, mfFOVMul, cMath::Vector3Dist(mpCharBody->GetFeetPosition(), mvStartPosition), mpMover->GetStuckCounter(), mpMover->GetMoveSpeed(), mpMover->GetWantedSpeedAmount(),
+                    mpCharBody->GetVelocity(gpBase->mpEngine->GetFixedDelta()).Length());
     afStartY += 14;
 
     apSet->DrawFont(apFont, cVector3f(5, afStartY, 10), 13, cColor(1, 1),
