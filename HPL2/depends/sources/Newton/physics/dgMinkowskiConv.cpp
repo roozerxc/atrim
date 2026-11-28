@@ -7393,7 +7393,11 @@ dgInt32 dgWorld::CalculatePolySoupToHullContactsDescreteSimd (dgCollisionParamPr
 	polygon->m_stride = dgInt32 (data.m_vertexStrideInBytes / sizeof (dgFloat32));
 
 	reduceContactCountLimit = 0;
-	countleft = proxi.m_maxContacts;
+	// atrim: keep the caller's contact budget. proxi.m_maxContacts is overwritten per face below,
+	// and using that (shrinking) value for the reduction budget made the loop stop early, so
+	// faces later in the list (e.g. the floor under a character touching a wall) were never tested.
+	const dgInt32 maxContacts = proxi.m_maxContacts;
+	countleft = maxContacts;
 	proxi.m_floatingCollision = polygon;
 
 	indexCount = 0;
@@ -7435,8 +7439,8 @@ dgInt32 dgWorld::CalculatePolySoupToHullContactsDescreteSimd (dgCollisionParamPr
 					countleft -= count1;
 					reduceContactCountLimit += count1;
 					if ((reduceContactCountLimit > 24) || (countleft <= 0)) {
-						count = ReduceContacts (count, contactOut, proxi.m_maxContacts >> 2, dgFloat32 (1.0e-2f));
-						countleft = proxi.m_maxContacts - count;
+						count = ReduceContacts (count, contactOut, maxContacts >> 2, dgFloat32 (1.0e-2f));
+						countleft = maxContacts - count;
 						reduceContactCountLimit = 0;
 					}
 				}
@@ -7446,6 +7450,7 @@ dgInt32 dgWorld::CalculatePolySoupToHullContactsDescreteSimd (dgCollisionParamPr
 	}
 
 	proxi.m_contacts = contactOut;
+	proxi.m_maxContacts = maxContacts;
 	count = FilterPolygonEdgeContacts (count, contactOut);
 
 	// restore the pointer
@@ -7493,7 +7498,11 @@ dgInt32 dgWorld::CalculatePolySoupToHullContactsDescrete (dgCollisionParamProxi&
 	polygon->m_stride = dgInt32 (data.m_vertexStrideInBytes / sizeof (dgFloat32));
 
 	reduceContactCountLimit = 0;
-	countleft = proxi.m_maxContacts;
+	// atrim: keep the caller's contact budget. proxi.m_maxContacts is overwritten per face below,
+	// and using that (shrinking) value for the reduction budget made the loop stop early, so
+	// faces later in the list (e.g. the floor under a character touching a wall) were never tested.
+	const dgInt32 maxContacts = proxi.m_maxContacts;
+	countleft = maxContacts;
 
 	indexCount = 0;
 	proxi.m_floatingCollision = polygon;
@@ -7532,8 +7541,8 @@ dgInt32 dgWorld::CalculatePolySoupToHullContactsDescrete (dgCollisionParamProxi&
 					countleft -= count1;
 					reduceContactCountLimit += count1;
 					if ((reduceContactCountLimit > 24) || (countleft <= 0)) {
-						count = ReduceContacts (count, contactOut, proxi.m_maxContacts >> 2, dgFloat32 (1.0e-2f));
-						countleft = proxi.m_maxContacts - count;
+						count = ReduceContacts (count, contactOut, maxContacts >> 2, dgFloat32 (1.0e-2f));
+						countleft = maxContacts - count;
 						reduceContactCountLimit = 0;
 					}
 				}
@@ -7543,6 +7552,7 @@ dgInt32 dgWorld::CalculatePolySoupToHullContactsDescrete (dgCollisionParamProxi&
 	}
 
 	proxi.m_contacts = contactOut;
+	proxi.m_maxContacts = maxContacts;
 	count = FilterPolygonEdgeContacts (count, contactOut);
 
 	// restore the pointer
