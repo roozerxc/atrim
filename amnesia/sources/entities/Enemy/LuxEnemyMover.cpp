@@ -420,6 +420,21 @@ void cLuxEnemyMover::UpdateStuckCounter(double adFixedDelta)
     fRealSpeed = fRealSpeed / (float)adFixedDelta;
 
     ///////////////////////
+    // Not trying to move (idle, waiting, playing an animation): cannot be stuck.
+    // Without this, fRealSpeed / fWantedSpeed below is 0/0 = NaN when standing still, and with
+    // /fp:fast "NaN < mfStuckLimit" can come out true. The counter then fills up while the enemy
+    // idles, and the first path it gets afterwards is ended at once as "stuck".
+    if(std::fabs(fWantedSpeed) <= 0.001f)
+    {
+        mfStuckCounter -= (float)adFixedDelta * 0.8f;
+        if(mfStuckCounter < 0)
+        {
+            mfStuckCounter = 0;
+        }
+        return;
+    }
+
+    ///////////////////////
     // Get the wanted direction and real direction
     cVector3f vWantedDir = mpCharBody->GetForward();
     cVector3f vRealDir = mpCharBody->GetPosition() - mpCharBody->GetLastPosition();
