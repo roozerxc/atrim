@@ -543,6 +543,7 @@ void cLuxMapHandler::PreSettlePhysics()
     for(int i = 0; i < lSteps; ++i)
     {
         pPhysicsWorld->Update(fStepSize);
+        mpCurrentMap->UpdateEntityCollideCallbacks(fStepSize);
     }
 
     pSoundHandler->SetSilent(bWasSilent);

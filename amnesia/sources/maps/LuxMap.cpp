@@ -387,6 +387,26 @@ void cLuxMap::Update(double adFixedDelta)
 
 //-----------------------------------------------------------------------
 
+void cLuxMap::UpdateEntityCollideCallbacks(double adFixedDelta)
+{
+    UpdateToBeDestroyedEntities(true);
+
+    tLuxEntityListIt entityIt = mlstEntities.begin();
+    for(; entityIt != mlstEntities.end(); ++entityIt)
+    {
+        iLuxEntity *pEntity = *entityIt;
+
+        if(pEntity->IsActive())
+        {
+            pEntity->UpdateCheckCollideCallback(adFixedDelta);
+        }
+    }
+
+    UpdateToBeDestroyedEntities(true);
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxMap::RunScript(const tString& asCommand)
 {
     if(mpScript == NULL)

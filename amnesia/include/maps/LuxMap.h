@@ -80,6 +80,11 @@ public:
     void OnLeave(bool abRunScript);
 
     void Update(double adFixedDelta);
+    /**
+     * Only checks the collide callbacks of active entities (not the player), as Update does.
+     * Used by physics pre-settling, so that callbacks see the same transitions as in live steps.
+     */
+    void UpdateEntityCollideCallbacks(double adFixedDelta);
 
     void RunScript(const tString& asCommand);
     void RunTimer(const tString& asTimerFunc, tString& asTimerName);
