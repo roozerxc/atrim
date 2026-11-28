@@ -1030,8 +1030,29 @@ void cLuxEnemy_Grunt::PatrolUpdateGoal()
     }
 
     cLuxEnemyPatrolNode* pPatrolNode = GetCurrentPatrolNode();
+    const cVector3f vGoalPos = pPatrolNode->mpNode->GetPosition();
 
-    mpPathfinder->MoveTo(pPatrolNode->mpNode->GetPosition());
+    if(mpPathfinder->MoveTo(vGoalPos) == false)
+    {
+        //No path was found. The pathfinder then walks in a straight line towards the goal,
+        //which for a far away node means walking into walls across the map and getting stuck.
+        //Only allow that when the node is close, otherwise skip to the next node.
+        float fMaxDirectDist = 10.0f;
+        cAINodeContainer *pContainer = mpPathfinder->GetNodeContainer();
+        if(pContainer)
+        {
+            fMaxDirectDist = pContainer->GetMaxEdgeDistance() * 2;
+        }
+
+        if(cMath::Vector3Dist(mpCharBody->GetFeetPosition(), vGoalPos) > fMaxDirectDist)
+        {
+            gpBase->mpDebugHandler->AddMessage(_W("Enemy ") + cString::To16Char(msName) +
+                                               _W(" found no path to patrol node ") + cString::To16Char(pPatrolNode->mpNode->GetName()) +
+                                               _W(", skipping it."), false);
+            mpPathfinder->Stop();
+            SendMessage(eLuxEnemyMessage_EndOfPath, 0, true);
+        }
+    }
 
     /*if(OutsideStartRadius() && DistToPlayer() > mfActivationDistance * 0.5f)
     {
