@@ -2329,6 +2329,20 @@ bool iLuxEnemy::TriggersDisabled()
 
 //-----------------------------------------------------------------------
 
+bool iLuxEnemy::IsInPassiveState()
+{
+    //Use the state we are about to enter if a change is pending, since several
+    //messages can be handled in the same update before the state actually switches.
+    eLuxEnemyState state = (mNextState != mCurrentState) ? mNextState : mCurrentState;
+
+    return    state == eLuxEnemyState_Idle ||
+            state == eLuxEnemyState_GoHome ||
+            state == eLuxEnemyState_Wait ||
+            state == eLuxEnemyState_Patrol;
+}
+
+//-----------------------------------------------------------------------
+
 bool iLuxEnemy::Attack(const cEnemyAttackSizeData &aSizeData, const cEnemyAttackDamageData &aDamageData, float afDamageMul)
 {
     bool bHitPlayer = false;

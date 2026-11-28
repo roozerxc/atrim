@@ -127,8 +127,13 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     gpBase->mpMusicHandler->RemoveEnemy(eLuxEnemyMusic_Attack, this);
     gpBase->mpPlayer->RemoveTerrorEnemy(this);
 
-
-    ChangeState(eLuxEnemyState_Wait);
+    //Only break off if engaged with the player. Idle enemies must stay idle (Wait would make
+    //them start patrolling) and patrolling ones should keep going to their current node
+    //instead of pausing and re-pathing (which can pick another route).
+    if(IsInPassiveState() == false)
+    {
+        ChangeState(eLuxEnemyState_Wait);
+    }
 
     kLuxOnMessage(eLuxEnemyMessage_PlayerDetected)
     ChangeState(eLuxEnemyState_Alert);

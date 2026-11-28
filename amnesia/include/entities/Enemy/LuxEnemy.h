@@ -716,6 +716,13 @@ protected:
     // Helpers
     bool TriggersDisabled();
 
+    /**
+     * True if the enemy is not engaged with the player (idle, waiting, patrolling or going home).
+     * Used by eLuxEnemyMessage_Reset so that flashbacks/emotion flashes do not break up patrols
+     * or kick idle enemies into patrolling.
+     */
+    bool IsInPassiveState();
+
     bool Attack(const cEnemyAttackSizeData &aSizeData, const cEnemyAttackDamageData &aDamageData, float afDamageMul);
 
     void SetMoveSpeed(eLuxEnemyMoveSpeed aType);
