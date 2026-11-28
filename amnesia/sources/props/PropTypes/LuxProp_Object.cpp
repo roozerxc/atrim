@@ -274,7 +274,7 @@ void cLuxProp_Object_BodyCallback::OnBodyCollide(iPhysicsBody *apBody, iPhysicsB
                 gpBase->mpPlayer->GiveDamage(mpObject->mfHitDamageAmount, mpObject->mlHitDamageStrength,eLuxDamageType_BloodSplat);
             }
             else*/
-            if(apCollideBody->GetCharacterBody()->GetUserData())
+            if(apCollideBody->GetCharacterBody()->GetUserData() && mpObject->mfNoEnemyHitDamageCount <= 0)
             {
                 iLuxEnemy* pEnemy = (iLuxEnemy*)apCollideBody->GetCharacterBody()->GetUserData();
                 pEnemy->GiveDamage(mpObject->mfHitDamageAmount, mpObject->mlHitDamageStrength);
@@ -295,6 +295,7 @@ cLuxProp_Object::cLuxProp_Object(const tString &asName, int alID, cLuxMap *apMap
 {
     mbBroken = false;
     mfLifeLengthCount = 0;
+    mfNoEnemyHitDamageCount = 0;
     mlStuckState = 0;
 
     mfFoodAttractCount = 0;
@@ -463,6 +464,13 @@ void cLuxProp_Object::UpdatePropSpecific(double adFixedDelta)
     ////////////////////////////
     // Insanity vision
     UpdateInsanityVision(adFixedDelta);
+
+    //////////////////////////
+    // No enemy hit damage time
+    if(mfNoEnemyHitDamageCount > 0)
+    {
+        mfNoEnemyHitDamageCount -= (float)adFixedDelta;
+    }
 
     //////////////////////////
     // Life length

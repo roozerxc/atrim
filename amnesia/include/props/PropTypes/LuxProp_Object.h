@@ -129,6 +129,15 @@ public:
         msContainedItem = asItem;
     }
 
+    /**
+     * For this many seconds the object gives no hit damage to enemies. Used for the pieces of a
+     * broken door, so they do not hurt (and make flinch) the enemy that broke it.
+     */
+    void SetNoEnemyHitDamageTime(float afTime)
+    {
+        mfNoEnemyHitDamageCount = afTime;
+    }
+
     //////////////////////
     //Connection callbacks
     void OnConnectionStateChange(iLuxEntity *apEntity, int alState) {}
@@ -155,6 +164,7 @@ private:
     //Vars
     bool mbBroken;
     float mfLifeLengthCount;
+    float mfNoEnemyHitDamageCount;
     tString msContainedItem;
     int mlStuckState;
     bool mbDisableBreakable;

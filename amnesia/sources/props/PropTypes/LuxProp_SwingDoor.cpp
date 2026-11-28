@@ -1,4 +1,5 @@
 #include "LuxProp_SwingDoor.h"
+#include "LuxProp_Object.h"
 
 #include "LuxPlayer.h"
 #include "LuxPlayerState.h"
@@ -501,6 +502,14 @@ void cLuxProp_SwingDoor::OnHealthChange()
                 mlBrokenEntityID = pEntity->GetID();
 
                 iLuxProp *pProp = static_cast<iLuxProp *>(pEntity);
+
+                //The pieces are pushed out from the door center, so some fly right into the enemy
+                //that broke the door (it stands pressed against it). They must not hurt it, that
+                //makes it flinch instead of going through. Thrown later they do damage as usual.
+                if(pProp->GetPropType() == eLuxPropType_Object)
+                {
+                    static_cast<cLuxProp_Object *>(pProp)->SetNoEnemyHitDamageTime(1.5f);
+                }
 
                 for(int i = 0; i < pProp->GetBodyNum(); ++i)
                 {
