@@ -1157,7 +1157,19 @@ void iLuxEnemy::PlayAnim(    const tString &asName, bool abLoop, float afFadeTim
 
     //////////////////////////
     //Start animation and fade previous
+    bool bNewAnimWasFading = pNewAnim->IsFading();
     pNewAnim->SetActive(true);
+
+    //The animation can still be fading out from when it was last played (e.g. BreakDoor being
+    //replayed right after it ended). SetActive(true) does nothing on an active state, so the fade
+    //out would go on, reach zero weight and deactivate the animation. The enemy is then left with no
+    //active animation (bind/T-pose), the animation never ends and no AnimationOver is sent, so it
+    //stays stuck in its state until something else (like getting hit) changes it.
+    if(pNewAnim->IsFadingOut())
+    {
+        pNewAnim->SetFadeStep(0);
+    }
+
     if(mpCurrentAnimation && mpCurrentAnimation != pNewAnim)
     {
         if ( afFadeTime == 0.0f )
@@ -1168,7 +1180,7 @@ void iLuxEnemy::PlayAnim(    const tString &asName, bool abLoop, float afFadeTim
         else
         {
             mpCurrentAnimation->FadeOut(afFadeTime);
-            if(pNewAnim->IsFading()==false || abLoop==false)
+            if(bNewAnimWasFading==false || abLoop==false)
             {
                 pNewAnim->SetWeight(0);
             }
@@ -1761,7 +1773,19 @@ void iLuxEnemy::UpdateAnimation(double adFixedDelta)
 
     //////////////////
     // Check if over
-    if(mpCurrentAnimation->IsOver())
+    //An overriding animation that has been deactivated (faded out to zero weight) will never
+    //advance and so never be over. Treat it as over, else the enemy stands in bind/T-pose and
+    //waits forever for an AnimationOver message (seen when breaking doors).
+    bool bAnimOver = mpCurrentAnimation->IsOver();
+    bool bAnimDeactivated = mpCurrentAnimation->IsActive() == false;
+    if(bAnimDeactivated)
+    {
+        Log("Enemy '%s': animation '%s' was deactivated while playing, ending it.\n",
+            msName.c_str(), mpCurrentAnimation->GetName().c_str());
+        bAnimOver = true;
+    }
+
+    if(bAnimOver)
     {
         //Log("Anim over, next anim: %d\n", mlNextAnimationIndex);
 
@@ -1782,7 +1806,9 @@ void iLuxEnemy::UpdateAnimation(double adFixedDelta)
             {
                 if(mpMover->GetOverideMoveState())
                 {
-                    if(mbUseMoveAnimWhenCurrentIsOver)
+                    //A deactivated animation always hands back to the move animations, so the
+                    //enemy is not left without animation and this does not fire every frame.
+                    if(mbUseMoveAnimWhenCurrentIsOver || bAnimDeactivated)
                     {
                         mpMover->UseMoveStateAnimations();
                     }
@@ -1796,7 +1822,7 @@ void iLuxEnemy::UpdateAnimation(double adFixedDelta)
         {
             if(mpMover->GetOverideMoveState())
             {
-                if(mbUseMoveAnimWhenCurrentIsOver)
+                if(mbUseMoveAnimWhenCurrentIsOver || bAnimDeactivated)
                 {
                     mpMover->UseMoveStateAnimations();
                 }
