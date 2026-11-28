@@ -55,8 +55,13 @@ uniform sampler2D aDiffuseMap;
     @define sampler_aHeightMap 3
 
     uniform vec2 avHeightMapScaleAndBias;
+    uniform float afHeightMapMaxDepth;   //Deepest value in the height map (0-1), relief only
 
     varying vec3 gvTangentEyePos;
+
+    @ifdef Feature_TextureLod
+        varying vec3 gvParallaxViewPos;  //View space position, for the per pixel tangent frame
+    @endif
 @endif
 
 @ifdef UseEnvMap
@@ -101,16 +106,89 @@ vec4 SampleUv(sampler2D aMap, vec2 avUv)
 //--------------------------------------------------
 
 ///////////////////////////////
+// Parallax eye vector
+//
+// The eye vector in tangent space decides which way parallax moves the texture. The vertex
+// version (gvTangentEyePos) uses the mesh's tangents, and on many shipped meshes those don't
+// match the UV layout: dungeonbase atlas pieces (stairs, pillar/bridge*) share vertices
+// between faces whose texture islands are rotated or mirrored, so a quarter to a third of
+// their surface has tangents more than 45 degrees off. Parallax then moves the texture the
+// wrong way and swirls around the point you look at.
+// With derivatives (shader model 3 cards, see Feature_TextureLod) the frame is built per
+// pixel from the screen space change of position and UV instead, so it always follows the
+// texture. Directions are the UV gradients (normalized), which is what a parallax offset in
+// UV space needs, also where UVs are skewed. Normal mapping still uses the vertex tangents.
+
+//afMetersPerUv: world size of one UV unit at this pixel (larger of u and v), 0 if unknown.
+vec3 GetParallaxEyeVec(out float afMetersPerUv)
+{
+    afMetersPerUv = 0.0;
+
+    @ifdef UseParallax && Feature_TextureLod
+        vec3 vDp1 = dFdx(gvParallaxViewPos);
+        vec3 vDp2 = dFdy(gvParallaxViewPos);
+
+        //Normal of the actual surface, not the vertex normal: blocky meshes such as the
+        //dungeonbase stairs and pillars smooth their normals across hard 90 degree edges (on
+        //nearly all of their surface the vertex normal is >20 degrees off, mostly >40), so the
+        //frame leaned toward the edges and parallax warped across each step. Lighting keeps
+        //the smooth normals.
+        vec3 vFaceCross = cross(vDp1, vDp2);
+        float fFaceLen = dot(vFaceCross, vFaceCross);
+        if(fFaceLen < 1e-30)
+        {
+            return normalize(gvTangentEyePos);
+        }
+        vec3 vN = vFaceCross * inversesqrt(fFaceLen);
+        if(dot(vN, gvNormal) < 0.0) vN = -vN;
+
+        vec3 vDp2Perp = cross(vDp2, vN);
+        vec3 vDp1Perp = cross(vN, vDp1);
+        vec3 vU = vDp2Perp * mvUvDx.x + vDp1Perp * mvUvDy.x;
+        vec3 vV = vDp2Perp * mvUvDx.y + vDp1Perp * mvUvDy.y;
+
+        //Both come out multiplied by this; only its sign matters once normalized.
+        float fDet = dot(cross(vDp1, vDp2), vN);
+        float fULen = dot(vU, vU);
+        float fVLen = dot(vV, vV);
+
+        //Degenerate UVs (or no UV change across the pixel): fall back to the vertex tangents
+        if(fULen < 1e-30 || fVLen < 1e-30 || abs(fDet) < 1e-30)
+        {
+            return normalize(gvTangentEyePos);
+        }
+
+        //|vU| = |fDet| * |grad u|, and 1 / |grad u| is the world length of one u unit
+        afMetersPerUv = abs(fDet) * inversesqrt(min(fULen, fVLen));
+
+        float fSign = fDet < 0.0 ? -1.0 : 1.0;
+        vU *= fSign * inversesqrt(fULen);
+        vV *= fSign * inversesqrt(fVLen);
+
+        vec3 vPos = gvParallaxViewPos;
+        return normalize(vec3(dot(vPos, vU), dot(vPos, vV), dot(-vPos, vN)));
+    @elseif UseParallax
+        return normalize(gvTangentEyePos);
+    @else
+        return vec3(0.0, 0.0, 1.0);
+    @endif
+}
+
+//--------------------------------------------------
+
+///////////////////////////////
 // Relief mapping helpers
 
 @ifdef UseParallax && Feature_TextureLod
     //Linear search with the number of steps picked by view angle: few steps when
     //looking straight at the surface, many at grazing angles where the ray is long.
     //(Dynamic loop: fine here, since the gradients are given explicitly.)
+    //Not rounded: the step size changes smoothly as the view turns, so the hit points
+    //don't jump each time a whole step is added or removed (that shimmered when moving).
     void RayLinearIntersection(sampler2D aHeightMap, float afViewZ, inout vec3 avPosition, inout vec3 avEyeVec)
     {
         const int lMaxSearchSteps = 32;
-        float fSearchSteps = floor(mix(float(lMaxSearchSteps), 8.0, afViewZ));
+        float fSearchSteps = mix(float(lMaxSearchSteps), 8.0, afViewZ);
 
         avEyeVec /= fSearchSteps;     //Split up the eye vector into the number of steps
 
@@ -169,7 +247,8 @@ void main()
         //SIMPLE PARALLAX, FORCED BY THE MATERIAL:
         //(height map scale outside the range relief works with, see MaterialType_BasicSolid.cpp)
         @ifdef UseSimpleParallax
-            vec3 vEyeVec = normalize(gvTangentEyePos);
+            float fMetersPerUv;
+            vec3 vEyeVec = GetParallaxEyeVec(fMetersPerUv);
             float fHeight = texture2D(aHeightMap, gl_TexCoord[0].xy).w;
 
             float fDisplacement = fHeight * avHeightMapScaleAndBias.x;
@@ -178,7 +257,8 @@ void main()
 
         //RELIEF PARALLAX:
         @elseif ParallaxMethod_Relief
-            vec3 vEyeVec = normalize(gvTangentEyePos);
+            float fMetersPerUv;
+            vec3 vEyeVec = GetParallaxEyeVec(fMetersPerUv);
 
             float fViewZ = abs(vEyeVec.z);
 
@@ -192,7 +272,22 @@ void main()
             vEyeVec *= 1.0 / fEyeVectorZ;
             
             //Apply scale and bias
-            vEyeVec.xy *= avHeightMapScaleAndBias.x;
+            //Relief follows the ray all the way down, so the material's depth shows in full and
+            //grows at grazing angles. Content was tuned for simple parallax (vanilla never used
+            //relief), and many materials ask for far more depth than they look like they have:
+            //dungeonbase (scale 0.1, deepest 0.13, ~9-13 m per UV) is 12-16 cm deep. Cap the
+            //deepest point of the height map at kfReliefMaxDepth metres (8 cm).
+            const float kfReliefMaxDepth = 0.08;
+            float fHeightScale = avHeightMapScaleAndBias.x;
+            if(fMetersPerUv > 0.0)
+            {
+                fHeightScale = min(fHeightScale, kfReliefMaxDepth / (fMetersPerUv * afHeightMapMaxDepth));
+            }
+            vEyeVec.xy *= fHeightScale;
+
+            //End the ray at the deepest point of the height map instead of at depth 1, so
+            //all search steps fall where the surface can actually be.
+            vEyeVec *= afHeightMapMaxDepth;
             //vec2 vBiasPosOffset = vEyeVec.xy * avHeightMapScaleAndBias.y; <- not working! because the ray casting buggers out when u are really close!
             
             //Get the postion to start the search from. 0 since we start at the top.
@@ -207,7 +302,8 @@ void main()
             
             vec2 vTexCoord = vHeightMapPos.xy;
         @else    
-            vec3 vEyeVec = normalize(gvTangentEyePos);
+            float fMetersPerUv;
+            vec3 vEyeVec = GetParallaxEyeVec(fMetersPerUv);
             float fHeight = texture2D(aHeightMap, gl_TexCoord[0].xy).w;
 
             float fDisplacement = fHeight * avHeightMapScaleAndBias.x;

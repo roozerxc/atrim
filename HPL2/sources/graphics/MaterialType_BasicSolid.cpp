@@ -39,6 +39,7 @@ namespace hpl
 #define kVar_avFresnelBiasPow                5
 #define kVar_a_mtxInvViewRotation            6
 #define kVar_afTimer						7
+#define kVar_afHeightMapMaxDepth            8
 
 //------------------------------
 //Diffuse Features and data
@@ -375,6 +376,7 @@ void cMaterialType_SolidDiffuse::LoadSpecificData()
     //Set up variable ids
     mpProgramManager->AddGenerateProgramVariableId("afInvFarPlane", kVar_afInvFarPlane, eMaterialRenderMode_Diffuse);
     mpProgramManager->AddGenerateProgramVariableId("avHeightMapScaleAndBias", kVar_avHeightMapScaleAndBias, eMaterialRenderMode_Diffuse);
+    mpProgramManager->AddGenerateProgramVariableId("afHeightMapMaxDepth", kVar_afHeightMapMaxDepth, eMaterialRenderMode_Diffuse);
     mpProgramManager->AddGenerateProgramVariableId("a_mtxUV", kVar_a_mtxUV, eMaterialRenderMode_Diffuse);
     mpProgramManager->AddGenerateProgramVariableId("avFresnelBiasPow", kVar_avFresnelBiasPow, eMaterialRenderMode_Diffuse);
     mpProgramManager->AddGenerateProgramVariableId("a_mtxInvViewRotation", kVar_a_mtxInvViewRotation, eMaterialRenderMode_Diffuse);
@@ -709,6 +711,13 @@ void cMaterialType_SolidDiffuse::SetupMaterialSpecificData(    eMaterialRenderMo
             if(apMaterial->GetTexture(eMaterialTexture_Height) && iRenderer::GetParallaxEnabled())
             {
                 apProgram->SetVec2f(kVar_avHeightMapScaleAndBias, pVars->mfHeightMapScale, pVars->mfHeightMapBias);
+
+                //Relief: the ray only has to reach the deepest point of the height map. Most
+                //maps use a small part of 0-1 (vanilla dungeonbase: 0-0.13), and stepping all
+                //the way to 1 wasted most steps and made the search miss thin details.
+                //(Only relief programs have this variable; the set fails quietly for the rest.)
+                float fMaxDepth = apMaterial->GetTexture(eMaterialTexture_Height)->GetMaxAlpha();
+                apProgram->SetFloat(kVar_afHeightMapMaxDepth, fMaxDepth < 1.0f / 255.0f ? 1.0f / 255.0f : fMaxDepth);
             }
 
             /////////////////////////

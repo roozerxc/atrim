@@ -14,6 +14,119 @@
 namespace hpl
 {
 
+//-----------------------------------------------------------------------
+
+//Highest alpha in the top mip level of the first image, 0-1. Used by relief parallax (see
+//iTexture::GetMaxAlpha). Returns 1 for formats it can't read, which keeps the old behaviour.
+static float GetBitmapMaxAlpha(cBitmap *apBmp)
+{
+    if(apBmp == NULL || apBmp->GetNumOfImages() <= 0 || apBmp->GetNumOfMipMaps() <= 0)
+    {
+        return 1.0f;
+    }
+
+    cBitmapData *pData = apBmp->GetData(0, 0);
+    if(pData == NULL || pData->mpData == NULL || pData->mlSize <= 0)
+    {
+        return 1.0f;
+    }
+
+    const unsigned char *pBytes = pData->mpData;
+    const int lSize = pData->mlSize;
+    int lMax = 0;
+
+    switch(apBmp->GetPixelFormat())
+    {
+    case ePixelFormat_Alpha: //Also greyscale images (DevIL luminance loads as alpha)
+        for(int i = 0; i < lSize && lMax < 255; ++i)
+        {
+            if(pBytes[i] > lMax)
+            {
+                lMax = pBytes[i];
+            }
+        }
+        break;
+
+    case ePixelFormat_LuminanceAlpha:
+        for(int i = 1; i < lSize && lMax < 255; i += 2)
+        {
+            if(pBytes[i] > lMax)
+            {
+                lMax = pBytes[i];
+            }
+        }
+        break;
+
+    case ePixelFormat_RGBA:
+    case ePixelFormat_BGRA:
+        for(int i = 3; i < lSize && lMax < 255; i += 4)
+        {
+            if(pBytes[i] > lMax)
+            {
+                lMax = pBytes[i];
+            }
+        }
+        break;
+
+    case ePixelFormat_DXT2:
+    case ePixelFormat_DXT3:
+        //16 byte blocks, alpha first: 16 explicit 4 bit values
+        for(int lBlock = 0; lBlock + 16 <= lSize && lMax < 255; lBlock += 16)
+        {
+            for(int i = 0; i < 8; ++i)
+            {
+                int lLo = pBytes[lBlock + i] & 0x0F;
+                int lHi = pBytes[lBlock + i] >> 4;
+                int lA = (lLo > lHi ? lLo : lHi) * 17;
+                if(lA > lMax)
+                {
+                    lMax = lA;
+                }
+            }
+        }
+        break;
+
+    case ePixelFormat_DXT4:
+    case ePixelFormat_DXT5:
+        //16 byte blocks, alpha first: two 8 bit endpoints, then 16 3 bit indices
+        for(int lBlock = 0; lBlock + 16 <= lSize && lMax < 255; lBlock += 16)
+        {
+            int lA0 = pBytes[lBlock + 0];
+            int lA1 = pBytes[lBlock + 1];
+            int lBlockMax = lA0 > lA1 ? lA0 : lA1;
+
+            //With a0 <= a1 the block uses 6 interpolated values plus 0 and 255 (index 7).
+            if(lA0 <= lA1)
+            {
+                unsigned int lBitsLo =  (unsigned int)pBytes[lBlock + 2]        | ((unsigned int)pBytes[lBlock + 3] << 8) |
+                                       ((unsigned int)pBytes[lBlock + 4] << 16);
+                unsigned int lBitsHi =  (unsigned int)pBytes[lBlock + 5]        | ((unsigned int)pBytes[lBlock + 6] << 8) |
+                                       ((unsigned int)pBytes[lBlock + 7] << 16);
+                for(int i = 0; i < 8; ++i)
+                {
+                    if(((lBitsLo >> (i * 3)) & 7) == 7 || ((lBitsHi >> (i * 3)) & 7) == 7)
+                    {
+                        lBlockMax = 255;
+                        break;
+                    }
+                }
+            }
+
+            if(lBlockMax > lMax)
+            {
+                lMax = lBlockMax;
+            }
+        }
+        break;
+
+    default:
+        return 1.0f;
+    }
+
+    return (float)lMax / 255.0f;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
 //////////////////////////////////////////////////////////////////////////
@@ -453,6 +566,11 @@ iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUse
             hplDelete(pBmp);
             EndLoad();
             return NULL;
+        }
+
+        if(aType == eTextureType_2D)
+        {
+            pTexture->SetMaxAlpha(GetBitmapMaxAlpha(pBmp));
         }
 
         //Bitmap is no longer needed so delete it.

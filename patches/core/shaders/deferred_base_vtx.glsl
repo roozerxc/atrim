@@ -53,6 +53,10 @@ invariant gl_Position;
 
 @ifdef UseParallax
 	varying vec3 gvTangentEyePos;
+
+	@ifdef Feature_TextureLod
+		varying vec3 gvParallaxViewPos;	//For the per pixel tangent frame in deferred_gbuffer_solid_frag
+	@endif
 @endif
 
 @ifdef UseUvAnimation
@@ -180,6 +184,10 @@ void main()
 		gvTangentEyePos.x = dot(vViewEyeVec, gvTangent);
 		gvTangentEyePos.y = dot(vViewEyeVec, gvBinormal);
 		gvTangentEyePos.z = dot(-vViewEyeVec, gvNormal);
+
+		@ifdef Feature_TextureLod
+			gvParallaxViewPos = vViewEyeVec;
+		@endif
 		
 		//Do not normalize yet! Do that in the fragment shader.		
 	@endif

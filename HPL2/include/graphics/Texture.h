@@ -26,7 +26,8 @@ public:
           dFrameTime(1), mAnimMode(eTextureAnimMode_Loop), mlSizeDownScaleLevel(0), mvMinDownScaleSize(16, 16, 16),
           mfAnisotropyDegree(1.0f), mFilter(eTextureFilter_Bilinear),
           mCompareMode(eTextureCompareMode_None),
-          mCompareFunc(eTextureCompareFunc_LessOrEqual)
+          mCompareFunc(eTextureCompareFunc_LessOrEqual),
+          mfMaxAlpha(1.0f)
     {}
 
     virtual ~iTexture() {}
@@ -88,6 +89,18 @@ public:
     float GetAnisotropyDegree(float afX)
     {
         return mfAnisotropyDegree;
+    }
+
+    //Highest alpha value (0-1) in the top mip level, found when loading from a bitmap.
+    //1 when unknown (render targets, raw data, animated textures, formats without alpha).
+    //Relief parallax uses it to stop the ray at the deepest point of the height map.
+    void SetMaxAlpha(float afX)
+    {
+        mfMaxAlpha = afX;
+    }
+    float GetMaxAlpha() const
+    {
+        return mfMaxAlpha;
     }
 
     virtual void SetWrapS(eTextureWrap aMode) = 0;
@@ -207,6 +220,8 @@ protected:
 
     eTextureCompareMode mCompareMode;
     eTextureCompareFunc mCompareFunc;
+
+    float mfMaxAlpha;
 
     bool mbUseMipMaps;
     bool mbIsCompressed;
