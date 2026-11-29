@@ -29,7 +29,6 @@ Anything that's not listed here works exactly as described on the [Frictional Ga
   - [Enemies](#enemies)
 - [Changed and fixed functions](#changed-and-fixed-functions)
 - [Removed and no-op functions](#removed-and-no-op-functions)
-- [Known quirks](#known-quirks)
 - [Quick reference](#quick-reference)
 
 ---
@@ -571,7 +570,7 @@ These functions keep their vanilla signature, but behave differently or have bee
 | Function | What changed |
 |---|---|
 | `GiveSanityDamage` | Does nothing while `SetGlobalSanityDrainDisabled(true)` is on. |
-| `SetSanityDrainDisabled` | Only affects darkness drain, as in vanilla (early 1.4.6 betas also blocked enemy drain). |
+| `SetSanityDrainDisabled` | Only affects darkness drain, as in vanilla (early atrim v1.4.6 builds also blocked enemy drain). |
 | `ShowEnemyPlayerPosition` | Fixed: in vanilla, it always forced the enemy into Hunt, cancelling attacks and door breaking. Now it only switches to Hunt if the enemy isn't already hunting, attacking or breaking a door. |
 | `AddPropForce`, `AddPropImpulse` | Now accept `*` wildcards in the name. |
 | `PlaceEntityAtEntity` | Fixed: a missing target entity now aborts cleanly instead of being used anyway. |
@@ -592,9 +591,9 @@ Kept on purpose, for compatibility with existing mods (vanilla bugs):
 
 | Function | Status |
 |---|---|
-| `StartDemoEnd()` | **Removed** (demo code is gone). Scripts that call it fail to compile. |
+| `StartDemoEnd()` | **Removed** (demo code is gone). Scripts that call it will fail to compile. |
 | `FadeImageTrailTo` | No-op. The image trail was replaced by motion blur from the options menu. |
-| `UnlockAchievement` | No-op (achievement code was removed). |
+| `UnlockAchievement` | No-op. Steam/Console achievement code was removed in atrim v1.4.6. |
 | `SetEnemyMoveType` | Registered but does nothing yet. |
 | `SetManPigType` | Registered but does nothing yet. |
 | `StopAnimationAndContinue` | Registered, but no enemy type handles it yet, so it has no effect. |
