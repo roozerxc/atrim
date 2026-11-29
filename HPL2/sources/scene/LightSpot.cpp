@@ -265,8 +265,11 @@ void cLightSpot::ExtraXMLProperties(const pugi::xml_node &apMainElem)
     if(animMode != eTextureAnimMode_None)
     {
         pTex = mpTextureManager->CreateAnim(sTexture, true, eTextureType_2D);
-        pTex->SetAnimMode(animMode);
-        pTex->SetFrameTime(fFrameTime);
+        if(pTex)
+        {
+            pTex->SetAnimMode(animMode);
+            pTex->SetFrameTime(fFrameTime);
+        }
     }
     else
     {
