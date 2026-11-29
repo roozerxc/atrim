@@ -199,10 +199,6 @@
 			/>
 			<Tool
 				Name="VCCLCompilerTool"
-				EnableEnhancedInstructionSet="1"
-				FloatingPointModel="2"
-				BufferSecurityCheck="false"
-				StringPooling="true"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/MP /FI&quot;impl\CompatSnprintf.h&quot;"
 				Optimization="2"
@@ -214,9 +210,13 @@
 				WholeProgramOptimization="true"
 				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\AngelScript\include\"
 				PreprocessorDefinitions="WIN32;NDEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;_SECURE_SCL=0;USE_GAMEPAD=1"
+				StringPooling="true"
 				MinimalRebuild="false"
 				RuntimeLibrary="0"
+				BufferSecurityCheck="false"
 				EnableFunctionLevelLinking="true"
+				EnableEnhancedInstructionSet="1"
+				FloatingPointModel="2"
 				RuntimeTypeInfo="true"
 				UsePrecompiledHeader="0"
 				PrecompiledHeaderThrough="stdafx.h"
@@ -283,9 +283,6 @@
 			/>
 			<Tool
 				Name="VCCLCompilerTool"
-				FloatingPointModel="2"
-				BufferSecurityCheck="false"
-				StringPooling="true"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/MP /FI&quot;impl\CompatSnprintf.h&quot;"
 				Optimization="2"
@@ -297,9 +294,12 @@
 				WholeProgramOptimization="true"
 				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\AngelScript\include\"
 				PreprocessorDefinitions="NDEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;_SECURE_SCL=0;USE_GAMEPAD=1"
+				StringPooling="true"
 				MinimalRebuild="false"
 				RuntimeLibrary="0"
+				BufferSecurityCheck="false"
 				EnableFunctionLevelLinking="true"
+				FloatingPointModel="2"
 				RuntimeTypeInfo="true"
 				UsePrecompiledHeader="0"
 				PrecompiledHeaderThrough="stdafx.h"
@@ -2144,6 +2144,10 @@
 			</File>
 			<File
 				RelativePath=".\include\resources\MeshManager.h"
+				>
+			</File>
+			<File
+				RelativePath=".\include\resources\MissingTextureData.h"
 				>
 			</File>
 			<File
