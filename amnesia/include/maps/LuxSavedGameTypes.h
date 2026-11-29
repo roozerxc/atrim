@@ -254,6 +254,8 @@ public:
     int mlLastReadTextEntry;
     int mlLastReadTextType;
 
+    bool mbDisabled;
+
     cContainerVec<cLuxNote> mvNotes;
     cContainerVec<cLuxJournal_DiaryCont_SaveData>  mvDiaryConts;
     cContainerVec<cLuxQuestNote> mvQuestNotes;

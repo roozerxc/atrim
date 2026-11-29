@@ -848,6 +848,16 @@ void cLuxInventory::OnEnterContainer(const tString& asOldContainer)
     //Reset variables
     ResetSessionVars();
 
+    /////////////////////
+    //Journal icon: hidden while a script has disabled the journal (SetJournalDisabled).
+    //Hidden widgets get no clicks and gamepad navigation skips them.
+    bool bJournalDisabled = gpBase->mpJournal->GetDisabled();
+    mpJournalWidget->SetVisible(bJournalDisabled == false);
+    if(bJournalDisabled && mpLastCurrentWidget == mpJournalWidget)
+    {
+        mpLastCurrentWidget = mpOilWidget;
+    }
+
     if(mpLastCurrentWidget)
     {
         SetCurrentWidget(mpLastCurrentWidget);
@@ -1436,6 +1446,12 @@ void cLuxInventory::SetDescText(const tWString &asHeader, const tWString &asNorm
 void cLuxInventory::OpenJournal()
 {
     if(mbActive == false)
+    {
+        return;
+    }
+
+    // Covers the journal key, mouse clicks and gamepad presses on the icon
+    if(gpBase->mpJournal->GetDisabled())
     {
         return;
     }
@@ -2414,7 +2430,10 @@ bool cLuxInventory::UIButtonPress(iWidget* apWidget, const cGuiMessageData& aDat
             SetCurrentWidget(mpOilWidget);
             return true;
         case 4:
-            SetCurrentWidget(mpJournalWidget);
+            if(mpJournalWidget->IsVisible())
+            {
+                SetCurrentWidget(mpJournalWidget);
+            }
             return true;
         default:
             SetCurrentWidget(mpTinderboxWidget);

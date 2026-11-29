@@ -273,6 +273,9 @@ cLuxJournal::cLuxJournal() : iLuxUpdateable("LuxJournal")
     mpGuiSet->SetDrawMouse(false);//Init
 
     mvGuiSetCenterSize = cVector2f(800, 600);
+
+    // Set here as well as in Reset(), so GetJournalDisabled never returns an uninitialized value
+    mbDisabled = false;
     LuxCalcGuiSetScreenOffset(mvGuiSetCenterSize, mvGuiSetSize, mvGuiSetOffset);
     mvGuiSetStartPos = cVector3f(-mvGuiSetOffset.x, -mvGuiSetOffset.y, 0);
 
@@ -380,6 +383,8 @@ void cLuxJournal::Reset()
 
     mbForceInstantExit = false;
     mbOpenedFromInventory = false;
+
+    mbDisabled = false;
 
     mlLastReadTextEntry = -1;
     mlLastReadTextType = -1;
@@ -650,7 +655,11 @@ void cLuxJournal::ExitPressed(bool abInstantExit)
         Exit();
         gpBase->mpHelpFuncs->PlayGuiSoundData("journal_close", eSoundEntryType_Gui);
 
-        gpBase->mpHintHandler->Add("RecentlyReadText", kTranslate("Hints", "RecentlyReadText"), -1);
+        // Don't tell the player how to reread the text if they can't open the journal
+        if(mbDisabled == false)
+        {
+            gpBase->mpHintHandler->Add("RecentlyReadText", kTranslate("Hints", "RecentlyReadText"), -1);
+        }
     }
     ////////////////////
     //Go to state above.
@@ -931,6 +940,12 @@ void cLuxJournal::SetDiaryAsLastRead(cLuxDiary *apDiary)
 
 void cLuxJournal::OpenLastReadText()
 {
+    // Rereading a text goes through the journal, so it is blocked along with it
+    if(mbDisabled)
+    {
+        return;
+    }
+
     if(mlLastReadTextEntry < 0 || mlLastReadTextType < 0)
     {
         return;

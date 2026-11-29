@@ -1273,14 +1273,14 @@ void cLuxInputHandler::UpdateGamePlayerInput()
         }
         if(mpInput->BecameTriggerd(eLuxAction_Journal))
         {
-            if(gpBase->mpInventory->GetDisabled() == false)
+            if(gpBase->mpInventory->GetDisabled() == false && gpBase->mpJournal->GetDisabled() == false)
             {
                 gpBase->mpEngine->GetUpdater()->SetContainer("Journal");
             }
         }
         if(mpInput->BecameTriggerd(eLuxAction_QuestLog))
         {
-            if(gpBase->mpInventory->GetDisabled() == false)
+            if(gpBase->mpInventory->GetDisabled() == false && gpBase->mpJournal->GetDisabled() == false)
             {
                 gpBase->mpJournal->SetForceInstantExit(true);
                 gpBase->mpEngine->GetUpdater()->SetContainer("Journal");

@@ -799,7 +799,8 @@ kEndSerialize()
 
 cLuxJournal_SaveData::cLuxJournal_SaveData()
 {
-
+    // Default for saves made before this was saved
+    mbDisabled = false;
 }
 
 //-----------------------------------------------------------------------
@@ -818,6 +819,7 @@ void cLuxJournal_SaveData::FromJournal(cLuxJournal *apJournal)
     mlLastReadTextCat = apJournal->mlLastReadTextCat;
     mlLastReadTextEntry = apJournal->mlLastReadTextEntry;
     mlLastReadTextType = apJournal->mlLastReadTextType;
+    mbDisabled = apJournal->mbDisabled;
 
     /////////////
     //Notes
@@ -856,6 +858,7 @@ void cLuxJournal_SaveData::ToJournal(cLuxMap *apMap, cLuxJournal *apJournal)
     apJournal->mlLastReadTextCat = mlLastReadTextCat;
     apJournal->mlLastReadTextEntry = mlLastReadTextEntry;
     apJournal->mlLastReadTextType = mlLastReadTextType;
+    apJournal->mbDisabled = mbDisabled;
 
     /////////////
     //Notes
@@ -897,6 +900,7 @@ kBeginSerializeBase(cLuxJournal_SaveData)
 kSerializeVar(mlLastReadTextCat, eSerializeType_Int32)
 kSerializeVar(mlLastReadTextEntry, eSerializeType_Int32)
 kSerializeVar(mlLastReadTextType, eSerializeType_Int32)
+kSerializeVar(mbDisabled, eSerializeType_Bool)
 kSerializeClassContainer(mvNotes, cLuxNote, eSerializeType_Class)
 kSerializeClassContainer(mvDiaryConts, cLuxJournal_DiaryCont_SaveData, eSerializeType_Class)
 kSerializeClassContainer(mvQuestNotes, cLuxQuestNote, eSerializeType_Class)
