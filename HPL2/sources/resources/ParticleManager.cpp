@@ -67,6 +67,7 @@ cParticleSystem *cParticleManager::CreatePS(const tString& asName, const tString
         if(sPath == _W(""))
         {
             Error("Couldn't find particle system file '%s'\n", sFile.c_str());
+            cResources::ReportMissingFile("particle system", sFile);
             EndLoad();
             return NULL;
         }
@@ -153,6 +154,7 @@ void cParticleManager::Preload(const tString& asFile)
         if(sPath == _W(""))
         {
             Error("Couldn't find particle system file '%s'\n", sFile.c_str());
+            cResources::ReportMissingFile("particle system", sFile);
             return;
         }
 

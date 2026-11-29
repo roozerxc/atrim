@@ -74,6 +74,7 @@ cMesh *cMeshManager::CreateMesh(const tString& asName, tMeshLoadFlag aFlag)
         if(bFound == false)
         {
             Error("Couldn't find mesh file '%s' in any supported format!\n", asName.c_str());
+            cResources::ReportMissingFile("mesh", asName);
             EndLoad();
             return NULL;
         }
@@ -117,6 +118,7 @@ cMesh *cMeshManager::CreateMesh(const tString& asName, tMeshLoadFlag aFlag)
     else
     {
         Error("Couldn't load mesh '%s'\n", asNewName.c_str());
+        cResources::ReportMissingFile("mesh", asNewName);
     }
 
     EndLoad();

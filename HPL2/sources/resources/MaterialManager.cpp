@@ -154,6 +154,7 @@ cMaterial *cMaterialManager::CreateMaterial(const tString& asName)
     else
     {
         Error("Couldn't create material '%s'\n", asNewName.c_str());
+        cResources::ReportMissingFile("material", asNewName);
     }
 
     EndLoad();

@@ -88,6 +88,10 @@ cSoundEntityData *cSoundEntityManager::CreateSoundEntity(const tString& asName)
     else
     {
         Error("Couldn't create SoundEntity '%s'\n", asNewName.c_str());
+        if(sPath == _W(""))
+        {
+            cResources::ReportMissingFile("sound entity", asNewName);
+        }
     }
 
     EndLoad();

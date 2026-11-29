@@ -284,6 +284,19 @@ public:
         return mbCreateAndLoadCompressedMaps ;
     }
 
+    /**
+     * Missing file tracking, used to warn about incomplete mods / installs.
+     * While tracking is active, resource managers report every referenced
+     * file that could not be found anywhere in the resource dirs. Files that
+     * were found but failed to load are NOT reported (those are broken, not
+     * missing). Empty names (authoring bugs in the map/ent) are ignored.
+     * Only meant to be used from the main thread (map loading).
+     */
+    static void BeginMissingFileTracking();
+    static void ReportMissingFile(const char* asType, const tString& asName);
+    //Stops tracking. If any files were missing, logs a summary mentioning asContext. Returns number of missing files.
+    static int EndMissingFileTracking(const tString& asContext);
+
 private:
     iLowLevelResources *mpLowLevelResources;
     iLowLevelGraphics *mpLowLevelGraphics;

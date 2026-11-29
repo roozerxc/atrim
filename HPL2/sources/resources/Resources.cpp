@@ -29,6 +29,9 @@
 #include "system/String.h"
 #include "system/Platform.h"
 
+#include <set>
+#include <vector>
+
 
 namespace hpl
 {
@@ -41,6 +44,81 @@ namespace hpl
 
 bool cResources::mbForceCacheLoadingAndSkipSaving = false;
 bool cResources::mbCreateAndLoadCompressedMaps = false;
+
+//-----------------------------------------------------------------------
+
+//////////////////////////////////////////////////////////////////////////
+// MISSING FILE TRACKING
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+static bool gbMissingFileTrackingActive = false;
+static std::set<tString> gsetMissingFileKeys;     //lowercase "type:file", for dupe checks
+static std::vector<tString> gvMissingFiles;      //"type 'file'", in order of appearance
+
+static const size_t kMaxMissingFilesListed = 20;
+
+void cResources::BeginMissingFileTracking()
+{
+    gbMissingFileTrackingActive = true;
+    gsetMissingFileKeys.clear();
+    gvMissingFiles.clear();
+}
+
+void cResources::ReportMissingFile(const char* asType, const tString& asName)
+{
+    if(gbMissingFileTrackingActive == false)
+    {
+        return;
+    }
+
+    //Only the file name, maps made on other machines often contain absolute
+    //or very long relative paths that the file searcher ignores anyway.
+    tString sFile = cString::GetFileName(asName);
+
+    //Empty names (eg '', '.ps' or a cubemap path with no name) are bugs in
+    //the map/ent itself, they happen on complete installs too, so skip them.
+    if(sFile == "" || cString::SetFileExt(sFile, "") == "")
+    {
+        return;
+    }
+
+    tString sKey = tString(asType) + ":" + cString::ToLowerCase(sFile);
+    if(gsetMissingFileKeys.insert(sKey).second == false)
+    {
+        return;
+    }
+
+    gvMissingFiles.push_back(tString(asType) + " '" + sFile + "'");
+}
+
+int cResources::EndMissingFileTracking(const tString& asContext)
+{
+    gbMissingFileTrackingActive = false;
+
+    int lCount = (int)gvMissingFiles.size();
+    if(lCount > 0)
+    {
+        Warning("%d file(s) used by '%s' could not be found:\n", lCount, asContext.c_str());
+
+        for(size_t i = 0; i < gvMissingFiles.size() && i < kMaxMissingFilesListed; ++i)
+        {
+            Warning("  missing %s\n", gvMissingFiles[i].c_str());
+        }
+        if(gvMissingFiles.size() > kMaxMissingFilesListed)
+        {
+            Warning("  ...and %d more\n", (int)(gvMissingFiles.size() - kMaxMissingFilesListed));
+        }
+
+        Warning("The game or mod appears to be incomplete or installed incorrectly. This can result in missing textures, broken collision, and invisible objects.\n");
+    }
+
+    gsetMissingFileKeys.clear();
+    gvMissingFiles.clear();
+
+    return lCount;
+}
 
 //-----------------------------------------------------------------------
 

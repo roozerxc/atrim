@@ -312,6 +312,10 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
         Log(" -------- Loading map '%s' ---------\n", cString::To8Char(cString::GetFileNameW(asFile)).c_str());
     }
 
+    //Collect files the map needs that can't be found, so an incomplete mod
+    //install shows up as one clear warning instead of scattered errors.
+    cResources::BeginMissingFileTracking();
+
     ///////////////////////
     //Create world and set up physics world with default values
     mpCurrentWorld = mpScene->CreateWorld(cString::To8Char(cString::GetFileNameW(asFile)));
@@ -366,6 +370,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     cXmlElement* pXmlContents = pXmlMapData->GetFirstElement("MapContents");
     if(pXmlContents == NULL)
     {
+        cResources::EndMissingFileTracking(cString::To8Char(cString::GetFileNameW(asFile)));
         hplDelete(pDoc);
         return false;
     }
@@ -438,6 +443,8 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     {
         Log("  Bodies created: %d\n", mlStaticMeshBodiesCreated);
     }
+
+    cResources::EndMissingFileTracking(cString::To8Char(cString::GetFileNameW(asFile)));
 
     if(gbLogTiming)
     {

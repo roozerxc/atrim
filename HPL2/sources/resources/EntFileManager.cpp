@@ -91,6 +91,7 @@ cEntFile *cEntFileManager::CreateEntFile(const tString& asName)
     else
     {
         Error("Couldn't create ent file '%s'\n", asNewName.c_str());
+        cResources::ReportMissingFile("entity", asNewName);
     }
 
     EndLoad();

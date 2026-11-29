@@ -232,6 +232,7 @@ iTexture *cTextureManager::CreateAnim(const tString& asFirstFrameName, bool abUs
     if(sFirstFramePath == _W(""))
     {
         Error("First frame of animation '%s' could not be found!\n", asFirstFrameName.c_str());
+        cResources::ReportMissingFile("texture", asFirstFrameName);
         return NULL;
     }
     tWString sFakeFullPath = cString::GetFilePathW(sFirstFramePath) + cString::To16Char(cString::GetFileName(sBaseName));
@@ -391,6 +392,7 @@ iTexture *cTextureManager::CreateCubeMap(const tString& asPathName, bool abUseMi
                 {
                     tString sNewName = sName + mvCubeSideSuffixes[i];
                     Error("Couldn't find %d-face '%s', for cubemap '%s' in path: '%s'\n", i, sNewName.c_str(), sName.c_str(), asPathName.c_str());
+                    cResources::ReportMissingFile("cubemap", sName);
                     return NULL;
                 }
 
@@ -587,6 +589,7 @@ iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUse
     else
     {
         Error("Couldn't texture '%s'\n", asName.c_str());
+        cResources::ReportMissingFile("texture", asName);
     }
 
     EndLoad();
