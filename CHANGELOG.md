@@ -9,6 +9,8 @@
 - Added GPU skinning for animated meshes, enabled automatically on newer video cards
 - Added hardware depth G-buffer mode (`GBufferMode` 2 in `main_settings.cfg`) with a startup self-test
 - Added light color grading option in the advanced graphics settings (Vanilla, Vibrant or Natural), using a color grading post effect or a cheaper version of the costly light shader color curve
+- Added missing file summary in `hpl.log` after a map loads, listing files that could not be found (e.g. from an incomplete or incorrectly installed mod)
+- Added missing texture placeholder, so objects with missing textures or materials show a solid, fullbright placeholder instead of disappearing
 - Added OpenGL error logging for problematic graphics drivers
 - Added physics pre-settling when loading maps
 - Added Reduce Input Lag option in the advanced graphics settings (`MaxFramesAhead` in `main_settings.cfg`) to limit the render-ahead queue
@@ -35,9 +37,11 @@
 - Fixed crash from G-buffer layouts with an unsupported number of textures
 - Fixed crash from loading the A Machine for Pigs `hands.ent`
 - Fixed crash from shader programs with empty feature lists
+- Fixed crash when a spotlight's animated gobo texture is missing
 - Fixed crash when an AI state machine changed state without a current state
 - Fixed crash when saving the cache of a DAE model without animations
 - Fixed Custom Story menu activation and gamepad and keyboard navigation between its buttons
+- Fixed deactivated enemies still running their AI and playing their activation sound
 - Fixed debug toolbar input loss after the player died
 - Fixed decal bleeding caused by polygon offset
 - Fixed doors, drawers, levers, sliders and valves not responding properly at low frame rates
@@ -58,6 +62,7 @@
 - Fixed jagged edges, warping, swirling and shimmering on relief parallax surfaces
 - Fixed joint minimum limit speed fallback being applied to the maximum limit
 - Fixed main menu, inventory and journal crashing when their effect shaders failed to compile
+- Fixed map cache being saved while files were missing, which kept objects missing even after the mod was reinstalled
 - Fixed map cache corruption after skipping invalid vertex data
 - Fixed map script `OnUpdate` not running after map changes or loading a save, and running twice per step or while paused
 - Fixed map script collide callbacks missing events while physics pre-settled on map load
