@@ -9,7 +9,9 @@
 #include "resources/FileSearcher.h"
 #include "graphics/Bitmap.h"
 #include "resources/BitmapLoaderHandler.h"
+#include "resources/MissingTextureData.h"
 #include <assert.h>
+#include <vector>
 
 namespace hpl
 {
@@ -233,6 +235,10 @@ iTexture *cTextureManager::CreateAnim(const tString& asFirstFrameName, bool abUs
     {
         Error("First frame of animation '%s' could not be found!\n", asFirstFrameName.c_str());
         cResources::ReportMissingFile("texture", asFirstFrameName);
+        if(aType == eTextureType_2D)
+        {
+            return CreateMissingTexture();
+        }
         return NULL;
     }
     tWString sFakeFullPath = cString::GetFilePathW(sFirstFramePath) + cString::To16Char(cString::GetFileName(sBaseName));
@@ -590,10 +596,170 @@ iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUse
     {
         Error("Couldn't texture '%s'\n", asName.c_str());
         cResources::ReportMissingFile("texture", asName);
+
+        //Show the missing texture placeholder instead, only for 2D textures...
+        if(aType == eTextureType_2D && isFlattened3D == false && cString::GetFileName(asName) != "")
+        {
+            pTexture = CreateMissingTexture();
+        }
     }
 
     EndLoad();
     return pTexture;
+}
+
+//-----------------------------------------------------------------------
+
+static const wchar_t* kMissingTextureFakePath = _W("atrim://missing_texture");
+
+iTexture *cTextureManager::CreateMissingTexture()
+{
+    iTexture *pTexture = static_cast<iTexture *>(GetResource(kMissingTextureFakePath));
+
+    if(pTexture == NULL)
+    {
+        cBitmap *pBmp = CreateMissingTextureBitmap();
+
+        pTexture = mpGraphics->GetLowLevel()->CreateTexture("MISSINGTEXTURE", eTextureType_2D, eTextureUsage_Normal);
+        pTexture->SetFullPath(kMissingTextureFakePath);
+        pTexture->SetUseMipMaps(true);
+        pTexture->SetSizeDownScaleLevel(0);
+
+        bool bCreated = pTexture->CreateFromBitmap(pBmp);
+        hplDelete(pBmp);
+
+        if(bCreated == false)
+        {
+            Error("Couldn't create the missing texture placeholder!\n");
+            hplDelete(pTexture);
+            return NULL;
+        }
+
+        mlMemoryUsage += pTexture->GetMemorySize();
+        AddResource(pTexture, false);
+
+        Warning("A texture is missing!! You may be screwed\n");
+    }
+
+    pTexture->IncUserCount();
+    return pTexture;
+}
+
+//-----------------------------------------------------------------------
+
+static void ExpandColor565(unsigned int alColor, unsigned char *apDest)
+{
+    unsigned int r = (alColor >> 11) & 31;
+    unsigned int g = (alColor >> 5) & 63;
+    unsigned int b = alColor & 31;
+    apDest[0] = (unsigned char)((r << 3) | (r >> 2));
+    apDest[1] = (unsigned char)((g << 2) | (g >> 4));
+    apDest[2] = (unsigned char)((b << 3) | (b >> 2));
+    apDest[3] = 255;
+}
+
+static unsigned int ReadLE32(const unsigned char *apData)
+{
+    return (unsigned int)apData[0] | ((unsigned int)apData[1] << 8) |
+           ((unsigned int)apData[2] << 16) | ((unsigned int)apData[3] << 24);
+}
+
+//This decodes the built-in DXT1 dds texture to plain RGBA
+cBitmap *cTextureManager::CreateMissingTextureBitmap()
+{
+    const unsigned char *pDDS = kMissingTextureDDS;
+    int lWidth = 0;
+    int lHeight = 0;
+
+    bool bValid = kMissingTextureDDSSize >= 128 &&
+                  pDDS[0] == 'D' && pDDS[1] == 'D' && pDDS[2] == 'S' && pDDS[3] == ' ' &&
+                  pDDS[84] == 'D' && pDDS[85] == 'X' && pDDS[86] == 'T' && pDDS[87] == '1';
+    if(bValid)
+    {
+        lHeight = (int)ReadLE32(pDDS + 12);
+        lWidth = (int)ReadLE32(pDDS + 16);
+        bValid = lWidth > 0 && lHeight > 0 && (lWidth % 4) == 0 && (lHeight % 4) == 0 &&
+                 128 + (unsigned int)(lWidth / 4) * (unsigned int)(lHeight / 4) * 8 <= kMissingTextureDDSSize;
+    }
+
+    std::vector<unsigned char> vPixels;
+
+    if(bValid)
+    {
+        vPixels.resize(lWidth * lHeight * 4);
+        const unsigned char *pBlock = pDDS + 128;
+
+        for(int by = 0; by < lHeight / 4; ++by)
+        {
+            for(int bx = 0; bx < lWidth / 4; ++bx, pBlock += 8)
+            {
+                unsigned int lC0 = pBlock[0] | (pBlock[1] << 8);
+                unsigned int lC1 = pBlock[2] | (pBlock[3] << 8);
+                unsigned int lBits = ReadLE32(pBlock + 4);
+
+                unsigned char vColors[4][4];
+                ExpandColor565(lC0, vColors[0]);
+                ExpandColor565(lC1, vColors[1]);
+                for(int c = 0; c < 3; ++c)
+                {
+                    if(lC0 > lC1)
+                    {
+                        vColors[2][c] = (unsigned char)((2 * vColors[0][c] + vColors[1][c]) / 3);
+                        vColors[3][c] = (unsigned char)((vColors[0][c] + 2 * vColors[1][c]) / 3);
+                    }
+                    else
+                    {
+                        vColors[2][c] = (unsigned char)((vColors[0][c] + vColors[1][c]) / 2);
+                        vColors[3][c] = 0; //Punch-through black, kept opaque
+                    }
+                }
+                vColors[2][3] = 255;
+                vColors[3][3] = 255;
+
+                for(int y = 0; y < 4; ++y)
+                {
+                    for(int x = 0; x < 4; ++x)
+                    {
+                        const unsigned char *pColor = vColors[(lBits >> (2 * (4 * y + x))) & 3];
+                        unsigned char *pDest = &vPixels[(((by * 4 + y) * lWidth) + bx * 4 + x) * 4];
+                        pDest[0] = pColor[0];
+                        pDest[1] = pColor[1];
+                        pDest[2] = pColor[2];
+                        pDest[3] = pColor[3];
+                    }
+                }
+            }
+        }
+    }
+    else
+    {
+        //Embedded data is broken, use a magenta/black checkerboard so something still shows up.
+        Error("Embedded missing texture data is not a valid DXT1 .dds, using a checkerboard instead!\n");
+        lWidth = 64;
+        lHeight = 64;
+        vPixels.resize(lWidth * lHeight * 4);
+        for(int y = 0; y < lHeight; ++y)
+        {
+            for(int x = 0; x < lWidth; ++x)
+            {
+                bool bMagenta = ((x / 8) + (y / 8)) % 2 == 0;
+                unsigned char *pDest = &vPixels[(y * lWidth + x) * 4];
+                pDest[0] = bMagenta ? 255 : 0;
+                pDest[1] = 0;
+                pDest[2] = bMagenta ? 255 : 0;
+                pDest[3] = 255;
+            }
+        }
+    }
+
+    cBitmap *pBmp = hplNew(cBitmap, ());
+    pBmp->SetSize(cVector3l(lWidth, lHeight, 1));
+    pBmp->SetPixelFormat(ePixelFormat_RGBA);
+    pBmp->SetBytesPerPixel(4);
+    pBmp->SetIsCompressed(false);
+    pBmp->GetData(0, 0)->SetData(&vPixels[0], (int)vPixels.size());
+
+    return pBmp;
 }
 
 //-----------------------------------------------------------------------

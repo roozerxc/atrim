@@ -69,6 +69,7 @@ public:
 
 private:
     cMaterial *LoadFromFile(const tString& asName, const tWString& asPath);
+    cMaterial *CreateMissingMaterial(const tString& asName);
 
     unsigned int mlTextureSizeDownScaleLevel;
     eTextureFilter mTextureFilter;

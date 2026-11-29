@@ -11,6 +11,7 @@ class cGraphics;
 class cResources;
 class iTexture;
 class cBitmapLoaderHandler;
+class cBitmap;
 
 //------------------------------------------------------
 
@@ -49,6 +50,14 @@ public:
                             unsigned int alTextureSizeLevel = 0);
 
 
+    /**
+     * Returns the placeholder texture shown in place of 2D textures that can't be found,
+     * so a missing file shows up in-game instead of the object silently disappearing.
+     * The image is built into the engine, so it can never be missing itself.
+     * Increases the user count like the Create functions, release it with Destroy().
+     */
+    iTexture *CreateMissingTexture();
+
     void Destroy(iResourceBase* apResource);
     void Unload(iResourceBase* apResource);
 
@@ -66,6 +75,8 @@ private:
                                   bool isFlattened3D = false);
 
     iTexture *FindTexture2D(const tString &asName, tWString &asFilePath);
+
+    cBitmap *CreateMissingTextureBitmap();
 
     tTextureAttenuationMap m_mapAttenuationTextures;
 

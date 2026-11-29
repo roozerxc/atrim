@@ -140,8 +140,9 @@ cMaterial *cMaterialManager::CreateMaterial(const tString& asName)
         if(pMaterial == NULL)
         {
             Error("Couldn't load material '%s'\n", asNewName.c_str());
+            pMaterial = CreateMissingMaterial(asNewName);
             EndLoad();
-            return NULL;
+            return pMaterial;
         }
 
         AddResource(pMaterial);
@@ -155,6 +156,7 @@ cMaterial *cMaterialManager::CreateMaterial(const tString& asName)
     {
         Error("Couldn't create material '%s'\n", asNewName.c_str());
         cResources::ReportMissingFile("material", asNewName);
+        pMaterial = CreateMissingMaterial(asNewName);
     }
 
     EndLoad();
@@ -307,6 +309,57 @@ cMaterial *cMaterialManager::CreateCustomMaterial(const tString& asName, iMateri
 //////////////////////////////////////////////////////////////////////////
 
 //-----------------------------------------------------------------------
+
+cMaterial *cMaterialManager::CreateMissingMaterial(const tString& asName)
+{
+    if(cString::GetFileName(asName) == "" || cString::SetFileExt(cString::GetFileName(asName), "") == "")
+    {
+        return NULL;
+    }
+
+    tWString sFakePath = _W("atrim://missing_material/") + cString::To16Char(asName);
+    cMaterial *pMat = static_cast<cMaterial *>(GetResource(sFakePath));
+
+    if(pMat == NULL)
+    {
+        if(mbDisableRenderDataLoading)
+        {
+            pMat = hplNew( cMaterial, (asName, sFakePath, mpGraphics, mpResources, &gBlankMaterialType) );
+        }
+        else
+        {
+            iMaterialType *pMatType = mpGraphics->GetMaterialType("translucent");
+            iTexture *pTex = mpResources->GetTextureManager()->CreateMissingTexture();
+            if(pMatType == NULL || pTex == NULL)
+            {
+                if(pTex)
+                {
+                    mpResources->GetTextureManager()->Destroy(pTex);
+                }
+                return NULL;
+            }
+
+            pMat = hplNew( cMaterial, (asName, sFakePath, mpGraphics, mpResources, pMatType) );
+            pMat->SetBlendMode(eMaterialBlendMode_Alpha); //Placeholder is fully opaque
+            pMat->SetTexture(eMaterialTexture_Diffuse, pTex);
+
+            cResourceVarsObject defaultVars;
+            pMatType->LoadVariables(pMat, &defaultVars);
+            pMat->Compile();
+        }
+
+        pMat->SetPhysicsMaterial("Default");
+        AddResource(pMat);
+
+        Warning("Using the missing material placeholder for '%s'\n", asName.c_str());
+    }
+
+    pMat->IncUserCount();
+    return pMat;
+}
+
+//-----------------------------------------------------------------------
+
 cMaterial *cMaterialManager::LoadFromFile(const tString& asName, const tWString& asPath)
 {
     //Log("Load material: %s\n", asName.c_str());
