@@ -335,12 +335,14 @@ cMaterial *cMaterialManager::CreateMissingMaterial(const tString& asName)
         else
         {
             //Solid and fullbright: a black diffuse means lights add nothing, and the missing
-            //texture is drawn as illumination, which goes on top at full brightness (also in
-            //Potato Mode, where illumination is drawn over the albedo). Being solid, it writes
-            //depth and can't look see-through like a translucent material.
+            //texture is drawn as illumination. Flagged as the missing placeholder, the renderer
+            //draws it after fog without blending and ignores the illumination amount, so neither
+            //lights, fog nor scripts can change it (also in Potato Mode). Being solid, it writes
+            //depth and can't look see-through. It uses its own instance of the missing texture,
+            //which nothing else can get, so its settings can't be changed from elsewhere either.
             iMaterialType *pMatType = mpGraphics->GetMaterialType("soliddiffuse");
             cTextureManager *pTexManager = mpResources->GetTextureManager();
-            iTexture *pTex = pTexManager->CreateMissingTexture();
+            iTexture *pTex = pTexManager->CreateMissingPlaceholderTexture();
             iTexture *pBlackTex = pTexManager->CreateMissingTextureBlack();
             if(pMatType == NULL || pTex == NULL || pBlackTex == NULL)
             {
@@ -361,6 +363,7 @@ cMaterial *cMaterialManager::CreateMissingMaterial(const tString& asName)
             pMat = hplNew( cMaterial, (asName, sFakePath, mpGraphics, mpResources, pMatType) );
             pMat->SetTexture(eMaterialTexture_Diffuse, pBlackTex);
             pMat->SetTexture(eMaterialTexture_Illumination, pTex);
+            pMat->SetIsMissingPlaceholder(true);
 
             cResourceVarsObject defaultVars;
             pMatType->LoadVariables(pMat, &defaultVars);

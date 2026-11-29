@@ -101,6 +101,7 @@ cMaterial::cMaterial(const tString& asName, const tWString& asFullPath, cGraphic
     }
     mAlphaMode = eMaterialAlphaMode_Solid;
     mbDepthTest = true;
+    mbIsMissingPlaceholder = false;
 
 }
 

@@ -184,6 +184,19 @@ public:
         return mbDepthTest;
     }
 
+    /**
+     * Set only by the material manager on the missing material placeholder. The renderer then
+     * always draws it at full illumination and after fog, so scripts and maps can't dim or hide it.
+     */
+    void SetIsMissingPlaceholder(bool abX)
+    {
+        mbIsMissingPlaceholder = abX;
+    }
+    inline bool IsMissingPlaceholder() const
+    {
+        return mbIsMissingPlaceholder;
+    }
+
     void SetPhysicsMaterial(const tString & asPhysicsMaterial)
     {
         msPhysicsMaterial = asPhysicsMaterial;
@@ -281,6 +294,7 @@ private:
     eMaterialBlendMode mBlendMode;
     eMaterialAlphaMode mAlphaMode;
     bool mbDepthTest;
+    bool mbIsMissingPlaceholder;
 
     bool mbHasRefraction;
     int mlRefractionTextureUnit;

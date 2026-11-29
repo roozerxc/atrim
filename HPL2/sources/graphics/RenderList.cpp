@@ -175,7 +175,8 @@ void cRenderList::AddObject(iRenderable *apObject)
         else
         {
             mvSolidObjects.push_back(apObject);
-            if(pMaterial->GetTexture(eMaterialTexture_Illumination) && apObject->GetIlluminationAmount() > 0)
+            if(pMaterial->GetTexture(eMaterialTexture_Illumination) &&
+                    (apObject->GetIlluminationAmount() > 0 || pMaterial->IsMissingPlaceholder()))
             {
                 mvIllumObjects.push_back(apObject);
             }

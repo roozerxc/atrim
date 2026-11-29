@@ -510,6 +510,7 @@ private:
     void RenderLights_Box_RenderBack();
 
     void RenderIllumination();
+    void RenderMissingPlaceholders();
 
     void RenderReflection(iRenderable *apObject);
     void RenderSubMeshEntityReflection(cSubMeshEntity *pReflectionObject);

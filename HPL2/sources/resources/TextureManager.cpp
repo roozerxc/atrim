@@ -611,17 +611,28 @@ iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUse
 //-----------------------------------------------------------------------
 
 static const wchar_t* kMissingTextureFakePath = _W("atrim://missing_texture");
+static const wchar_t* kMissingPlaceholderTextureFakePath = _W("atrim://missing_texture_placeholder");
 
 iTexture *cTextureManager::CreateMissingTexture()
 {
-    iTexture *pTexture = static_cast<iTexture *>(GetResource(kMissingTextureFakePath));
+    return CreateMissingTextureInstance(kMissingTextureFakePath, "MISSINGTEXTURE", true);
+}
+
+iTexture *cTextureManager::CreateMissingPlaceholderTexture()
+{
+    return CreateMissingTextureInstance(kMissingPlaceholderTextureFakePath, "MISSINGTEXTURE_PLACEHOLDER", false);
+}
+
+iTexture *cTextureManager::CreateMissingTextureInstance(const wchar_t* asFakePath, const tString& asName, bool abWarn)
+{
+    iTexture *pTexture = static_cast<iTexture *>(GetResource(asFakePath));
 
     if(pTexture == NULL)
     {
         cBitmap *pBmp = CreateMissingTextureBitmap();
 
-        pTexture = mpGraphics->GetLowLevel()->CreateTexture("MISSINGTEXTURE", eTextureType_2D, eTextureUsage_Normal);
-        pTexture->SetFullPath(kMissingTextureFakePath);
+        pTexture = mpGraphics->GetLowLevel()->CreateTexture(asName, eTextureType_2D, eTextureUsage_Normal);
+        pTexture->SetFullPath(asFakePath);
         pTexture->SetUseMipMaps(true);
         pTexture->SetSizeDownScaleLevel(0);
 
@@ -638,7 +649,10 @@ iTexture *cTextureManager::CreateMissingTexture()
         mlMemoryUsage += pTexture->GetMemorySize();
         AddResource(pTexture, false);
 
-        Warning("A texture is missing!! You may be screwed\n");
+        if(abWarn)
+        {
+            Warning("A texture is missing!! You may be screwed\n");
+        }
     }
 
     pTexture->IncUserCount();

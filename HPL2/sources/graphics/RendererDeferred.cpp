@@ -1198,6 +1198,9 @@ void cRendererDeferred::RenderObjects()
     RenderFog();
     RenderFullScreenFog();
 
+    //After fog, so the missing texture placeholder is never fogged.
+    RenderMissingPlaceholders();
+
 #ifndef kDebug_RenderLightData
     RenderBasicSkyBox();
 #endif
@@ -3449,6 +3452,12 @@ void cRendererDeferred::RenderIllumination()
         iRenderable *pObject = illumIt.Next();
         cMaterial *pMaterial = pObject->GetMaterial();
 
+        //Drawn after fog in RenderMissingPlaceholders()
+        if(pMaterial->IsMissingPlaceholder())
+        {
+            continue;
+        }
+
         if(pObject->GetCoverageAmount() <= 1.0f || pMaterial->GetTexture(eMaterialTexture_Alpha))
         {
             SetDepthTestFunc(eDepthTestFunc_Equal);
@@ -3477,6 +3486,78 @@ void cRendererDeferred::RenderIllumination()
     }
 
     SetDepthTestFunc(eDepthTestFunc_LessOrEqual);
+
+    END_RENDER_PASS();
+}
+
+//-----------------------------------------------------------------------
+
+/**
+ * Draws the missing texture placeholder (see cMaterialManager::CreateMissingMaterial) on top of
+ * whatever is already there, without blending. Runs after the fog passes, so the placeholder is
+ * fully opaque and fullbright: lights, fog and the illumination amount set by scripts don't
+ * change it. Its diffuse is black, so what is under it in the accumulation buffer is only fog.
+ */
+void cRendererDeferred::RenderMissingPlaceholders()
+{
+    if(mpCurrentRenderList->ArrayHasObjects(eRenderListType_Illumination) == false)
+    {
+        return;
+    }
+
+    START_RENDER_PASS(MissingPlaceholders);
+
+    cRenderableVecIterator illumIt = mpCurrentRenderList->GetArrayIterator(eRenderListType_Illumination);
+    bool bStarted = false;
+
+    while(illumIt.HasNext())
+    {
+        iRenderable *pObject = illumIt.Next();
+        cMaterial *pMaterial = pObject->GetMaterial();
+
+        if(pMaterial == NULL || pMaterial->IsMissingPlaceholder() == false)
+        {
+            continue;
+        }
+
+        if(bStarted == false)
+        {
+            bStarted = true;
+
+            SetDepthTest(true);
+            SetDepthWrite(false);
+            SetBlendMode(eMaterialBlendMode_None);
+            SetAlphaMode(eMaterialAlphaMode_Solid);
+            SetChannelMode(eMaterialChannelMode_RGBA);
+
+            SetTextureRange(NULL, 1);
+        }
+
+        //Same depth test as the illumination pass: only where the object itself is visible.
+        if(pObject->GetCoverageAmount() <= 1.0f)
+        {
+            SetDepthTestFunc(eDepthTestFunc_Equal);
+        }
+        else
+        {
+            SetDepthTestFunc(eDepthTestFunc_LessOrEqual);
+        }
+
+        SetMaterialProgram(eMaterialRenderMode_Illumination, pMaterial);
+
+        SetTexture(0, pMaterial->GetTextureInUnit(eMaterialRenderMode_Illumination, 0));
+
+        SetMatrix(pObject->GetModelMatrixPtr());
+
+        SetVertexBuffer(pObject->GetVertexBuffer());
+
+        DrawCurrentMaterial(eMaterialRenderMode_Illumination, pObject);
+    }
+
+    if(bStarted)
+    {
+        SetDepthTestFunc(eDepthTestFunc_LessOrEqual);
+    }
 
     END_RENDER_PASS();
 }

@@ -753,7 +753,10 @@ void cMaterialType_SolidDiffuse::SetupObjectSpecificData(    eMaterialRenderMode
     //Illumination
     else if(aRenderMode == eMaterialRenderMode_Illumination || aRenderMode == eMaterialRenderMode_IlluminationModulate)
     {
-        bool bRet = apProgram->SetFloat(kVar_afColorMul, apObject->GetIlluminationAmount() * apObject->GetIlluminationAmount());
+        //The missing placeholder ignores the illumination amount, scripts can't dim it.
+        cMaterial *pMaterial = apObject->GetMaterial();
+        float fIllum = (pMaterial && pMaterial->IsMissingPlaceholder()) ? 1.0f : apObject->GetIlluminationAmount();
+        bool bRet = apProgram->SetFloat(kVar_afColorMul, fIllum * fIllum);
 
         if ( aRenderMode == eMaterialRenderMode_IlluminationModulate )
         {

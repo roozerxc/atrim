@@ -63,6 +63,12 @@ public:
      * Increases the user count, release it with Destroy().
      */
     iTexture *CreateMissingTextureBlack();
+    /**
+     * Separate instance of the missing texture, only used by the missing material placeholder.
+     * It is never returned by Create2D() and friends, so nothing else (gobos, GUI, scripts)
+     * can change its settings. Increases the user count, release it with Destroy().
+     */
+    iTexture *CreateMissingPlaceholderTexture();
     bool IsMissingTexture(iTexture *apTexture);
 
     void Destroy(iResourceBase* apResource);
@@ -84,6 +90,7 @@ private:
     iTexture *FindTexture2D(const tString &asName, tWString &asFilePath);
 
     cBitmap *CreateMissingTextureBitmap();
+    iTexture *CreateMissingTextureInstance(const wchar_t* asFakePath, const tString& asName, bool abWarn);
 
     tTextureAttenuationMap m_mapAttenuationTextures;
 
