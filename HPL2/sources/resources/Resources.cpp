@@ -93,6 +93,11 @@ void cResources::ReportMissingFile(const char* asType, const tString& asName)
     gvMissingFiles.push_back(tString(asType) + " '" + sFile + "'");
 }
 
+int cResources::GetMissingFileCount()
+{
+    return (int)gvMissingFiles.size();
+}
+
 int cResources::EndMissingFileTracking(const tString& asContext)
 {
     gbMissingFileTrackingActive = false;

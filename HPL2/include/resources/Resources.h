@@ -294,6 +294,7 @@ public:
      */
     static void BeginMissingFileTracking();
     static void ReportMissingFile(const char* asType, const tString& asName);
+    static int GetMissingFileCount();
     //Stops tracking. If any files were missing, logs a summary mentioning asContext. Returns number of missing files.
     static int EndMissingFileTracking(const tString& asContext);
 

@@ -420,7 +420,20 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
 
     //////////////////////////////
     // Save cache
-    SaveCacheFile(asFile);
+    //Not when files are missing: objects that failed to load would be left out of
+    //the cache, and it would keep being used after the custom story is reinstalled,
+    //since the reinstalled .map can be older than the cache.
+    if(cResources::GetMissingFileCount() > 0)
+    {
+        if(mbLoadedCache == false)
+        {
+            Log("  Not saving map cache, files are missing\n");
+        }
+    }
+    else
+    {
+        SaveCacheFile(asFile);
+    }
     ReportProgress(0.99f);
 
     //////////////////////////////
