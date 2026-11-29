@@ -647,6 +647,61 @@ iTexture *cTextureManager::CreateMissingTexture()
 
 //-----------------------------------------------------------------------
 
+static const wchar_t* kMissingTextureBlackFakePath = _W("atrim://missing_texture_black");
+
+iTexture *cTextureManager::CreateMissingTextureBlack()
+{
+    iTexture *pTexture = static_cast<iTexture *>(GetResource(kMissingTextureBlackFakePath));
+
+    if(pTexture == NULL)
+    {
+        const int lSize = 4;
+        unsigned char vPixels[lSize * lSize * 4];
+        for(int i = 0; i < lSize * lSize; ++i)
+        {
+            vPixels[i * 4 + 0] = 0;
+            vPixels[i * 4 + 1] = 0;
+            vPixels[i * 4 + 2] = 0;
+            vPixels[i * 4 + 3] = 255;
+        }
+
+        cBitmap *pBmp = hplNew(cBitmap, ());
+        pBmp->SetSize(cVector3l(lSize, lSize, 1));
+        pBmp->SetPixelFormat(ePixelFormat_RGBA);
+        pBmp->SetBytesPerPixel(4);
+        pBmp->SetIsCompressed(false);
+        pBmp->GetData(0, 0)->SetData(vPixels, sizeof(vPixels));
+
+        pTexture = mpGraphics->GetLowLevel()->CreateTexture("MISSINGTEXTURE_BLACK", eTextureType_2D, eTextureUsage_Normal);
+        pTexture->SetFullPath(kMissingTextureBlackFakePath);
+        pTexture->SetUseMipMaps(false);
+        pTexture->SetSizeDownScaleLevel(0);
+
+        bool bCreated = pTexture->CreateFromBitmap(pBmp);
+        hplDelete(pBmp);
+
+        if(bCreated == false)
+        {
+            Error("Couldn't create the black missing texture!\n");
+            hplDelete(pTexture);
+            return NULL;
+        }
+
+        mlMemoryUsage += pTexture->GetMemorySize();
+        AddResource(pTexture, false);
+    }
+
+    pTexture->IncUserCount();
+    return pTexture;
+}
+
+bool cTextureManager::IsMissingTexture(iTexture *apTexture)
+{
+    return apTexture != NULL && apTexture->GetFullPath() == kMissingTextureFakePath;
+}
+
+//-----------------------------------------------------------------------
+
 static void ExpandColor565(unsigned int alColor, unsigned char *apDest)
 {
     unsigned int r = (alColor >> 11) & 31;

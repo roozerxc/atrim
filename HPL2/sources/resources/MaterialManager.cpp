@@ -97,6 +97,7 @@ cMaterialManager::cMaterialManager(cGraphics* apGraphics, cResources *apResource
     mfTextureAnisotropy = 1.0f;
 
     mbDisableRenderDataLoading = false;
+    mbLoadFailedOnMissingTexture = false;
 
     mlIdCounter = 0;
 }
@@ -135,11 +136,16 @@ cMaterial *cMaterialManager::CreateMaterial(const tString& asName)
 
     if(pMaterial == NULL && sPath != _W(""))
     {
+        mbLoadFailedOnMissingTexture = false;
         pMaterial = LoadFromFile(asNewName, sPath);
 
         if(pMaterial == NULL)
         {
-            Error("Couldn't load material '%s'\n", asNewName.c_str());
+            //A missing texture was already reported, the placeholder material says the rest.
+            if(mbLoadFailedOnMissingTexture == false)
+            {
+                Error("Couldn't load material '%s'\n", asNewName.c_str());
+            }
             pMaterial = CreateMissingMaterial(asNewName);
             EndLoad();
             return pMaterial;
@@ -328,20 +334,33 @@ cMaterial *cMaterialManager::CreateMissingMaterial(const tString& asName)
         }
         else
         {
-            iMaterialType *pMatType = mpGraphics->GetMaterialType("translucent");
-            iTexture *pTex = mpResources->GetTextureManager()->CreateMissingTexture();
-            if(pMatType == NULL || pTex == NULL)
+            //Solid and fullbright: a black diffuse means lights add nothing, and the missing
+            //texture is drawn as illumination, which goes on top at full brightness (also in
+            //Potato Mode, where illumination is drawn over the albedo). Being solid, it writes
+            //depth and can't look see-through like a translucent material.
+            iMaterialType *pMatType = mpGraphics->GetMaterialType("soliddiffuse");
+            cTextureManager *pTexManager = mpResources->GetTextureManager();
+            iTexture *pTex = pTexManager->CreateMissingTexture();
+            iTexture *pBlackTex = pTexManager->CreateMissingTextureBlack();
+            if(pMatType == NULL || pTex == NULL || pBlackTex == NULL)
             {
                 if(pTex)
                 {
-                    mpResources->GetTextureManager()->Destroy(pTex);
+                    pTexManager->Destroy(pTex);
+                }
+                if(pBlackTex)
+                {
+                    pTexManager->Destroy(pBlackTex);
                 }
                 return NULL;
             }
 
+            pTex->SetFilter(mTextureFilter);
+            pTex->SetAnisotropyDegree(mfTextureAnisotropy);
+
             pMat = hplNew( cMaterial, (asName, sFakePath, mpGraphics, mpResources, pMatType) );
-            pMat->SetBlendMode(eMaterialBlendMode_Alpha); //Placeholder is fully opaque
-            pMat->SetTexture(eMaterialTexture_Diffuse, pTex);
+            pMat->SetTexture(eMaterialTexture_Diffuse, pBlackTex);
+            pMat->SetTexture(eMaterialTexture_Illumination, pTex);
 
             cResourceVarsObject defaultVars;
             pMatType->LoadVariables(pMat, &defaultVars);
@@ -511,6 +530,18 @@ cMaterial *cMaterialManager::LoadFromFile(const tString& asName, const tWString&
         {
             mpResources->DestroyXmlDocument(pDoc);
             hplDelete(pMat);
+            return NULL;
+        }
+
+        //Any texture replaced by the missing texture placeholder (diffuse, normal map, specular...):
+        //use the missing material for the whole thing, so it is solid and fullbright whatever
+        //the material type is, instead of the placeholder being lit, blended or used as a normal map.
+        if(mpResources->GetTextureManager()->IsMissingTexture(pTex))
+        {
+            mpResources->GetTextureManager()->Destroy(pTex);
+            mpResources->DestroyXmlDocument(pDoc);
+            hplDelete(pMat);
+            mbLoadFailedOnMissingTexture = true;
             return NULL;
         }
 

@@ -57,6 +57,13 @@ public:
      * Increases the user count like the Create functions, release it with Destroy().
      */
     iTexture *CreateMissingTexture();
+    /**
+     * Small black texture used as diffuse by the missing material placeholder, so lights add
+     * nothing and only its illumination (the missing texture) shows: solid and fullbright.
+     * Increases the user count, release it with Destroy().
+     */
+    iTexture *CreateMissingTextureBlack();
+    bool IsMissingTexture(iTexture *apTexture);
 
     void Destroy(iResourceBase* apResource);
     void Unload(iResourceBase* apResource);

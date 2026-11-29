@@ -83,6 +83,7 @@ private:
     cResources *mpResources;
 
     bool mbDisableRenderDataLoading;
+    bool mbLoadFailedOnMissingTexture;
 
     int mlIdCounter;
 };
