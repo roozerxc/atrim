@@ -4732,42 +4732,33 @@ void __stdcall cLuxScriptHandler::AddPropImpulse(string& asName, float afX, floa
 
 void __stdcall cLuxScriptHandler::StartPhoneRinging(string & asName)
 {
-    BEGIN_SET_PROPERTY(eLuxEntityType_Prop,-1)
+    // Only match PhoneBox props, so other prop types are never cast to a phone
+    BEGIN_SET_PROPERTY(eLuxEntityType_Prop, eLuxPropType_PhoneBox)
 
-    cLuxProp_PhoneBox * phone = static_cast<cLuxProp_PhoneBox*>(pEntity);
-
-    if ( phone )
-    {
-        phone->StartRinging();
-    }
+    cLuxProp_PhoneBox *pPhone = static_cast<cLuxProp_PhoneBox*>(pEntity);
+    pPhone->StartRinging();
 
     END_SET_PROPERTY
 }
 
 void __stdcall cLuxScriptHandler::StopPhoneRinging(string & asName)
 {
-    BEGIN_SET_PROPERTY(eLuxEntityType_Prop,-1)
+    // Only match PhoneBox props, so other prop types are never cast to a phone
+    BEGIN_SET_PROPERTY(eLuxEntityType_Prop, eLuxPropType_PhoneBox)
 
-    cLuxProp_PhoneBox * phone = static_cast<cLuxProp_PhoneBox*>(pEntity);
-
-    if ( phone )
-    {
-        phone->StopRinging();
-    }
+    cLuxProp_PhoneBox *pPhone = static_cast<cLuxProp_PhoneBox*>(pEntity);
+    pPhone->StopRinging();
 
     END_SET_PROPERTY
 }
 
 void __stdcall cLuxScriptHandler::HangUpPhone(string & asName)
 {
-    BEGIN_SET_PROPERTY(eLuxEntityType_Prop,-1)
+    // Only match PhoneBox props, so other prop types are never cast to a phone
+    BEGIN_SET_PROPERTY(eLuxEntityType_Prop, eLuxPropType_PhoneBox)
 
-    cLuxProp_PhoneBox * phone = static_cast<cLuxProp_PhoneBox*>(pEntity);
-
-    if ( phone )
-    {
-        phone->HangUp();
-    }
+    cLuxProp_PhoneBox *pPhone = static_cast<cLuxProp_PhoneBox*>(pEntity);
+    pPhone->HangUp();
 
     END_SET_PROPERTY
 }
