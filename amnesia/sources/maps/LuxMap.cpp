@@ -622,7 +622,21 @@ void cLuxMap::CreateEntity(const tString& asName, const tString& asFile, const c
         gpBase->mpCurrentMapLoading = this;
     }
 
+    iLuxEntity *pLatestBefore = mpLatestAddedEntity;
+
     mpWorld->CreateEntity(asName, a_mtxTransform, asFile, GetFreeEntityID(), true, avScale);
+
+    //Enemies created while playing (CreateEntityAtArea, props that break into an enemy) never got
+    //AfterWorldLoad() or OnMapEnter(), which only run for entities that are there when the map loads.
+    //Without them the enemy has no path nodes or A* (it walks in a straight line at every goal, into
+    //walls) and its start position is the world origin. Not done while the map itself is loading,
+    //since the map calls both for every entity then.
+    if(    bSetCurrentMapLoading && mpLatestAddedEntity && mpLatestAddedEntity != pLatestBefore &&
+            mpLatestAddedEntity->GetEntityType() == eLuxEntityType_Enemy)
+    {
+        mpLatestAddedEntity->AfterWorldLoad();
+        mpLatestAddedEntity->OnMapEnter();
+    }
 
     if(bSetCurrentMapLoading)
     {
