@@ -4,6 +4,8 @@
 #include "LuxEnemyMover.h"
 #include "LuxMap.h"
 
+#include <algorithm>
+
 //-----------------------------------------------------------------------
 
 //////////////////////////////////////////////////////////////////////////
@@ -185,6 +187,9 @@ cAINode *cLuxEnemyPathfinder::GetNodeAtPos(const cVector3f &avPos, float afMinDi
 
     std::vector<cAINode *> vNodesInDistance;
 
+    tIntVec vEnemyListIDs;
+    bool bEnemyListIDsSetup = false;
+
     //Log("-------------\nIterating nodes.Pos: (%s)\n-------------\n", avPos.ToString().c_str());
     cAINodeIterator startNodeIt =  mpNodeContainer->GetNodeIterator(avPos, afMaxDistance);
     while(startNodeIt.HasNext())
@@ -227,17 +232,22 @@ cAINode *cLuxEnemyPathfinder::GetNodeAtPos(const cVector3f &avPos, float afMinDi
 
         ///////////////////////////////////
         //Check if there is a free path from pos to node
+        //(The ray count used to be passed as the flags too. With the default -1 every flag was set,
+        //static and dynamic bodies were skipped, and the check never saw any walls.)
         if(    abPosToNodeFreePathCheck &&
-                mpNodeContainer->FreePath(avPos, pNode->GetPosition(), alFreePathRayNum, alFreePathRayNum) == false)
+                mpNodeContainer->FreePath(avPos, pNode->GetPosition(), alFreePathRayNum, alFreePathFlags) == false)
         {
             //Log("Not free path from pps!\n");
             continue;
         }
 
         ///////////////////////////////////
-        //Check if there is a free path from pos to node
+        //Check if the enemy can get to the node. A straight free path is fine, but in a maze nodes are
+        //rarely in sight, so also accept nodes connected to the enemy's nodes (the path finder takes care
+        //of the way there). Without this, searching for the player in a maze found no nodes at all.
         if(    abEnemyToNodeFreePathCheck &&
-                mpNodeContainer->FreePath(mpEnemy->mpCharBody->GetPosition(), pNode->GetPosition(), alFreePathRayNum, alFreePathRayNum) == false)
+                mpNodeContainer->FreePath(GetFreePathStartPos(), pNode->GetPosition(), alFreePathRayNum, alFreePathFlags) == false &&
+                NodeIsConnectedToEnemy(pNode, vEnemyListIDs, bEnemyListIDsSetup) == false)
         {
             //Log("Not free path from enemy!\n");
             continue;
@@ -501,6 +511,51 @@ void cLuxEnemyPathfinder::ResetProgress()
 {
     mfClosestGoalDist = 99999.0f;
     mfNoProgressCount = 0;
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxEnemyPathfinder::NodeIsConnectedToEnemy(cAINode *apNode, tIntVec &avEnemyListIDs, bool &abListIDsSetup)
+{
+    if(mpNodeContainer == NULL)
+    {
+        return false;
+    }
+
+    ////////////////////////////
+    //List ids (connected groups of nodes) of the nodes the enemy can walk straight to. Only done once per search.
+    if(abListIDsSetup == false)
+    {
+        abListIDsSetup = true;
+
+        cVector3f vStart = GetFreePathStartPos();
+        float fRadius = mpNodeContainer->GetMaxEdgeDistance() * 2;
+        float fMaxHeight = mpNodeContainer->GetMaxHeight() * 1.5f;
+
+        cAINodeIterator nodeIt = mpNodeContainer->GetNodeIterator(vStart, fRadius);
+        while(nodeIt.HasNext())
+        {
+            cAINode *pNode = nodeIt.Next();
+            if( cMath::Vector3Dist(vStart, pNode->GetPosition()) > fRadius ||
+                    std::fabs(vStart.y - pNode->GetPosition().y) > fMaxHeight)
+            {
+                continue;
+            }
+
+            int lListID = pNode->GetListID();
+            if(std::find(avEnemyListIDs.begin(), avEnemyListIDs.end(), lListID) != avEnemyListIDs.end())
+            {
+                continue;
+            }
+
+            if(mpNodeContainer->FreePath(vStart, pNode->GetPosition(), 1, eAIFreePathFlag_SkipDynamic))
+            {
+                avEnemyListIDs.push_back(lListID);
+            }
+        }
+    }
+
+    return std::find(avEnemyListIDs.begin(), avEnemyListIDs.end(), apNode->GetListID()) != avEnemyListIDs.end();
 }
 
 //-----------------------------------------------------------------------

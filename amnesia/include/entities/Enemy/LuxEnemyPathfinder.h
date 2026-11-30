@@ -80,6 +80,7 @@ private:
     void UpdateMoving(double adFixedDelta);
 
     cVector3f GetFreePathStartPos();
+    bool NodeIsConnectedToEnemy(cAINode *apNode, tIntVec &avEnemyListIDs, bool &abListIDsSetup);
     void ResetProgress();
     void TrySkipToNextGoal();
     void EndPath(bool abReachedGoal);
