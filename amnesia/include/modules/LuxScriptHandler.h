@@ -565,6 +565,7 @@ private:
 
     static void __stdcall SetEnemyBlind(string& asName, bool abX);
     static void __stdcall SetEnemyDeaf(string& asName, bool abX);
+    static void __stdcall SetEnemyRunning(string& asName, bool abX);
 
     /**
      * Pose can be "Biped" or "Quadruped"

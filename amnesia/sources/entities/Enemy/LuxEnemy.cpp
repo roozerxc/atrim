@@ -596,6 +596,9 @@ iLuxEnemy::iLuxEnemy(const tString &asName, int alID, cLuxMap *apMap, eLuxEnemyT
 
     mbTerrorSoundMuted = false;
 
+    mbForceRunning = false;
+    mRequestedMoveSpeed = eLuxEnemyMoveSpeed_Walk;
+
     mlStuckDoorID = -1;
     mfDarknessGlowAlphaGoal = 0;
     mvTempPos = 0;
@@ -2658,11 +2661,33 @@ bool iLuxEnemy::Attack(const cEnemyAttackSizeData &aSizeData, const cEnemyAttack
 
 void iLuxEnemy::SetMoveSpeed(eLuxEnemyMoveSpeed aType)
 {
+    // Remember what the AI asked for, so SetForceRunning(false) can go back to it.
+    mRequestedMoveSpeed = aType;
+    if(mbForceRunning)
+    {
+        aType = eLuxEnemyMoveSpeed_Run;
+    }
+
     mfForwardSpeed = mfDefaultForwardSpeed[mCurrentPose][aType];
     mfBackwardSpeed = mfDefaultBackwardSpeed[mCurrentPose][aType];
     mfForwardAcc = mfDefaultForwardAcc[mCurrentPose][aType];
     mfForwardDeacc = mfDefaultForwardDeacc[mCurrentPose][aType];
 
+}
+
+//-----------------------------------------------------------------------
+
+void iLuxEnemy::SetForceRunning(bool abX)
+{
+    if(mbForceRunning == abX)
+    {
+        return;
+    }
+
+    mbForceRunning = abX;
+
+    // Apply right away instead of waiting for the next state change.
+    SetMoveSpeed(mRequestedMoveSpeed);
 }
 
 //-----------------------------------------------------------------------
@@ -3463,6 +3488,8 @@ kSerializeVar(mbCausesSanityDecrease, eSerializeType_Bool)
 kSerializeVar(mbBlind, eSerializeType_Bool)
 kSerializeVar(mbDeaf, eSerializeType_Bool)
 kSerializeVar(mbTerrorSoundMuted, eSerializeType_Bool)
+kSerializeVar(mbForceRunning, eSerializeType_Bool)
+kSerializeVar(mlRequestedMoveSpeed, eSerializeType_Int32)
 
 kSerializeVar(mbHallucination, eSerializeType_Bool)
 
@@ -3546,6 +3573,8 @@ iLuxEnemy_SaveData::iLuxEnemy_SaveData()
     mbBlind = false;
     mbDeaf = false;
     mbTerrorSoundMuted = false;
+    mbForceRunning = false;
+    mlRequestedMoveSpeed = 0;   //eLuxEnemyMoveSpeed_Walk
     mCurrentPose = 0;        //eLuxEnemyPoseType_Biped
     mCurrentMoveType = 0;    //eLuxEnemyMoveType_Normal
     mbSkipVisibilityRangeHandicaps = false;
@@ -3619,6 +3648,8 @@ void iLuxEnemy::SaveToSaveData(iLuxEntity_SaveData* apSaveData)
     kCopyToVar(pData, mbBlind);
     kCopyToVar(pData, mbDeaf);
     kCopyToVar(pData, mbTerrorSoundMuted);
+    kCopyToVar(pData, mbForceRunning);
+    pData->mlRequestedMoveSpeed = (int)mRequestedMoveSpeed;
 
     kCopyToVar(pData, mbHallucination);
 
@@ -3795,6 +3826,8 @@ void iLuxEnemy::LoadFromSaveData(iLuxEntity_SaveData* apSaveData)
     kCopyFromVar(pData, mbBlind);
     kCopyFromVar(pData, mbDeaf);
     kCopyFromVar(pData, mbTerrorSoundMuted);
+    kCopyFromVar(pData, mbForceRunning);
+    mRequestedMoveSpeed = (eLuxEnemyMoveSpeed)pData->mlRequestedMoveSpeed;
 
     kCopyFromVar(pData, mbHallucination);
 

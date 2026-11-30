@@ -788,6 +788,7 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void PlayScriptedAnimation(string &in asEnemyName, string &in asAnimationName, bool abLoopAnimation)",(void *)PlayScriptedAnimation);
     AddFunc("void SetEnemyBlind(string&in asName, bool abX)",(void *)SetEnemyBlind);
     AddFunc("void SetEnemyDeaf(string&in asName, bool abX)",(void *)SetEnemyDeaf);
+    AddFunc("void SetEnemyRunning(string &in asName, bool abX)",(void *)SetEnemyRunning);
     AddFunc("void SetTeslaPigFadeDisabled(string&in asName, bool abX)", (void *)SetTeslaPigFadeDisabled);
     AddFunc("void SetTeslaPigSoundDisabled(string&in asName, bool abX)", (void *)SetTeslaPigSoundDisabled);
     AddFunc("void SetTeslaPigEasyEscapeDisabled(string&in asName, bool abX)", (void *)SetTeslaPigEasyEscapeDisabled);
@@ -4156,6 +4157,16 @@ void __stdcall cLuxScriptHandler::SetEnemyDeaf(string& asName, bool abX)
 
     iLuxEnemy *pEnemy = ToEnemy(pEntity);
     pEnemy->SetDeaf(abX);
+
+    END_SET_PROPERTY
+}
+
+void __stdcall cLuxScriptHandler::SetEnemyRunning(string& asName, bool abX)
+{
+    BEGIN_SET_PROPERTY(eLuxEntityType_Enemy,-1)
+
+    iLuxEnemy *pEnemy = ToEnemy(pEntity);
+    pEnemy->SetForceRunning(abX);
 
     END_SET_PROPERTY
 }

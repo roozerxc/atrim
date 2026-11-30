@@ -122,6 +122,9 @@ public:
 
     bool mbTerrorSoundMuted;
 
+    bool mbForceRunning;
+    int mlRequestedMoveSpeed;
+
     bool mbHallucination;
     float mfHallucinationEndDist;
 
@@ -574,6 +577,12 @@ public:
         return mbTerrorSoundMuted;
     }
 
+    void SetForceRunning(bool abX);
+    bool GetForceRunning()
+    {
+        return mbForceRunning;
+    }
+
     void SetDisabled(bool abX);
     bool IsDisabled()
     {
@@ -902,6 +911,9 @@ protected:
     bool mbDeaf;
 
     bool mbTerrorSoundMuted;
+
+    bool mbForceRunning;
+    eLuxEnemyMoveSpeed mRequestedMoveSpeed;
 
     eLuxEnemyState mCurrentState;
     eLuxEnemyState mNextState;
