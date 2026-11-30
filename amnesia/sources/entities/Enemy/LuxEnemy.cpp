@@ -1120,6 +1120,11 @@ void iLuxEnemy::PlayAnim(    const tString &asName, bool abLoop, float afFadeTim
     if(pNewAnim == NULL)
     {
         Warning("Animation '%s' does not exist!\n", asName.c_str());
+
+        if(abLoop == false)
+        {
+            SendMessage(eLuxEnemyMessage_AnimationOver, 0.5f, true);
+        }
         return;
     }
 
