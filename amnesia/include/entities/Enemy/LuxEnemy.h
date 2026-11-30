@@ -455,6 +455,13 @@ public:
     void IncCurrentPatrolNode(bool abLoopIfAtEnd);
     void DecCurrentPatrolNode(bool abLoopIfAtStart);
 
+    /**
+     * Makes the patrol node closest to the enemy (by walking distance along the nodes) the current one.
+     * Used when going back to patrolling after chasing or searching for the player, so the enemy picks
+     * up its route where it is, instead of walking all the way back to where it left it.
+     */
+    void SetCurrentPatrolNodeToClosest();
+
     cLuxEnemyPatrolNode *GetPatrolNode(size_t alIdx)
     {
         return &mvPatrolNodes[alIdx];

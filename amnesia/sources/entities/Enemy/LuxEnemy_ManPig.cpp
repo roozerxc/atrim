@@ -538,6 +538,16 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
     {
         mfForwardSpeed *= mfRunSpeedMul;
     }
+
+    //Back to patrolling after chasing or searching: continue the route from the closest patrol
+    //node instead of walking all the way back to the one it was going to before.
+    if(    mPreviousState != eLuxEnemyState_Idle && mPreviousState != eLuxEnemyState_Wait &&
+            mPreviousState != eLuxEnemyState_Patrol && mPreviousState != eLuxEnemyState_BreakDoor &&
+            mPreviousState != eLuxEnemyState_GoHome && mPreviousState != eLuxEnemyState_LastEnum)
+    {
+        SetCurrentPatrolNodeToClosest();
+    }
+
     PatrolUpdateGoal();
 
 

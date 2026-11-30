@@ -266,6 +266,16 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     kLuxOnEnter
     ChangeSoundState(eLuxEnemySoundState_Idle);
     SetMoveSpeed(eLuxEnemyMoveSpeed_Walk);
+
+    //Back to patrolling after chasing, searching or investigating: continue the route from the
+    //closest patrol node instead of walking all the way back to the one it was going to before.
+    if(    mPreviousState != eLuxEnemyState_Idle && mPreviousState != eLuxEnemyState_Wait &&
+            mPreviousState != eLuxEnemyState_Patrol && mPreviousState != eLuxEnemyState_BreakDoor &&
+            mPreviousState != eLuxEnemyState_GoHome && mPreviousState != eLuxEnemyState_LastEnum)
+    {
+        SetCurrentPatrolNodeToClosest();
+    }
+
     PatrolUpdateGoal();
 
 

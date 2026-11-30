@@ -1429,6 +1429,49 @@ void iLuxEnemy::ClearPatrolNodes()
 
 //-----------------------------------------------------------------------
 
+void iLuxEnemy::SetCurrentPatrolNodeToClosest()
+{
+    if(mvPatrolNodes.size() < 2)
+    {
+        return;
+    }
+
+    std::vector<float> vDistances;
+    bool bHasPathDistances = mpPathfinder->CalcPathDistances(vDistances, 99999.0f);
+
+    int lBestIdx = -1;
+    float fBestDist = 0;
+    bool bBestIsByPath = false;
+
+    for(size_t i = 0; i < mvPatrolNodes.size(); ++i)
+    {
+        cAINode *pNode = mvPatrolNodes[i].mpNode;
+        if(pNode == NULL)
+        {
+            continue;
+        }
+
+        //Walking distance if the node can be reached, else straight line (only used if no node can be reached).
+        int lNodeIdx = pNode->GetIndex();
+        bool bByPath = bHasPathDistances && lNodeIdx >= 0 && lNodeIdx < (int)vDistances.size() && vDistances[lNodeIdx] >= 0;
+        float fDist = bByPath ? vDistances[lNodeIdx] : cMath::Vector3Dist(mpCharBody->GetFeetPosition(), pNode->GetPosition());
+
+        if(lBestIdx < 0 || (bByPath && bBestIsByPath == false) || (bByPath == bBestIsByPath && fDist < fBestDist))
+        {
+            lBestIdx = (int)i;
+            fBestDist = fDist;
+            bBestIsByPath = bByPath;
+        }
+    }
+
+    if(lBestIdx >= 0)
+    {
+        mlCurrentPatrolNode = lBestIdx;
+    }
+}
+
+//-----------------------------------------------------------------------
+
 cLuxEnemyPatrolNode *iLuxEnemy::GetCurrentPatrolNode()
 {
     if(mlCurrentPatrolNode >= (int)mvPatrolNodes.size() || mlCurrentPatrolNode < 0)
