@@ -544,6 +544,7 @@ private:
     static void __stdcall ForceEnemyWaitState(string& asName);
     static void __stdcall AlertEnemyOfPlayerPresence(string& asName);
     static void __stdcall SetEnemyDisableTriggers(string& asName, bool abX);
+    static void __stdcall SetEnemyRoaming(string& asName, bool abX);
     static void __stdcall AddEnemyPatrolNode(string& asName, string& asNodeName, float afWaitTime, string& asAnimation, bool abLoopAnimation);
     static void __stdcall AddEnemyPatrolNodeLegacy(string& asName, string& asNodeName, float afWaitTime, string& asAnimation);
     static void __stdcall ClearEnemyPatrolNodes(string& asEnemyName);

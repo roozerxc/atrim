@@ -234,7 +234,8 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     }
     else
     {
-        if(GetPatrolNodeNum() > 0)
+        //Patrol, or roam around when there are no patrol nodes (see ShouldRoam())
+        if(GetPatrolNodeNum() > 0 || ShouldRoam())
         {
             FadeOutCurrentAnim(0.2f);
             ChangeState(eLuxEnemyState_Patrol);
@@ -557,11 +558,13 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     }
     else
     {
+        mbHasLostPlayer = true;
         ChangeState(eLuxEnemyState_Patrol);
     }
 
     //End of searching
     kLuxOnMessage(eLuxEnemyMessage_TimeOut)
+    mbHasLostPlayer = true;
     ChangeState(eLuxEnemyState_Patrol);
     gpBase->mpMusicHandler->RemoveEnemy(eLuxEnemyMusic_Search, this);
 
@@ -1037,6 +1040,18 @@ void cLuxEnemy_Grunt::PatrolUpdateGoal()
 {
     if(mvPatrolNodes.empty())
     {
+        ////////////////////////
+        //Roam: walk to a place it has not been to lately, then wait a bit (see PatrolEndOfPath).
+        if(ShouldRoam())
+        {
+            cAINode *pRoamNode = GetRoamNode();
+            if(pRoamNode)
+            {
+                mpPathfinder->MoveTo(pRoamNode->GetPosition());
+                return;
+            }
+        }
+
         ChangeState(eLuxEnemyState_Wait);
         return;
     }
@@ -1084,6 +1099,16 @@ void cLuxEnemy_Grunt::PatrolUpdateGoal()
 
 void cLuxEnemy_Grunt::PatrolEndOfPath()
 {
+    ////////////////////////
+    //Roaming (no patrol nodes): short look around, then on to the next place.
+    //Must not reach the auto remove below, IsAtLastPatrolNode() is true without nodes.
+    if(mvPatrolNodes.empty())
+    {
+        mfWaitTime = cMath::RandRectf(0.5f, 2.5f);
+        ChangeState(eLuxEnemyState_Wait);
+        return;
+    }
+
     if(IsAtLastPatrolNode())
     {
         if(mbIsSeenByPlayer == false && DistToPlayer() > 10 && mbAutoRemoveAtPathEnd)

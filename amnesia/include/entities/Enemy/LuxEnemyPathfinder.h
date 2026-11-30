@@ -48,6 +48,13 @@ public:
     bool CalcPathDistances(std::vector<float> &avDistances, float afMaxDist);
 
     /**
+     * Picks a node to roam to, between afMinPathDist and afMaxPathDist away along the nodes. Prefers
+     * nodes the enemy has not been near lately, and avoids dead ends it has already seen, so it
+     * explores instead of going back and forth. apBiasPos (can be NULL) pulls the pick towards a position.
+     */
+    cAINode *GetRoamNode(float afMinPathDist, float afMaxPathDist, const cVector3f *apBiasPos, float afBiasAmount);
+
+    /**
      * Picks a node between afMinDist and afMaxDist (straight line) from avPos that the enemy can walk to
      * within afMaxPathDist. Prefers nodes not visited lately and shorter walks. NULL if none.
      */
@@ -102,6 +109,7 @@ private:
 
     cVector3f GetFreePathStartPos();
     void UpdateVisitedNodes(double adFixedDelta);
+    int GetNeighbourCount(cAINode *apNode);
     bool NodeIsConnectedToEnemy(cAINode *apNode, tIntVec &avEnemyListIDs, bool &abListIDsSetup);
     void ResetProgress();
     void TrySkipToNextGoal();

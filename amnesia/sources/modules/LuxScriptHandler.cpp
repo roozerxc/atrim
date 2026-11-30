@@ -761,6 +761,7 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void SetEnemyIsHallucination(string &in asName, bool abX)", (void *)SetEnemyIsHallucination);
     AddFunc("void FadeEnemyToSmoke(string &in asName, bool abPlaySound)", (void *)FadeEnemyToSmoke);
     AddFunc("void SetEnemyDisableTriggers(string &in asName, bool abX)", (void *)SetEnemyDisableTriggers);
+    AddFunc("void SetEnemyRoaming(string &in asName, bool abX)", (void *)SetEnemyRoaming);
     AddFunc("void ShowEnemyPlayerPosition(string &in asName)", (void *)ShowEnemyPlayerPosition);
     AddFunc("void ForceEnemyWaitState(string &in asName)",(void *)ForceEnemyWaitState);
     AddFunc("void AlertEnemyOfPlayerPresence(string &in asName)", (void *)AlertEnemyOfPlayerPresence);
@@ -4308,6 +4309,23 @@ void __stdcall cLuxScriptHandler::SetEnemyDisableTriggers(string& asName, bool a
 
     iLuxEnemy *pEnemy = ToEnemy(pEntity);
     pEnemy->SetDisableTriggers(abX);
+
+    END_SET_PROPERTY
+}
+
+//-----------------------------------------------------------------------
+
+/**
+ * atrim: An enemy without patrol nodes roams around the path nodes (exploring places it has not been to
+ * lately) instead of standing still. Patrol nodes still come first. Can also be set with a "Roaming"
+ * variable in the enemy's .ent file or on the entity in the map.
+ */
+void __stdcall cLuxScriptHandler::SetEnemyRoaming(string& asName, bool abX)
+{
+    BEGIN_SET_PROPERTY(eLuxEntityType_Enemy, -1)
+
+    iLuxEnemy *pEnemy = ToEnemy(pEntity);
+    pEnemy->SetRoaming(abX);
 
     END_SET_PROPERTY
 }

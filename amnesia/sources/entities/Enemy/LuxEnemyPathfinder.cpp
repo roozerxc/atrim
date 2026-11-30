@@ -397,6 +397,60 @@ bool cLuxEnemyPathfinder::CalcPathDistances(std::vector<float> &avDistances, flo
 
 //-----------------------------------------------------------------------
 
+cAINode *cLuxEnemyPathfinder::GetRoamNode(float afMinPathDist, float afMaxPathDist, const cVector3f *apBiasPos, float afBiasAmount)
+{
+    std::vector<float> vDistances;
+    if(CalcPathDistances(vDistances, afMaxPathDist) == false)
+    {
+        return NULL;
+    }
+
+    cAINode *pBestNode = NULL;
+    float fBestScore = -99999.0f;
+
+    for(size_t i = 0; i < vDistances.size(); ++i)
+    {
+        float fDist = vDistances[i];
+        if(fDist < afMinPathDist)
+        {
+            continue; //Also skips the unreachable (-1)
+        }
+
+        cAINode *pNode = mpNodeContainer->GetNode((int)i);
+        if(mpEnemy->mpMap->AINodeIsUsedAsGoal(pNode))
+        {
+            continue;
+        }
+
+        float fFreshness = GetNodeVisitFreshness(pNode);
+
+        //Mostly unexplored nodes, with some randomness so the enemy is not predictable.
+        float fScore = fFreshness * 2.0f + cMath::RandRectf(0, 1);
+
+        //A dead end the enemy has already looked into is not worth going back to soon.
+        if(GetNeighbourCount(pNode) <= 1)
+        {
+            fScore -= (1.0f - fFreshness) * 1.5f;
+        }
+
+        if(apBiasPos)
+        {
+            float fBiasDist = cMath::Vector3Dist(pNode->GetPosition(), *apBiasPos);
+            fScore += afBiasAmount * (1.0f - cMath::Min(fBiasDist / 40.0f, 1.0f));
+        }
+
+        if(fScore > fBestScore)
+        {
+            fBestScore = fScore;
+            pBestNode = pNode;
+        }
+    }
+
+    return pBestNode;
+}
+
+//-----------------------------------------------------------------------
+
 cAINode *cLuxEnemyPathfinder::GetReachableNodeNearPos(const cVector3f &avPos, float afMinDist, float afMaxDist, float afMaxPathDist)
 {
     std::vector<float> vDistances;
@@ -733,6 +787,22 @@ void cLuxEnemyPathfinder::UpdateVisitedNodes(double adFixedDelta)
             mvNodeVisitTime[lIdx] = mfTime;
         }
     }
+}
+
+//-----------------------------------------------------------------------
+
+int cLuxEnemyPathfinder::GetNeighbourCount(cAINode *apNode)
+{
+    //Edges to nodes at the same spot (patrol nodes on top of general nodes) do not lead anywhere.
+    int lCount = 0;
+    for(int i = 0; i < apNode->GetEdgeNum(); ++i)
+    {
+        if(apNode->GetEdge(i)->mfDistance > 0.01f)
+        {
+            ++lCount;
+        }
+    }
+    return lCount;
 }
 
 //-----------------------------------------------------------------------

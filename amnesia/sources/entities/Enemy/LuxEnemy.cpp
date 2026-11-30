@@ -179,6 +179,7 @@ void iLuxEnemyLoader::AfterLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTr
     pEnemy->mlMusicPrio[eLuxEnemyMusic_Attack] = GetVarInt("AttackMusicPrio", 0);
 
     pEnemy->mbAutoRemoveAtPathEnd = GetVarBool("AutoRemoveAtPathEnd", true);
+    pEnemy->mbRoaming = GetVarBool("Roaming", false);
 
     //////////////////////////////
     // AI base properties
@@ -433,6 +434,7 @@ void iLuxEnemyLoader::AfterLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTr
     {
         pEnemy->msCallbackFunc = apInstanceVars->GetVarString("CallbackFunc", "");
         pEnemy->mbDisableTriggers = apInstanceVars->GetVarBool("DisableTriggers", false);
+        pEnemy->mbRoaming = apInstanceVars->GetVarBool("Roaming", pEnemy->mbRoaming);
         pEnemy->mbHallucination =  apInstanceVars->GetVarBool("Hallucination", false);
         pEnemy->mfHallucinationEndDist = apInstanceVars->GetVarFloat("HallucinationEndDist", false);
         pEnemy->mbBlind = apInstanceVars->GetVarBool("Blind", false);
@@ -573,6 +575,9 @@ iLuxEnemy::iLuxEnemy(const tString &asName, int alID, cLuxMap *apMap, eLuxEnemyT
     mbDisabled = false;
 
     mbDisableTriggers = false;
+
+    mbRoaming = false;
+    mbHasLostPlayer = false;
 
     mbHallucination = false;
     mfHallucinationEndDist = 3.0f;
@@ -1468,6 +1473,32 @@ void iLuxEnemy::SetCurrentPatrolNodeToClosest()
     {
         mlCurrentPatrolNode = lBestIdx;
     }
+}
+
+//-----------------------------------------------------------------------
+
+bool iLuxEnemy::ShouldRoam()
+{
+    return mvPatrolNodes.empty() && (mbRoaming || mbHasLostPlayer);
+}
+
+//-----------------------------------------------------------------------
+
+cAINode *iLuxEnemy::GetRoamNode()
+{
+    cVector3f vPlayerPos = gpBase->mpPlayer->GetCharacterBody()->GetFeetPosition();
+
+    //Drift towards the player when far away, enemies far out of range get disabled.
+    float fBias = DistToPlayer() > mfActivationDistance * 0.5f ? 2.0f : 0.25f;
+
+    cAINode *pNode = mpPathfinder->GetRoamNode(8.0f, 28.0f, &vPlayerPos, fBias);
+    if(pNode == NULL)
+    {
+        //Small area or not many nodes, take anything that is a bit away.
+        pNode = mpPathfinder->GetRoamNode(2.0f, 60.0f, &vPlayerPos, fBias);
+    }
+
+    return pNode;
 }
 
 //-----------------------------------------------------------------------
@@ -3252,6 +3283,8 @@ kSerializeVar(mvOnLoadScale, eSerializeType_Vector3f)
 
 kSerializeVar(mbDisabled, eSerializeType_Bool)
 kSerializeVar(mbDisableTriggers, eSerializeType_Bool)
+kSerializeVar(mbRoaming, eSerializeType_Bool)
+kSerializeVar(mbHasLostPlayer, eSerializeType_Bool)
 
 kSerializeVar(mfHealth, eSerializeType_Float32)
 kSerializeVar(mbCausesSanityDecrease, eSerializeType_Bool)
@@ -3343,6 +3376,8 @@ iLuxEnemy_SaveData::iLuxEnemy_SaveData()
     mCurrentPose = 0;        //eLuxEnemyPoseType_Biped
     mCurrentMoveType = 0;    //eLuxEnemyMoveType_Normal
     mbSkipVisibilityRangeHandicaps = false;
+    mbRoaming = false;          //Saves from before roaming existed
+    mbHasLostPlayer = false;
     mlNextAnimationIndex = -1;
     mbNextAnimationLoop = false;
     mbNextAnimationDependsOnSpeed = false;
@@ -3402,6 +3437,8 @@ void iLuxEnemy::SaveToSaveData(iLuxEntity_SaveData* apSaveData)
 
     kCopyToVar(pData, mbDisabled);
     kCopyToVar(pData, mbDisableTriggers);
+    kCopyToVar(pData, mbRoaming);
+    kCopyToVar(pData, mbHasLostPlayer);
 
     kCopyToVar(pData, mfHealth);
     kCopyToVar(pData, mbCausesSanityDecrease);
@@ -3575,6 +3612,8 @@ void iLuxEnemy::LoadFromSaveData(iLuxEntity_SaveData* apSaveData)
 
     kCopyFromVar(pData, mbDisabled);
     kCopyFromVar(pData, mbDisableTriggers);
+    kCopyFromVar(pData, mbRoaming);
+    kCopyFromVar(pData, mbHasLostPlayer);
 
     kCopyFromVar(pData, mfHealth);
     kCopyFromVar(pData, mbCausesSanityDecrease);

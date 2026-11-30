@@ -111,6 +111,9 @@ public:
     bool mbDisabled;
     bool mbDisableTriggers;
 
+    bool mbRoaming;
+    bool mbHasLostPlayer;
+
     float mfHealth;
     bool mbCausesSanityDecrease;
 
@@ -461,6 +464,33 @@ public:
      * up its route where it is, instead of walking all the way back to where it left it.
      */
     void SetCurrentPatrolNodeToClosest();
+
+    //////////////////////
+    //Roaming
+    /**
+     * A roaming enemy without patrol nodes walks around the node graph (exploring places it has not
+     * been to lately) instead of standing still. Set from script with SetEnemyRoaming().
+     */
+    void SetRoaming(bool abX)
+    {
+        mbRoaming = abX;
+    }
+    bool GetRoaming()
+    {
+        return mbRoaming;
+    }
+
+    /**
+     * True if the enemy has no patrol nodes and should roam: it was set to roam, or it has lost the
+     * player after a search (it has left its post, standing still where it gave up looks broken).
+     */
+    bool ShouldRoam();
+
+    /**
+     * Gets a node to roam to (NULL if none). Pulled towards the player when far away, so a roaming
+     * enemy does not wander out of activation range.
+     */
+    cAINode *GetRoamNode();
 
     /**
      * Gets a node to search for the player at, near the player's position but reachable along the nodes.
@@ -821,6 +851,9 @@ protected:
     bool mbDisabled;
 
     bool mbDisableTriggers;
+
+    bool mbRoaming;
+    bool mbHasLostPlayer;
 
     bool mbHallucination;
     float mfHallucinationEndDist;
