@@ -38,6 +38,21 @@ public:
                               bool abSkipUsedNodes = true);
 
     //////////////////////
+    //Node graph helpers. These go by the distance walked along the nodes, not straight lines,
+    //so they work in mazes where a node right behind a wall can be far away.
+
+    /**
+     * Distance along the node graph from the enemy to every node, by node index (cAINode::GetIndex()).
+     * -1 = not reachable, or further than afMaxDist. Returns false if there is no node near the enemy.
+     */
+    bool CalcPathDistances(std::vector<float> &avDistances, float afMaxDist);
+
+    /**
+     * 0 = the enemy was near the node just now, 1 = not for a long time (or never).
+     */
+    float GetNodeVisitFreshness(cAINode *apNode);
+
+    //////////////////////
     //Properties
     tAINodeList *GetNodeList()
     {
@@ -80,6 +95,7 @@ private:
     void UpdateMoving(double adFixedDelta);
 
     cVector3f GetFreePathStartPos();
+    void UpdateVisitedNodes(double adFixedDelta);
     bool NodeIsConnectedToEnemy(cAINode *apNode, tIntVec &avEnemyListIDs, bool &abListIDsSetup);
     void ResetProgress();
     void TrySkipToNextGoal();
@@ -110,6 +126,12 @@ private:
     //> 0 when MoveTo() found no way to the goal: EndOfPath (value 1) is sent when it runs out.
     //Any new MoveTo() or Stop() cancels it.
     float mfNoPathMessageCount;
+
+    //When the enemy was last near each node (by node index), for roaming and searching.
+    //Not saved, after a load the enemy has just not been anywhere yet.
+    std::vector<float> mvNodeVisitTime;
+    float mfTime;
+    float mfVisitCheckCount;
 };
 
 //----------------------------------------------

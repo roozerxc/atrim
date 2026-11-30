@@ -4,7 +4,14 @@
 #include "LuxEnemyMover.h"
 #include "LuxMap.h"
 
+#include <queue>
+#include <functional>
 #include <algorithm>
+
+//-----------------------------------------------------------------------
+
+//How long (seconds) until a visited node counts as fully unexplored again.
+static const float gfNodeVisitForgetTime = 300.0f;
 
 //-----------------------------------------------------------------------
 
@@ -33,6 +40,9 @@ cLuxEnemyPathfinder::cLuxEnemyPathfinder(iLuxEnemy *apEnemy, cLuxEnemyMover *apM
     mfSkipCheckCount = 0;
     mlStuckSkipCount = 0;
     mfNoPathMessageCount = 0;
+
+    mfTime = 0;
+    mfVisitCheckCount = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -75,6 +85,7 @@ void cLuxEnemyPathfinder::AfterWorldLoad()
     if(mpNodeContainer)
     {
         mpAStar = pWorld->CreateAStarHandler(mpNodeContainer);
+        mvNodeVisitTime.assign(mpNodeContainer->GetNodeNum(), -gfNodeVisitForgetTime);
     }
     else
     {
@@ -275,8 +286,136 @@ cAINode *cLuxEnemyPathfinder::GetNodeAtPos(const cVector3f &avPos, float afMinDi
 
 //-----------------------------------------------------------------------
 
+bool cLuxEnemyPathfinder::CalcPathDistances(std::vector<float> &avDistances, float afMaxDist)
+{
+    if(mpNodeContainer == NULL)
+    {
+        avDistances.clear();
+        return false;
+    }
+
+    int lNodeNum = mpNodeContainer->GetNodeNum();
+    avDistances.assign(lNodeNum, -1.0f);
+
+    typedef std::pair<float, int> tDistIdxPair;
+    std::priority_queue<tDistIdxPair, std::vector<tDistIdxPair>, std::greater<tDistIdxPair> > queueOpen;
+
+    ///////////////////////////
+    //Start nodes: the ones the enemy can walk straight to. Like A*, use one ray if none with the full body.
+    cVector3f vStart = GetFreePathStartPos();
+    float fMaxStartDist = mpNodeContainer->GetMaxEdgeDistance() * 2;
+    float fMaxHeight = mpNodeContainer->GetMaxHeight() * 1.5f;
+
+    for(int lPass = 0; lPass < 2 && queueOpen.empty(); ++lPass)
+    {
+        int lRayNum = lPass == 0 ? -1 : 1;
+        float fRadius = lPass == 0 ? fMaxStartDist : fMaxStartDist * 1.5f;
+
+        cAINodeIterator nodeIt = mpNodeContainer->GetNodeIterator(vStart, fRadius);
+        while(nodeIt.HasNext())
+        {
+            cAINode *pNode = nodeIt.Next();
+            float fDist = cMath::Vector3Dist(vStart, pNode->GetPosition());
+            if(fDist > fRadius || std::fabs(vStart.y - pNode->GetPosition().y) > fMaxHeight)
+            {
+                continue;
+            }
+            if(mpNodeContainer->FreePath(vStart, pNode->GetPosition(), lRayNum, eAIFreePathFlag_SkipDynamic) == false)
+            {
+                continue;
+            }
+
+            int lIdx = pNode->GetIndex();
+            if(lIdx < 0 || lIdx >= lNodeNum)
+            {
+                continue;
+            }
+            if(avDistances[lIdx] < 0 || fDist < avDistances[lIdx])
+            {
+                avDistances[lIdx] = fDist;
+                queueOpen.push(tDistIdxPair(fDist, lIdx));
+            }
+        }
+    }
+
+    if(queueOpen.empty())
+    {
+        return false;
+    }
+
+    ///////////////////////////
+    //Dijkstra over the node graph
+    std::vector<char> vDone(lNodeNum, 0);
+    while(queueOpen.empty() == false)
+    {
+        tDistIdxPair current = queueOpen.top();
+        queueOpen.pop();
+
+        int lIdx = current.second;
+        if(vDone[lIdx])
+        {
+            continue;
+        }
+        vDone[lIdx] = 1;
+
+        cAINode *pNode = mpNodeContainer->GetNode(lIdx);
+        for(int i = 0; i < pNode->GetEdgeNum(); ++i)
+        {
+            cAINodeEdge *pEdge = pNode->GetEdge(i);
+            int lChildIdx = pEdge->mpNode->GetIndex();
+            if(lChildIdx < 0 || lChildIdx >= lNodeNum || vDone[lChildIdx])
+            {
+                continue;
+            }
+
+            float fHeight = 1 + std::fabs(pEdge->mpNode->GetPosition().y - pNode->GetPosition().y);
+            float fDist = current.first + pEdge->mfDistance * fHeight;
+            if(fDist > afMaxDist)
+            {
+                continue;
+            }
+
+            if(avDistances[lChildIdx] < 0 || fDist < avDistances[lChildIdx])
+            {
+                avDistances[lChildIdx] = fDist;
+                queueOpen.push(tDistIdxPair(fDist, lChildIdx));
+            }
+        }
+    }
+
+    //Start nodes further than the max were added anyway, remove those.
+    for(int i = 0; i < lNodeNum; ++i)
+    {
+        if(avDistances[i] > afMaxDist)
+        {
+            avDistances[i] = -1;
+        }
+    }
+
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+float cLuxEnemyPathfinder::GetNodeVisitFreshness(cAINode *apNode)
+{
+    int lIdx = apNode->GetIndex();
+    if(lIdx < 0 || lIdx >= (int)mvNodeVisitTime.size())
+    {
+        return 1;
+    }
+
+    float fAge = mfTime - mvNodeVisitTime[lIdx];
+    return cMath::Clamp(fAge / gfNodeVisitForgetTime, 0.0f, 1.0f);
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxEnemyPathfinder::OnUpdate(double adFixedDelta)
 {
+    mfTime += (float)adFixedDelta;
+    UpdateVisitedNodes(adFixedDelta);
+
     if(mfNoPathMessageCount > 0)
     {
         mfNoPathMessageCount -= (float)adFixedDelta;
@@ -511,6 +650,43 @@ void cLuxEnemyPathfinder::ResetProgress()
 {
     mfClosestGoalDist = 99999.0f;
     mfNoProgressCount = 0;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEnemyPathfinder::UpdateVisitedNodes(double adFixedDelta)
+{
+    if(mpNodeContainer == NULL || mvNodeVisitTime.empty())
+    {
+        return;
+    }
+
+    mfVisitCheckCount -= (float)adFixedDelta;
+    if(mfVisitCheckCount > 0)
+    {
+        return;
+    }
+    mfVisitCheckCount = 0.5f;
+
+    //Nodes within a couple of meters count as visited. No free path check, nodes behind a thin wall
+    //get marked too, which is ok for "have I been around here".
+    const float fRadius = 2.5f;
+    cVector3f vPos = mpEnemy->mpCharBody->GetFeetPosition();
+
+    cAINodeIterator nodeIt = mpNodeContainer->GetNodeIterator(vPos, fRadius);
+    while(nodeIt.HasNext())
+    {
+        cAINode *pNode = nodeIt.Next();
+        int lIdx = pNode->GetIndex();
+        if(lIdx < 0 || lIdx >= (int)mvNodeVisitTime.size())
+        {
+            continue;
+        }
+        if(cMath::Vector3DistSqr(pNode->GetPosition(), vPos) <= fRadius * fRadius)
+        {
+            mvNodeVisitTime[lIdx] = mfTime;
+        }
+    }
 }
 
 //-----------------------------------------------------------------------
