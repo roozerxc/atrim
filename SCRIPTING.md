@@ -13,6 +13,7 @@ Anything that's not listed here works exactly as described on the [Frictional Ga
 
 - [Script runtime changes](#script-runtime-changes)
 - [Sanity drain](#sanity-drain)
+- [Terror meter](#terror-meter)
 - [Game scripts: General](#general)
 - [Screen Effects](#screen-effects)
 - [Player](#player)
@@ -94,7 +95,7 @@ This is the way to make a whole map sanity-proof. You no longer need to use `Set
 void SetPlayerSanityDrainDisabled(bool abX);
 ```
 
-An alias of `SetSanityDrainDisabled`, with a name that matches the other `SetPlayer…` functions. Like its counterpart, it only stops the darkness from draining sanity. Enemies and scripted events still lower it.
+An alias of `SetSanityDrainDisabled`, with a name that matches the other `SetPlayer...` functions. Like its counterpart, it only stops the darkness from draining sanity. Enemies and scripted events still lower it.
 
 1. *abX* - true stops darkness drain
 
@@ -117,6 +118,39 @@ Works as in vanilla. Use it when you only want specific enemies to stop draining
 | No sanity loss at all on this map | `SetGlobalSanityDrainDisabled(true)` |
 | Darkness doesn't drain, everything else does | `SetSanityDrainDisabled(true)` / `SetPlayerSanityDrainDisabled(true)` |
 | One enemy (or group) doesn't drain | `SetEnemySanityDecreaseActive("name", false)` |
+
+---
+
+## Terror meter
+
+The terror meter is the screeching sound that fades in while an enemy is chasing the player. Players can already turn it off for themselves in the sound options. However, these script functions let a map mute it too.
+
+```cpp
+void SetGlobalMuteTerrorSound(bool abX);
+```
+
+Mutes the terror meter for every enemy in the map. The setting is kept in save games.
+
+1. *abX* - true mutes the terror meter, false restores it
+
+```cpp
+void SetPlayerMuteTerrorSound(bool abX);
+```
+
+An alias of `SetGlobalMuteTerrorSound`, with a name that matches the other `SetPlayer...` functions.
+
+1. *abX* - true mutes the terror meter, false restores it
+
+```cpp
+void SetEnemyMuteTerrorSound(string &in asName, bool abX);
+```
+
+Mutes the terror meter for one enemy (or several, with `*` wildcards). The sound only plays while at least one enemy that isn't muted is after the player. If only muted enemies are after the player, the sound fades out. If a non-muted enemy joins the chase, it comes back at the current terror level. The setting is kept in save games.
+
+1. *asName* - the enemy's name
+2. *abX* - true mutes this enemy's terror meter, false restores it
+
+To mute the terror meter for every single enemy in the whole map, use `SetGlobalMuteTerrorSound(true)` rather than `SetEnemyMuteTerrorSound("*", true)`, since the wildcard only reaches enemies that exist when it's called.
 
 ---
 
@@ -207,7 +241,7 @@ void AddEffectVoice2(string &in asVoiceFile, string &in asEffectFile, string &in
                      bool abUsePosition, string &in asPosEntity, float afMinDistance, float afMaxDistance);
 ```
 
-Plays one voice file with several subtitle lines that appear one after another. Each delay is counted in seconds from the start of the voice line. Each subtitle replaces the one before it. `AddEffectVoice3` to `AddEffectVoice7` work the same way, with 3 to 7 subtitle entries (`asText3Entry, afText3Delay`, … up to `asText7Entry, afText7Delay`), placed before *abUsePosition*. All entries use the same *asTextCat*. An empty entry is skipped.
+Plays one voice file with several subtitle lines that appear one after another. Each delay is counted in seconds from the start of the voice line. Each subtitle replaces the one before it. `AddEffectVoice3` to `AddEffectVoice7` work the same way, with 3 to 7 subtitle entries (`asText3Entry, afText3Delay`, ... up to `asText7Entry, afText7Delay`), placed before *abUsePosition*. All entries use the same *asTextCat*. An empty entry is skipped.
 
 1. *asVoiceFile* - the voice sound file
 2. *asEffectFile* - the effect sound file, can be ""
@@ -514,6 +548,18 @@ void SetEnemyDeaf(string &in asName, bool abX);
 A blind enemy can't see the player. A deaf enemy ignores sounds. Both are saved in save games.
 
 ```cpp
+void SetEnemyRunning(string &in asName, bool abX);
+```
+
+Makes the enemy always move at its run speed, in every AI state (patrol, investigate, search, etc.), without making it hunt the player. The run animation plays on its own, since the animation follows the speed. Calling it with false goes back to the speed the current state uses. The setting is kept in save games and isn't reset when the player respawns at a checkpoint.
+
+1. *asName* - the enemy's name (`*` wildcards work)
+2. *abX* - true makes the enemy run, false gives the speed back to the AI
+
+> [!IMPORTANT]
+> The ManPig's `RunSpeedMul` is applied by its own states when they switch to running. If you turn `SetEnemyRunning` on or off in the middle of a ManPig state, it moves at plain run speed until its next state change.
+
+```cpp
 void SetEnemyActivationDistance(string &in asName, float afX);
 ```
 
@@ -607,6 +653,7 @@ All script functions added in atrim (✱ = written for atrim, the rest come from
 | Category | Functions |
 |---|---|
 | Sanity | `SetGlobalSanityDrainDisabled`✱, `SetPlayerSanityDrainDisabled`✱ |
+| Terror meter | `SetGlobalMuteTerrorMeter`✱, `SetPlayerMuteTerrorMeter`✱, `SetEnemyMuteTerrorMeter`✱ |
 | General | `CheckPoint` (limbo overload), `ReleasePlayerFromLimbo` |
 | Screen effects | `ShowScreenImage`, `HideScreenImageImmediately`, `HideScreenImageWithFade`, `AddEffectVoice` (priority overload), `AddEffectVoice2`–`AddEffectVoice7` |
 | Player | `GetPlayerBodyPitch`✱, `GetPlayerBodyYaw`✱, `GetPlayerCameraPitch`✱, `GetPlayerCameraYaw`✱, `GetPlayerXSpeed`✱, `GetPlayerZSpeed`✱, `FadePlayerPitchTo`, `SetLanternFlickerActive` |
@@ -619,4 +666,4 @@ All script functions added in atrim (✱ = written for atrim, the rest come from
 | Doors | `SetSwingDoorOpenAmount` |
 | Buttons | `SetButtonCanBeSwitchedOn`, `SetButtonCanBeSwitchedOff` |
 | Phones | `StartPhoneRinging`, `StopPhoneRinging`, `HangUpPhone` |
-| Enemies | `GetEnemyState`, `GetEnemyPlayerDistance`, `GetPlayerCanSeeEnemy`, `SetEnemyBlind`, `SetEnemyDeaf`, `SetEnemyActivationDistance`, `ForceEnemyWaitState`, `SendEnemyTimeOut`, `PlayEnemyAnimation`, `PlayScriptedAnimation`, `ChangeEnemyPose`, `AddEnemyPatrolNode` (loop overload), `SetEnemyMoveType`, `SetManPigType`, `StopAnimationAndContinue` |
+| Enemies | `GetEnemyState`, `GetEnemyPlayerDistance`, `GetPlayerCanSeeEnemy`, `SetEnemyBlind`, `SetEnemyDeaf`, `SetEnemyRunning`✱, `SetEnemyActivationDistance`, `ForceEnemyWaitState`, `SendEnemyTimeOut`, `PlayEnemyAnimation`, `PlayScriptedAnimation`, `ChangeEnemyPose`, `AddEnemyPatrolNode` (loop overload), `SetEnemyMoveType`, `SetManPigType`, `StopAnimationAndContinue` |
