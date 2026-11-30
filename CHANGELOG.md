@@ -16,6 +16,7 @@
 - Added Reduce Input Lag option in the advanced graphics settings (`MaxFramesAhead` in `main_settings.cfg`) to limit the render-ahead queue
 - Added "Run (toggle)" action, bound to clicking the left stick on gamepads by default
 - Added SDL2 game controller database support (`gamecontrollerdb.txt`) and SDL2 controller button names in `user_keys.cfg`
+- Added `SetEnemyRoaming` script function and `Roaming` enemy variable, so enemies without patrol nodes roam around the path nodes instead of standing still
 - Added Shader Warming option in the advanced graphics settings (`ShaderWarming` in `main_settings.cfg`) to precompile shaders before loading maps and saves, skipping shaders recorded under other graphics settings
 - Added support for Custom Stories replacing base game files (including player hands and hand objects such as the lantern) without a Full Conversion or an edited `resources.cfg`, while core engine files stay protected
 - Added support for graphics drivers that are only able to compile OpenGL 2.0/GLSL 1.10 shader code
@@ -24,6 +25,7 @@
 - Added Xbox-style gamepad layout for controllers passed through by Wine
 - Allowed `B` to be bound in the gamepad input settings (`Start` cancels instead)
 - Enabled the lite G-buffer by default, which drops the normals target when the lite light shader is used
+- Fixed A* path finding ignoring shorter paths it found later, which made enemies take roundabout routes
 - Fixed and restored broken gamepad support from version 1.3, making DirectInput controllers work again
 - Fixed billboards and lamp halos popping in and out or shining through walls
 - Fixed billboards and halos of inactive lamps being visible before the lamp was activated
@@ -37,6 +39,7 @@
 - Fixed crash from G-buffer layouts with an unsupported number of textures
 - Fixed crash from loading the A Machine for Pigs `hands.ent`
 - Fixed crash from shader programs with empty feature lists
+- Fixed crash when a fleeing Manpig found no path node to run to
 - Fixed crash when a spotlight's animated gobo texture is missing
 - Fixed crash when an AI state machine changed state without a current state
 - Fixed crash when saving the cache of a DAE model without animations
@@ -46,9 +49,14 @@
 - Fixed decal bleeding caused by polygon offset
 - Fixed doors, drawers, levers, sliders and valves not responding properly at low frame rates
 - Fixed emotion flash text disappearing at some flashback intensity values
+- Fixed enemies circling around path nodes inside their turning circle instead of reaching them
 - Fixed enemies freezing in a T/A-pose after breaking doors
 - Fixed enemies placed below or partly inside the floor getting stuck or sinking through it
+- Fixed enemies standing still where they gave up a search when they had no patrol nodes, they now roam around the path nodes
 - Fixed enemies treating standing still as being stuck, which made them skip patrol nodes
+- Fixed enemies walking all the way back to their old patrol node after losing the player, they now continue from the closest one
+- Fixed enemies walking straight into walls when no path to the goal was found or after getting stuck, they now go as close as the path nodes allow
+- Fixed enemy path node picks ignoring walls (the free path checks were given the ray count as flags), so enemies went searching and wandering to nodes behind walls
 - Fixed enemy music not coming back after its stream stopped or failed to play (e.g. map ambience playing during a water lurker chase)
 - Fixed entities with zero scale or broken transforms making entire maps flicker (e.g. Lifeless - Descent Into Abandon)
 - Fixed flashbacks and emotion flashes making idle enemies start patrolling and patrolling enemies stop and re-path
@@ -68,6 +76,7 @@
 - Fixed map script collide callbacks missing events while physics pre-settled on map load
 - Fixed music priority issues with event and enemy music
 - Fixed Ogg Vorbis size check overflowing on corrupt or very long files
+- Fixed one-way path node connections that let enemies walk into corridors they could not path out of
 - Fixed pause menu background getting gamma applied twice
 - Fixed prop angular offsets (e.g. the hammer in Prison South) and props disappearing after loading a save
 - Fixed rope geometry turning invalid when two rope segments overlap
