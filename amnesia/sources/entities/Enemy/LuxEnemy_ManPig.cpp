@@ -2140,7 +2140,7 @@ bool cLuxEnemy_ManPig::FleeTryToFindSafeNode()
         //Find a node to run to
         cAINode * pNode = mpPathfinder->GetNodeAtPos(    mpCharBody->GetPosition() + vDirToPlayer * fLength * 0.2f,
                           0, fLength, false, false, true, NULL);
-        if(pNode == NULL && DistToPlayer2D(pNode->GetPosition()) < 4.0f)
+        if(pNode == NULL || DistToPlayer2D(pNode->GetPosition()) < 4.0f)
         {
             continue;
         }
