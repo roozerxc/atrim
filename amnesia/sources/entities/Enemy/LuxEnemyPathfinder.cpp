@@ -1422,7 +1422,9 @@ void cLuxEnemyPathfinder::TrySkipToNextGoal()
         return;
     }
 
-    if(mpNodeContainer->FreePath(vStart, vNextPos, -1, eAIFreePathFlag_SkipDynamic))
+    //Doors and props block the shortcut. Skipping the node in a doorway would make the enemy hit
+    //a closed door at an angle and slide along it instead of breaking it.
+    if(mpNodeContainer->FreePath(vStart, vNextPos, -1, eAIFreePathFlag_SkipCharacters))
     {
         mlstPathNodes.pop_back();
         ResetProgress();
