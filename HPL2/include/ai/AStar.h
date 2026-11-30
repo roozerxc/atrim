@@ -26,19 +26,37 @@ typedef tAINodeList::iterator tAINodeListIt;
 #define eAStarNodeFlag_Open			 (0x01)
 #define eAStarNodeFlag_CastRay		 (0x02)
 
+class cAStarNode;
+
+/**
+ * Orders the open list by total estimated cost (lowest first).
+ */
+class cAStarNodeCostCompare
+{
+public:
+    bool operator()(cAStarNode* apNodeA, cAStarNode* apNodeB) const;
+};
+
+typedef std::multiset<cAStarNode *, cAStarNodeCostCompare> tAStarOpenSet;
+typedef tAStarOpenSet::iterator tAStarOpenSetIt;
+
 class cAStarNode
 {
 public:
     cAStarNode(cAINode *apAINode);
 
-    float mfCost;
-    float mfDistance;
+    float mfCost;       //Distance so far + heuristic
+    float mfDistance;   //Distance so far (cost from start)
 
     unsigned int mlAStarCount;
     unsigned char mFlags;
 
     cAStarNode *mpParent;
     cAINode *mpAINode;
+
+    bool mbOpen;
+    bool mbClosed;
+    tAStarOpenSetIt mOpenIt; //Only valid when mbOpen is true
 };
 
 class cAStarNodeCompare
@@ -60,9 +78,6 @@ typedef tAStarNodeSet::iterator tAStarNodeSetIt;
 typedef std::vector<cAStarNode> tAStarNodeVec;
 typedef tAStarNodeVec::iterator tAStarNodeVecIt;
 
-typedef std::set<cAStarNode *, cAStarNodePresort> tAStarNodePresortSet;
-typedef tAStarNodePresortSet::iterator tAStarNodePresortSetIt;
-
 //--------------------------------------
 class cAStarHandler;
 
@@ -82,6 +97,11 @@ public:
     cAStarHandler(cAINodeContainer *apContainer);
     ~cAStarHandler();
 
+    /**
+     * Finds a path of nodes from start to goal.
+     * The list is filled goal first, so the first node to walk to is apNodeList->back().
+     * An empty list with true returned means there is a free path straight to the goal.
+     */
     bool GetPath(const cVector3f& avStart, const cVector3f& avGoal, tAINodeList *apNodeList);
 
     /**
@@ -99,41 +119,39 @@ public:
     }
 
 private:
+    void Reset();
+
+    int AddStartNodes(const cVector3f& avStart, float afMaxDist, float afMaxHeight, int alRayNum);
+    int AddGoalNodes(const cVector3f& avGoal, float afMaxDist, float afMaxHeight, int alRayNum);
+
     void IterateAlgorithm();
 
     void AddOpenNode(cAINode *apAINode, cAStarNode *apParent, float afDistance);
 
-    cAStarNode *GetBestNode();
-    cAStarNode *GetNode(cAINode *apAINode);
-
-    float Cost(float afDistance, cAINode *apAINode, cAStarNode *apParent);
+    float EdgeCost(cAINode *apFrom, cAINode *apTo, float afEdgeDistance);
     float Heuristic(const cVector3f& avStart, const cVector3f& avGoal);
 
     bool IsGoalNode(cAINode *apAINode);
 
-    void ClearUnlistedNodes(bool abGoals, bool abOpen);
+    void BuildPath(cAStarNode *apEndNode, tAINodeList *apNodeList);
 
     cVector3f mvGoal;
     cVector3f mvStart;
 
     cAStarNode *mpGoalNode;
-    tAINodeSet m_setGoalNodes;
 
     cAINodeContainer *mpContainer;
 
-    tUIntVec mvOpenListCount;
-    tUIntVec mvGoalListCount;
-
     int mlMaxIterations;
-    unsigned int mlAStarCount;
 
     iAStarCallback *mpCallback;
 
-    tAStarNodeSet m_setOpenList;
-    tAStarNodeSet m_setClosedList;
+    tAStarOpenSet m_setOpenList;
 
-    tAStarNodeVec mvNodes;
-    tAStarNodePresortSet m_setPresortNodes;
+    tAStarNodeVec mvNodes;                  //Pool, reserved to the node count so pointers stay valid.
+    std::vector<cAStarNode *> mvNodeLookup; //AI node index -> A* node (NULL = not reached).
+    std::vector<char> mvGoalFlags;          //AI node index -> can reach goal.
+    tIntVec mvGoalListIDs;
 };
 
 };

@@ -20,6 +20,14 @@ cAStarNode::cAStarNode(cAINode *apAINode)
 {
     mpParent = NULL;
     mpAINode = apAINode;
+
+    mfCost = 0;
+    mfDistance = 0;
+    mlAStarCount = 0;
+    mFlags = 0;
+
+    mbOpen = false;
+    mbClosed = false;
 }
 
 //-----------------------------------------------------------------------
@@ -29,6 +37,12 @@ bool cAStarNodeCompare::operator()(cAStarNode* apNodeA, cAStarNode* apNodeB) con
     return apNodeA->mpAINode < apNodeB->mpAINode;
 }
 
+//-----------------------------------------------------------------------
+
+bool cAStarNodeCostCompare::operator()(cAStarNode* apNodeA, cAStarNode* apNodeB) const
+{
+    return apNodeA->mfCost < apNodeB->mfCost;
+}
 
 //-----------------------------------------------------------------------
 
@@ -45,14 +59,14 @@ cAStarHandler::cAStarHandler(cAINodeContainer *apContainer)
     mpContainer = apContainer;
 
     mpCallback = NULL;
+
+    mpGoalNode = NULL;
 }
 
 //-----------------------------------------------------------------------
 
 cAStarHandler::~cAStarHandler()
 {
-    STLDeleteAll(m_setClosedList);
-    STLDeleteAll(m_setOpenList);
 }
 
 //-----------------------------------------------------------------------
@@ -78,96 +92,44 @@ bool cAStarHandler::GetPath(const cVector3f& avStart, const cVector3f& avGoal, t
 
     ////////////////////////////////////////////////
     //Reset all variables
-    //These should just be cleared and pools used instead.
-    STLDeleteAll(m_setClosedList);
-    STLDeleteAll(m_setOpenList);
-    m_setGoalNodes.clear();
-    mpGoalNode = NULL;
+    Reset();
 
     //Set goal position
     mvGoal = avGoal;
-
+    mvStart = avStart;
 
     ////////////////////////////////////////////////
-    //Find nodes reachable from the start and goal position (use double 2*2 distance)
-    float fMaxDist = mpContainer->GetMaxEdgeDistance() * 2; //float fMaxDist = mpContainer->GetMaxEdgeDistance()*mpContainer->GetMaxEdgeDistance()*4;
+    //Find nodes reachable from the start and goal position (use double distance)
+    float fMaxDist = mpContainer->GetMaxEdgeDistance() * 2;
 
-    /////////////////////
-    //Check with Start
-    //Log(" Get Start\n");
-    cAINodeIterator startNodeIt =  mpContainer->GetNodeIterator(avStart, fMaxDist);
-    while(startNodeIt.HasNext())
+    int lStartNum = AddStartNodes(avStart, fMaxDist, fMaxHeight, -1);
+    int lGoalNum = AddGoalNodes(avGoal, fMaxDist, fMaxHeight, -1);
+
+    if(lStartNum == 0 || lGoalNum == 0)
     {
-        cAINode *pAINode = startNodeIt.Next();
-        //Log("Check node: %s\n",pAINode->GetName().c_str());
+        return false;
+    }
 
-        float fHeight = fabs(avStart.y - pAINode->GetPosition().y);
-        float fDist = cMath::Vector3Dist(avStart, pAINode->GetPosition()); //float fDist = cMath::Vector3DistSqr(avStart,pAINode->GetPosition());
-        if(fDist < fMaxDist && fHeight <= fMaxHeight)
+    ////////////////////////////////////////////////
+    //If no goal node is connected to a start node in any way, there is no path.
+    //Skip the search, it would go through every connected node.
+    bool bConnected = false;
+    for(tAStarOpenSetIt it = m_setOpenList.begin(); it != m_setOpenList.end() && bConnected == false; ++it)
+    {
+        int lListID = (*it)->mpAINode->GetListID();
+        for(size_t i = 0; i < mvGoalListIDs.size(); ++i)
         {
-            //Check if path is clear
-            if(mpContainer->FreePath(avStart, pAINode->GetPosition(), -1,    eAIFreePathFlag_SkipDynamic))
+            if(mvGoalListIDs[i] == lListID)
             {
-                AddOpenNode(pAINode, NULL, fDist);
+                bConnected = true;
+                break;
             }
         }
     }
-    //Log(" Found start\n");
-
-    ////////////////////////////////
-    //Check with Goal
-    //Log(" Get Goal\n");
-    cAINodeIterator goalNodeIt =  mpContainer->GetNodeIterator(avGoal, fMaxDist);
-    while(goalNodeIt.HasNext())
+    if(bConnected == false)
     {
-        cAINode *pAINode = goalNodeIt.Next();
-        //Log("Check node: %s\n",pAINode->GetName().c_str());
-
-        float fHeight = fabs(avGoal.y - pAINode->GetPosition().y);
-        float fDist = cMath::Vector3Dist(avGoal, pAINode->GetPosition()); //fDist = cMath::Vector3DistSqr(avGoal,pAINode->GetPosition());
-        if(fDist < fMaxDist && fHeight <= fMaxHeight)
-        {
-            //Check if path is clear
-            if(mpContainer->FreePath(avGoal, pAINode->GetPosition(), -1, eAIFreePathFlag_SkipDynamic))
-            {
-                m_setGoalNodes.insert(pAINode);
-            }
-        }
+        return false;
     }
-    //Log(" Found goal\n");
-
-    /*for(int i=0; i<mpContainer->GetNodeNum(); ++i)
-    {
-        cAINode *pAINode = mpContainer->GetNode(i);
-
-        ////////////////////////////////
-        //Check with Start
-        float fHeight = fabs(avStart.y - pAINode->GetPosition().y);
-        float fDist = cMath::Vector3Dist(avStart,pAINode->GetPosition());
-        //float fDist = cMath::Vector3DistSqr(avStart,pAINode->GetPosition());
-        if(fDist < fMaxDist && fHeight <= fMaxHeight)
-        {
-            //Check if path is clear
-            if(mpContainer->FreePath(avStart,pAINode->GetPosition(),-1))
-            {
-                AddOpenNode(pAINode,NULL,fDist);
-            }
-        }
-
-        ////////////////////////////////
-        //Check with Goal
-        fHeight = fabs(avGoal.y - pAINode->GetPosition().y);
-        fDist = cMath::Vector3Dist(avGoal,pAINode->GetPosition());
-        //fDist = cMath::Vector3DistSqr(avGoal,pAINode->GetPosition());
-        if(fDist < fMaxDist && fHeight <= fMaxHeight)
-        {
-            //Check if path is clear
-            if(mpContainer->FreePath(avGoal,pAINode->GetPosition(),3))
-            {
-                m_setGoalNodes.insert(pAINode);
-            }
-        }
-    }*/
 
     ////////////////////////////////////////////////
     //Iterate the algorithm
@@ -179,20 +141,13 @@ bool cAStarHandler::GetPath(const cVector3f& avStart, const cVector3f& avGoal, t
     {
         if(apNodeList)
         {
-            cAStarNode *pParentNode = mpGoalNode;
-            while(pParentNode != NULL)
-            {
-                apNodeList->push_back(pParentNode->mpAINode);
-                pParentNode = pParentNode->mpParent;
-            }
+            BuildPath(mpGoalNode, apNodeList);
         }
 
         return true;
     }
-    else
-    {
-        return false;
-    }
+
+    return false;
 }
 
 //-----------------------------------------------------------------------
@@ -203,12 +158,97 @@ bool cAStarHandler::GetPath(const cVector3f& avStart, const cVector3f& avGoal, t
 
 //-----------------------------------------------------------------------
 
+void cAStarHandler::Reset()
+{
+    int lNodeNum = mpContainer->GetNodeNum();
+
+    m_setOpenList.clear();
+
+    //Every AI node gets at most one A* node, so with this reserved the pool never reallocates
+    //and the pointers into it stay valid.
+    mvNodes.clear();
+    mvNodes.reserve(lNodeNum);
+
+    mvNodeLookup.assign(lNodeNum, (cAStarNode *)NULL);
+    mvGoalFlags.assign(lNodeNum, 0);
+    mvGoalListIDs.clear();
+
+    mpGoalNode = NULL;
+}
+
+//-----------------------------------------------------------------------
+
+int cAStarHandler::AddStartNodes(const cVector3f& avStart, float afMaxDist, float afMaxHeight, int alRayNum)
+{
+    int lCount = 0;
+
+    cAINodeIterator startNodeIt =  mpContainer->GetNodeIterator(avStart, afMaxDist);
+    while(startNodeIt.HasNext())
+    {
+        cAINode *pAINode = startNodeIt.Next();
+
+        float fHeight = fabs(avStart.y - pAINode->GetPosition().y);
+        float fDist = cMath::Vector3Dist(avStart, pAINode->GetPosition());
+        if(fDist < afMaxDist && fHeight <= afMaxHeight)
+        {
+            //Check if path is clear
+            if(mpContainer->FreePath(avStart, pAINode->GetPosition(), alRayNum, eAIFreePathFlag_SkipDynamic))
+            {
+                AddOpenNode(pAINode, NULL, fDist);
+                ++lCount;
+            }
+        }
+    }
+
+    return lCount;
+}
+
+//-----------------------------------------------------------------------
+
+int cAStarHandler::AddGoalNodes(const cVector3f& avGoal, float afMaxDist, float afMaxHeight, int alRayNum)
+{
+    int lCount = 0;
+
+    cAINodeIterator goalNodeIt =  mpContainer->GetNodeIterator(avGoal, afMaxDist);
+    while(goalNodeIt.HasNext())
+    {
+        cAINode *pAINode = goalNodeIt.Next();
+
+        float fHeight = fabs(avGoal.y - pAINode->GetPosition().y);
+        float fDist = cMath::Vector3Dist(avGoal, pAINode->GetPosition());
+        if(fDist < afMaxDist && fHeight <= afMaxHeight)
+        {
+            //Check if path is clear
+            if(mpContainer->FreePath(avGoal, pAINode->GetPosition(), alRayNum, eAIFreePathFlag_SkipDynamic))
+            {
+                int lIdx = pAINode->GetIndex();
+                if(lIdx >= 0 && lIdx < (int)mvGoalFlags.size())
+                {
+                    mvGoalFlags[lIdx] = 1;
+                }
+                mvGoalListIDs.push_back(pAINode->GetListID());
+                ++lCount;
+            }
+        }
+    }
+
+    return lCount;
+}
+
+//-----------------------------------------------------------------------
+
 void cAStarHandler::IterateAlgorithm()
 {
     int lIterationCount = 0;
     while(m_setOpenList.empty() == false && (mlMaxIterations < 0 || lIterationCount < mlMaxIterations))
     {
-        cAStarNode *pNode = GetBestNode();
+        //Get the best node (lowest cost) and close it.
+        tAStarOpenSetIt bestIt = m_setOpenList.begin();
+        cAStarNode *pNode = *bestIt;
+        m_setOpenList.erase(bestIt);
+        pNode->mbOpen = false;
+        pNode->mbClosed = true;
+
         cAINode *pAINode = pNode->mpAINode;
 
         //////////////////////
@@ -228,8 +268,7 @@ void cAStarHandler::IterateAlgorithm()
 
             if(mpCallback == NULL || mpCallback->CanAddNode(pAINode, pEdge->mpNode))
             {
-                AddOpenNode(pEdge->mpNode, pNode, pNode->mfDistance + pEdge->mfDistance);
-                //AddOpenNode(pEdge->mpNode, pNode, pNode->mfDistance + pEdge->mfSqrDistance);
+                AddOpenNode(pEdge->mpNode, pNode, pNode->mfDistance + EdgeCost(pAINode, pEdge->mpNode, pEdge->mfDistance));
             }
         }
 
@@ -242,81 +281,66 @@ void cAStarHandler::IterateAlgorithm()
 
 void cAStarHandler::AddOpenNode(cAINode *apAINode, cAStarNode *apParent, float afDistance)
 {
-    //TODO: free path check with dynamic objects here.
-
-    //TODO: Some pooling here would be good.
-    cAStarNode *pNode = hplNew( cAStarNode, (apAINode) );
-
-    //Check if it is in closed list.
-    tAStarNodeSetIt it = m_setClosedList.find(pNode);
-    if(it != m_setClosedList.end())
+    int lIdx = apAINode->GetIndex();
+    if(lIdx < 0 || lIdx >= (int)mvNodeLookup.size())
     {
-        hplDelete(pNode);
         return;
     }
 
-    //Try to add it to the open list
-    std::pair<tAStarNodeSetIt, bool> testPair = m_setOpenList.insert(pNode);
-    if(testPair.second == false)
+    cAStarNode *pNode = mvNodeLookup[lIdx];
+    if(pNode == NULL)
     {
-        hplDelete(pNode);
-        return;
-    }
-
-    pNode->mfDistance = afDistance;
-    pNode->mfCost = Cost(afDistance, apAINode, apParent) + Heuristic(pNode->mpAINode->GetPosition(), mvGoal);
-    pNode->mpParent = apParent;
-}
-
-//-----------------------------------------------------------------------
-
-cAStarNode *cAStarHandler::GetBestNode()
-{
-    tAStarNodeSetIt it = m_setOpenList.begin();
-    tAStarNodeSetIt bestIt = it;
-    cAStarNode* pBestNode = *it;
-    ++it;
-
-    //Iterate open list and find the best node.
-    for(; it != m_setOpenList.end(); ++it)
-    {
-        cAStarNode *pNode = *it;
-        if(pBestNode->mfCost > pNode->mfCost)
+        if(mvNodes.size() >= mvNodes.capacity())
         {
-            pBestNode = pNode;
-            bestIt = it;
+            return;
         }
-    }
 
-    //Remove node from open
-    m_setOpenList.erase(bestIt);
-
-    //Add to closed list
-    m_setClosedList.insert(pBestNode);
-
-    return pBestNode;
-}
-
-//-----------------------------------------------------------------------
-
-float cAStarHandler::Cost(float afDistance, cAINode *apAINode, cAStarNode *apParent)
-{
-    if(apParent)
-    {
-        float fHeight = (1 + fabs(apAINode->GetPosition().y - apParent->mpAINode->GetPosition().y));
-        return afDistance * fHeight;
+        mvNodes.push_back(cAStarNode(apAINode));
+        pNode = &mvNodes.back();
+        mvNodeLookup[lIdx] = pNode;
     }
     else
     {
-        return afDistance;
+        if(pNode->mbClosed)
+        {
+            return;
+        }
+
+        if(pNode->mbOpen && afDistance >= pNode->mfDistance)
+        {
+            return;
+        }
+
+        if(pNode->mbOpen)
+        {
+            m_setOpenList.erase(pNode->mOpenIt);
+            pNode->mbOpen = false;
+        }
     }
+
+    float fHeuristic = Heuristic(apAINode->GetPosition(), mvGoal);
+
+    pNode->mfDistance = afDistance;
+    pNode->mfCost = afDistance + fHeuristic;
+    pNode->mpParent = apParent;
+
+    pNode->mOpenIt = m_setOpenList.insert(pNode);
+    pNode->mbOpen = true;
+}
+
+//-----------------------------------------------------------------------
+
+float cAStarHandler::EdgeCost(cAINode *apFrom, cAINode *apTo, float afEdgeDistance)
+{
+    //Going up or down is more costly. Only the height change of this edge counts
+    float fHeight = 1 + fabs(apTo->GetPosition().y - apFrom->GetPosition().y);
+    return afEdgeDistance * fHeight;
 }
 
 //-----------------------------------------------------------------------
 
 float cAStarHandler::Heuristic(const cVector3f& avStart, const cVector3f& avGoal)
 {
-    //return cMath::Vector3DistSqr(avStart, avGoal);
     return cMath::Vector3Dist(avStart, avGoal);
 }
 
@@ -324,13 +348,25 @@ float cAStarHandler::Heuristic(const cVector3f& avStart, const cVector3f& avGoal
 
 bool cAStarHandler::IsGoalNode(cAINode *apAINode)
 {
-    tAINodeSetIt it = m_setGoalNodes.find(apAINode);
-    if(it == m_setGoalNodes.end())
+    int lIdx = apAINode->GetIndex();
+    if(lIdx < 0 || lIdx >= (int)mvGoalFlags.size())
     {
         return false;
     }
 
-    return true;
+    return mvGoalFlags[lIdx] != 0;
+}
+
+//-----------------------------------------------------------------------
+
+void cAStarHandler::BuildPath(cAStarNode *apEndNode, tAINodeList *apNodeList)
+{
+    cAStarNode *pParentNode = apEndNode;
+    while(pParentNode != NULL)
+    {
+        apNodeList->push_back(pParentNode->mpAINode);
+        pParentNode = pParentNode->mpParent;
+    }
 }
 
 //-----------------------------------------------------------------------
