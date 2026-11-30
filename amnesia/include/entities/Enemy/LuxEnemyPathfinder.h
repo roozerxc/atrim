@@ -126,6 +126,9 @@ private:
     bool OtherEnemyCanBeAvoided(iLuxEnemy *apOther);
     bool SpotIsTakenByOtherEnemy(const cVector3f &avPos);
     cVector3f GetUncrowdedGoal(const cVector3f &avGoal);
+    void UpdateCrowdAvoidance();
+    bool TryToGiveWay(iLuxEnemy *apOther);
+    void ResetCrowdAvoidance();
 
     iLuxEnemy *mpEnemy;
     cLuxEnemyMover *mpMover;
@@ -148,6 +151,16 @@ private:
 
     float mfSkipCheckCount;
     int mlStuckSkipCount;
+
+    //Getting around other enemies: a temporary point to walk to before going on with the path, and
+    //a short wait (standing still) to let another enemy pass.
+    cVector3f mvDetourPos;
+    bool mbDetourActive;
+    bool mbDetourIsGiveWay; //Stepping aside for another enemy: wait a moment on arrival.
+    float mfDetourCount;
+    float mfCrowdCheckCount;
+    float mfCrowdWaitCount;
+    int mlCrowdWaitTries;
 
     //> 0 when MoveTo() found no way to the goal: EndOfPath (value 1) is sent when it runs out.
     //Any new MoveTo() or Stop() cancels it.

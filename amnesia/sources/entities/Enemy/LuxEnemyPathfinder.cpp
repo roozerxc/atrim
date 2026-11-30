@@ -42,6 +42,14 @@ cLuxEnemyPathfinder::cLuxEnemyPathfinder(iLuxEnemy *apEnemy, cLuxEnemyMover *apM
     mlStuckSkipCount = 0;
     mfNoPathMessageCount = 0;
 
+    mvDetourPos = 0;
+    mbDetourActive = false;
+    mbDetourIsGiveWay = false;
+    mfDetourCount = 0;
+    mfCrowdCheckCount = 0;
+    mfCrowdWaitCount = 0;
+    mlCrowdWaitTries = 0;
+
     mfTime = 0;
     mfVisitCheckCount = 0;
 }
@@ -104,6 +112,13 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
 
     //If another enemy is standing at the goal or already going there, go to a free spot next to it.
     cVector3f vGoal = GetUncrowdedGoal(avPos);
+
+    //States like hunting ask for a new path to the same (moving) goal several times a second. Keep
+    //going around or waiting for another enemy then, only start over when the goal really changed.
+    if(mbMoving == false || cMath::Vector3Dist(vGoal, mvMoveGoalPos) > 2.0f)
+    {
+        ResetCrowdAvoidance();
+    }
 
     mlstPathNodes.clear();
     mbMoving = true;
@@ -174,6 +189,7 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
 void cLuxEnemyPathfinder::Stop()
 {
     mfNoPathMessageCount = 0;
+    ResetCrowdAvoidance();
     mbMoving = false;
     mbPathIsPartial = false;
     mlstPathNodes.clear();
@@ -707,6 +723,58 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     }
 
     /////////////////////////////////////////
+    //Other enemies in the way
+    mfCrowdCheckCount -= (float)adFixedDelta;
+    if(mfCrowdCheckCount <= 0)
+    {
+        mfCrowdCheckCount = 0.2f;
+        UpdateCrowdAvoidance();
+        if(mbMoving == false)
+        {
+            return; //Stopped next to another enemy that was standing at the goal.
+        }
+    }
+
+    //Waiting for another enemy to pass or move on: stand still.
+    if(mfCrowdWaitCount > 0)
+    {
+        mfCrowdWaitCount -= (float)adFixedDelta;
+        ResetProgress();
+        return;
+    }
+
+    //Going around another enemy (or stepping aside for one): walk to that point first, then go on
+    //with the path. The node checks below are skipped meanwhile.
+    if(mbDetourActive)
+    {
+        mfDetourCount -= (float)adFixedDelta;
+
+        cVector3f vFeet = pCharBody->GetFeetPosition();
+        float fDetourDist2D = cMath::Vector2Dist(cVector2f(mvDetourPos.x, mvDetourPos.z), cVector2f(vFeet.x, vFeet.z));
+        bool bStuck = mpMover->GetStuckCounterIsAtMax();
+
+        if(fDetourDist2D < 0.5f || mfDetourCount <= 0 || bStuck)
+        {
+            if(bStuck)
+            {
+                mpMover->ResetStuckCounter();
+            }
+            if(mbDetourIsGiveWay && fDetourDist2D < 0.5f)
+            {
+                mfCrowdWaitCount = 1.5f;
+            }
+            mbDetourActive = false;
+            mbDetourIsGiveWay = false;
+        }
+        else
+        {
+            mpMover->MoveToPos(mvDetourPos);
+            ResetProgress();
+            return;
+        }
+    }
+
+    /////////////////////////////////////////
     //Get the position to move towards.
     cVector3f vGoal = GetNextGoalPos();
 
@@ -801,6 +869,7 @@ void cLuxEnemyPathfinder::EndPath(bool abReachedGoal)
     mbPathIsPartial = false;
     mlstPathNodes.clear();
     ResetProgress();
+    ResetCrowdAvoidance();
 
     //Value 1 = could not get to the goal (stuck, or the end of a partial path).
     if(abReachedGoal && bPartial == false)
@@ -811,6 +880,37 @@ void cLuxEnemyPathfinder::EndPath(bool abReachedGoal)
     {
         mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath, 0, false, 0, 0, 1);
     }
+}
+
+//-----------------------------------------------------------------------
+
+static float DistToSegment2D(const cVector3f &avPos, const cVector3f &avStart, const cVector3f &avEnd)
+{
+    cVector2f vPos(avPos.x, avPos.z);
+    cVector2f vStart(avStart.x, avStart.z);
+    cVector2f vSeg(avEnd.x - avStart.x, avEnd.z - avStart.z);
+
+    float fSegLengthSqr = vSeg.x * vSeg.x + vSeg.y * vSeg.y;
+    float fT = 0;
+    if(fSegLengthSqr > 0.0001f)
+    {
+        fT = ((vPos.x - vStart.x) * vSeg.x + (vPos.y - vStart.y) * vSeg.y) / fSegLengthSqr;
+        fT = cMath::Clamp(fT, 0.0f, 1.0f);
+    }
+
+    return cMath::Vector2Dist(vPos, vStart + vSeg * fT);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEnemyPathfinder::ResetCrowdAvoidance()
+{
+    mbDetourActive = false;
+    mbDetourIsGiveWay = false;
+    mfDetourCount = 0;
+    mfCrowdCheckCount = 0.2f;
+    mfCrowdWaitCount = 0;
+    mlCrowdWaitTries = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -919,6 +1019,244 @@ cVector3f cLuxEnemyPathfinder::GetUncrowdedGoal(const cVector3f &avGoal)
     }
 
     return pBestNode ? pBestNode->GetPosition() : avGoal;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEnemyPathfinder::UpdateCrowdAvoidance()
+{
+    if(mbDetourActive || mfCrowdWaitCount > 0)
+    {
+        return;
+    }
+
+    iCharacterBody *pCharBody = mpEnemy->mpCharBody;
+    cVector3f vFeet = pCharBody->GetFeetPosition();
+    cVector3f vTarget = GetNextGoalPos();
+
+    cVector3f vDir(vTarget.x - vFeet.x, 0, vTarget.z - vFeet.z);
+    float fTargetDist = vDir.Length();
+    if(fTargetDist < 0.3f)
+    {
+        return;
+    }
+    vDir = vDir / fTargetDist;
+    cVector3f vRight(-vDir.z, 0, vDir.x);
+
+    float fMyRadius = pCharBody->GetSize().x * 0.5f;
+
+    ////////////////////////////
+    //Find the closest other enemy in the way to the next node
+    iLuxEnemy *pBlocker = NULL;
+    float fBlockerAlong = 0;
+    float fBlockerSide = 0;
+
+    cLuxEnemyIterator it = mpEnemy->mpMap->GetEnemyIterator();
+    while(it.HasNext())
+    {
+        iLuxEnemy *pOther = it.Next();
+        if(OtherEnemyCanBeAvoided(pOther) == false)
+        {
+            continue;
+        }
+
+        cVector3f vOtherFeet = pOther->mpCharBody->GetFeetPosition();
+        if(std::fabs(vOtherFeet.y - vFeet.y) > 1.5f)
+        {
+            continue;
+        }
+
+        float fOtherRadius = pOther->mpCharBody->GetSize().x * 0.5f;
+        cVector3f vToOther(vOtherFeet.x - vFeet.x, 0, vOtherFeet.z - vFeet.z);
+
+        float fAlong = cMath::Vector3Dot(vToOther, vDir);
+        float fReach = cMath::Min(fTargetDist + fOtherRadius, 1.5f + fMyRadius + fOtherRadius);
+        if(fAlong <= 0 || fAlong > fReach)
+        {
+            continue;
+        }
+
+        cVector3f vLateral = vToOther - vDir * fAlong;
+        if(vLateral.Length() >= fMyRadius + fOtherRadius + 0.15f)
+        {
+            continue;
+        }
+
+        if(pBlocker == NULL || fAlong < fBlockerAlong)
+        {
+            pBlocker = pOther;
+            fBlockerAlong = fAlong;
+            fBlockerSide = cMath::Vector3Dot(vLateral, vRight);
+        }
+    }
+
+    if(pBlocker == NULL)
+    {
+        mlCrowdWaitTries = 0;
+        return;
+    }
+
+    iCharacterBody *pOtherBody = pBlocker->mpCharBody;
+    float fOtherRadius = pOtherBody->GetSize().x * 0.5f;
+    cVector3f vOtherFeet = pOtherBody->GetFeetPosition();
+
+    bool bOtherMoving = pBlocker->mpPathfinder->mbMoving && pBlocker->mpPathfinder->mfCrowdWaitCount <= 0 &&
+                        std::fabs(pOtherBody->GetMoveSpeed(eCharDir_Forward)) > 0.2f;
+
+    cVector3f vOtherDir = pOtherBody->GetForward();
+    vOtherDir.y = 0;
+    if(vOtherDir.SqrLength() > 0.0001f)
+    {
+        vOtherDir.Normalize();
+    }
+
+    ////////////////////////////
+    //Going the same way: follow it, wait a moment if too close.
+    if(bOtherMoving && cMath::Vector3Dot(vOtherDir, vDir) > 0.5f)
+    {
+        if(fBlockerAlong < fMyRadius + fOtherRadius + 0.5f)
+        {
+            mfCrowdWaitCount = 0.25f;
+        }
+        return;
+    }
+
+    ////////////////////////////
+    //Standing still or coming this way: walk around it if there is room.
+    //Oncoming enemies both pass on their right, so they don't step into each other. A standing one is
+    //passed on the side it is not leaning to.
+    float fOffset = fMyRadius + fOtherRadius + 0.4f;
+    float fFirstSide = bOtherMoving ? 1.0f : (fBlockerSide > 0 ? -1.0f : 1.0f);
+    cVector3f vStart = GetFreePathStartPos();
+
+    for(int i = 0; i < 2; ++i)
+    {
+        float fSide = i == 0 ? fFirstSide : -fFirstSide;
+        cVector3f vPos = vOtherFeet + vRight * (fSide * fOffset);
+        vPos.y = vFeet.y;
+
+        cVector3f vCheckPos = vPos + cVector3f(0, 0.1f, 0);
+        if(    mpNodeContainer &&
+                mpNodeContainer->FreePath(vStart, vCheckPos, -1, eAIFreePathFlag_SkipDynamic) &&
+                mpNodeContainer->FreePath(vCheckPos, vTarget, -1, eAIFreePathFlag_SkipDynamic))
+        {
+            mvDetourPos = vPos;
+            mbDetourActive = true;
+            mbDetourIsGiveWay = false;
+            mfDetourCount = 3.0f;
+            return;
+        }
+    }
+
+    ////////////////////////////
+    //No room to pass.
+
+    //It is standing where this enemy is going: that is close enough, stop here.
+    if(    bOtherMoving == false && mlstPathNodes.size() <= 1 &&
+            cMath::Vector2Dist(cVector2f(vOtherFeet.x, vOtherFeet.z), cVector2f(mvPathEndPos.x, mvPathEndPos.z)) < fMyRadius + fOtherRadius + 1.5f)
+    {
+        EndPath(true);
+        return;
+    }
+
+    //Tight spot, like a corridor. Wait a little for it to move on, and when two enemies meet head on,
+    //the one with the higher id steps aside to the closest node out of the other's way. After waiting
+    //a few times, just go on (they will push past each other).
+    if(mlCrowdWaitTries >= 6)
+    {
+        return;
+    }
+    ++mlCrowdWaitTries;
+
+    if(bOtherMoving && mpEnemy->GetID() > pBlocker->GetID() && TryToGiveWay(pBlocker))
+    {
+        return;
+    }
+
+    mfCrowdWaitCount = 0.5f;
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxEnemyPathfinder::TryToGiveWay(iLuxEnemy *apOther)
+{
+    if(mpNodeContainer == NULL)
+    {
+        return false;
+    }
+
+    ////////////////////////////
+    //The way the other enemy is going: from where it is, along its nodes, to where its path ends.
+    cLuxEnemyPathfinder *pOtherPathfinder = apOther->mpPathfinder;
+    std::vector<cVector3f> vOtherWay;
+    vOtherWay.push_back(apOther->mpCharBody->GetFeetPosition());
+    for(tAINodeList::reverse_iterator it = pOtherPathfinder->mlstPathNodes.rbegin(); it != pOtherPathfinder->mlstPathNodes.rend(); ++it)
+    {
+        vOtherWay.push_back((*it)->GetPosition());
+    }
+    vOtherWay.push_back(pOtherPathfinder->mvPathEndPos);
+
+    float fClearance = mpEnemy->mpCharBody->GetSize().x * 0.5f + apOther->mpCharBody->GetSize().x * 0.5f + 0.4f;
+
+    ////////////////////////////
+    //The closest node that is out of that way, can be walked to directly and is free.
+    cVector3f vFeet = mpEnemy->mpCharBody->GetFeetPosition();
+    cVector3f vStart = GetFreePathStartPos();
+    const float fMaxDist = 5.0f;
+    float fMaxHeight = mpNodeContainer->GetMaxHeight() * 1.5f + 0.1f;
+
+    cAINode *pBestNode = NULL;
+    float fBestDist = 0;
+
+    cAINodeIterator nodeIt = mpNodeContainer->GetNodeIterator(vFeet, fMaxDist);
+    while(nodeIt.HasNext())
+    {
+        cAINode *pNode = nodeIt.Next();
+        const cVector3f &vNodePos = pNode->GetPosition();
+
+        float fDist = cMath::Vector3Dist(vNodePos, vFeet);
+        if(fDist < 0.5f || fDist > fMaxDist || std::fabs(vNodePos.y - vFeet.y) > fMaxHeight)
+        {
+            continue;
+        }
+        if(pBestNode && fDist >= fBestDist)
+        {
+            continue;
+        }
+
+        bool bInTheWay = false;
+        for(size_t i = 0; i + 1 < vOtherWay.size(); ++i)
+        {
+            if(DistToSegment2D(vNodePos, vOtherWay[i], vOtherWay[i + 1]) < fClearance)
+            {
+                bInTheWay = true;
+                break;
+            }
+        }
+        if(bInTheWay || SpotIsTakenByOtherEnemy(vNodePos))
+        {
+            continue;
+        }
+        if(mpNodeContainer->FreePath(vStart, vNodePos, -1, eAIFreePathFlag_SkipDynamic) == false)
+        {
+            continue;
+        }
+
+        pBestNode = pNode;
+        fBestDist = fDist;
+    }
+
+    if(pBestNode == NULL)
+    {
+        return false;
+    }
+
+    mvDetourPos = pBestNode->GetPosition();
+    mbDetourActive = true;
+    mbDetourIsGiveWay = true;
+    mfDetourCount = 4.0f;
+
+    return true;
 }
 
 //-----------------------------------------------------------------------
