@@ -17,6 +17,8 @@
 - Added "Run (toggle)" action, bound to clicking the left stick on gamepads by default
 - Added SDL2 game controller database support (`gamecontrollerdb.txt`) and SDL2 controller button names in `user_keys.cfg`
 - Added `SetEnemyRoaming` script function and `Roaming` enemy variable, so enemies without patrol nodes roam around the path nodes instead of standing still
+- Added `SetEnemyRunning` script function, so enemies can run in every AI state without having to hunt the player
+- Added `SetGlobalMuteTerrorSound`, `SetPlayerMuteTerrorSound` and `SetEnemyMuteTerrorSound` script functions to mute the terror meter sound for all enemies or specific ones, without changing how enemies react to the terror level
 - Added Shader Warming option in the advanced graphics settings (`ShaderWarming` in `main_settings.cfg`) to precompile shaders before loading maps and saves, skipping shaders recorded under other graphics settings
 - Added support for Custom Stories replacing base game files (including player hands and hand objects such as the lantern) without a Full Conversion or an edited `resources.cfg`, while core engine files stay protected
 - Added support for graphics drivers that are only able to compile OpenGL 2.0/GLSL 1.10 shader code
