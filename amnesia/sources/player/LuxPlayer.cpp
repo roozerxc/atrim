@@ -21,6 +21,7 @@
 #include "LuxEffectHandler.h"
 
 #include "LuxEntity.h"
+#include "LuxEnemy.h"
 
 #include "LuxMoveState_Normal.h"
 #include "LuxMoveState_ClimbLedge.h"
@@ -43,6 +44,7 @@ cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackConta
     // Init data pointers
     mpCharBody = NULL;
     mpTerrorSound = NULL;
+    mfTerrorSoundLevel = 0;
 
     //////////////////////////////////
     // Create and setup camera
@@ -225,6 +227,8 @@ void cLuxPlayer::Reset()
     mbSanityDrainDisabled = false;
     mbGlobalSanityDrainDisabled = false;
 
+    mbTerrorSoundMuted = false;
+
     mbIsInWater = false;
     msWaterStepSound = "";
     mfWaterSpeedMul = 1.0f;
@@ -264,6 +268,7 @@ void cLuxPlayer::Reset()
     mvHeadPosAddSum = 0;
 
     mfTerror = 0;
+    mfTerrorSoundLevel = 0;
 
     mlCoins = 0;
 
@@ -1600,10 +1605,46 @@ void cLuxPlayer::UpdateTerror(double adFixedDelta)
         }
     }
 
+    ////////////////////////////
+    // Audible terror level
+    // mfTerror is also read by the enemy AI (Alert -> Hunt), so muting must
+    // never change it. The sound follows its own level instead: it tracks
+    // mfTerror while at least one non-muted enemy is after the player, and
+    // fades out otherwise. With nothing muted it is always equal to mfTerror.
+    bool bAudibleEnemy = false;
+    if(IsDead() == false)
+    {
+        for(tLuxEnemySetIt it = m_setTerrorEnemies.begin(); it != m_setTerrorEnemies.end(); ++it)
+        {
+            iLuxEnemy *pEnemy = *it;
+            if(pEnemy->GetTerrorSoundMuted() == false)
+            {
+                bAudibleEnemy = true;
+                break;
+            }
+        }
+    }
+
+    if(bAudibleEnemy)
+    {
+        mfTerrorSoundLevel = mfTerror;
+    }
+    else
+    {
+        mfTerrorSoundLevel -= mfTerrorDecSpeed * (float)adFixedDelta;
+        if(mfTerrorSoundLevel > mfTerror)
+        {
+            mfTerrorSoundLevel = mfTerror;
+        }
+        if(mfTerrorSoundLevel < 0)
+        {
+            mfTerrorSoundLevel = 0;
+        }
+    }
 
     cSoundHandler *pSoundHandler = gpBase->mpEngine->GetSound()->GetSoundHandler();
 
-    if(gpBase->mpGlobalDataHandler->GetTerrorSoundEnabled() == false)
+    if(gpBase->mpGlobalDataHandler->GetTerrorSoundEnabled() == false || mbTerrorSoundMuted)
     {
         if(mpTerrorSound && pSoundHandler->IsValid(mpTerrorSound, mlTerrorSoundID))
         {
@@ -1614,7 +1655,7 @@ void cLuxPlayer::UpdateTerror(double adFixedDelta)
         return;
     }
 
-    if(mfTerror > 0)
+    if(mfTerrorSoundLevel > 0)
     {
         if(mpTerrorSound == NULL)
         {
@@ -1628,8 +1669,8 @@ void cLuxPlayer::UpdateTerror(double adFixedDelta)
     }
     if(mpTerrorSound && pSoundHandler->IsValid(mpTerrorSound, mlTerrorSoundID))
     {
-        mpTerrorSound->SetVolumeMul(mfTerror);
-        if(mfTerror <= 0)
+        mpTerrorSound->SetVolumeMul(mfTerrorSoundLevel);
+        if(mfTerrorSoundLevel <= 0)
         {
             mpTerrorSound->GetChannel()->Stop();
             mpTerrorSound = NULL;

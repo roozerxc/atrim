@@ -594,6 +594,8 @@ iLuxEnemy::iLuxEnemy(const tString &asName, int alID, cLuxMap *apMap, eLuxEnemyT
     mbBlind = false;
     mbDeaf = false;
 
+    mbTerrorSoundMuted = false;
+
     mlStuckDoorID = -1;
     mfDarknessGlowAlphaGoal = 0;
     mvTempPos = 0;
@@ -3460,6 +3462,7 @@ kSerializeVar(mbCausesSanityDecrease, eSerializeType_Bool)
 
 kSerializeVar(mbBlind, eSerializeType_Bool)
 kSerializeVar(mbDeaf, eSerializeType_Bool)
+kSerializeVar(mbTerrorSoundMuted, eSerializeType_Bool)
 
 kSerializeVar(mbHallucination, eSerializeType_Bool)
 
@@ -3542,6 +3545,7 @@ iLuxEnemy_SaveData::iLuxEnemy_SaveData()
 {
     mbBlind = false;
     mbDeaf = false;
+    mbTerrorSoundMuted = false;
     mCurrentPose = 0;        //eLuxEnemyPoseType_Biped
     mCurrentMoveType = 0;    //eLuxEnemyMoveType_Normal
     mbSkipVisibilityRangeHandicaps = false;
@@ -3614,6 +3618,7 @@ void iLuxEnemy::SaveToSaveData(iLuxEntity_SaveData* apSaveData)
 
     kCopyToVar(pData, mbBlind);
     kCopyToVar(pData, mbDeaf);
+    kCopyToVar(pData, mbTerrorSoundMuted);
 
     kCopyToVar(pData, mbHallucination);
 
@@ -3789,6 +3794,7 @@ void iLuxEnemy::LoadFromSaveData(iLuxEntity_SaveData* apSaveData)
 
     kCopyFromVar(pData, mbBlind);
     kCopyFromVar(pData, mbDeaf);
+    kCopyFromVar(pData, mbTerrorSoundMuted);
 
     kCopyFromVar(pData, mbHallucination);
 

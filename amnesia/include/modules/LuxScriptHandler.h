@@ -272,6 +272,8 @@ private:
 
     static void __stdcall SetSanityDrainDisabled(bool abX);
     static void __stdcall SetEnemySanityDecreaseActive(string& asName, bool abX);
+    static void __stdcall SetGlobalMuteTerrorSound(bool abX);
+    static void __stdcall SetEnemyMuteTerrorSound(string& asName, bool abX);
 
     static void __stdcall GiveSanityBoost();
     static void __stdcall GiveSanityBoostSmall();

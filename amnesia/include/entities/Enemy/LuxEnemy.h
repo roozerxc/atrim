@@ -120,6 +120,8 @@ public:
     bool mbBlind;
     bool mbDeaf;
 
+    bool mbTerrorSoundMuted;
+
     bool mbHallucination;
     float mfHallucinationEndDist;
 
@@ -563,6 +565,15 @@ public:
         mbDeaf = abX;
     }
 
+    void SetTerrorSoundMuted(bool abX)
+    {
+        mbTerrorSoundMuted = abX;
+    }
+    bool GetTerrorSoundMuted()
+    {
+        return mbTerrorSoundMuted;
+    }
+
     void SetDisabled(bool abX);
     bool IsDisabled()
     {
@@ -889,6 +900,8 @@ protected:
 
     bool mbBlind;
     bool mbDeaf;
+
+    bool mbTerrorSoundMuted;
 
     eLuxEnemyState mCurrentState;
     eLuxEnemyState mNextState;

@@ -369,6 +369,7 @@ public:
     bool mbCrouchDisabled;
     bool mbSanityDrainDisabled;
     bool mbGlobalSanityDrainDisabled;
+    bool mbTerrorSoundMuted;
 
     float mfInteractionMoveSpeedMul;
     float mfEventMoveSpeedMul;

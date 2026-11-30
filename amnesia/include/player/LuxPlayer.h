@@ -343,6 +343,15 @@ public:
     {
         mbGlobalSanityDrainDisabled = abX;
     }
+
+    void SetTerrorSoundMuted(bool abX)
+    {
+        mbTerrorSoundMuted = abX;
+    }
+    bool GetTerrorSoundMuted()
+    {
+        return mbTerrorSoundMuted;
+    }
     bool GetGlobalSanityDrainDisabled()
     {
         return mbGlobalSanityDrainDisabled;
@@ -656,6 +665,8 @@ private:
     bool mbSanityDrainDisabled;
     bool mbGlobalSanityDrainDisabled;
 
+    bool mbTerrorSoundMuted;
+
     float mfEventMoveSpeedMul;
     float mfEventRunSpeedMul;
 
@@ -680,6 +691,7 @@ private:
 
     cSoundEntry *mpTerrorSound;
     int mlTerrorSoundID;
+    float mfTerrorSoundLevel;
 
     float mfAspectMul;
     float mfFOVMul;

@@ -1141,6 +1141,7 @@ cLuxPlayer_SaveData::cLuxPlayer_SaveData()
     mfDarkness_Active = true;
     mfScriptJumpForceMul = 1.0f;
     mbGlobalSanityDrainDisabled = false;
+    mbTerrorSoundMuted = false;
 }
 
 cLuxPlayer_SaveData::~cLuxPlayer_SaveData()
@@ -1286,6 +1287,7 @@ void cLuxPlayer_SaveData::FromPlayer(cLuxPlayer *apPlayer)
     kCopyFromVar(apPlayer, mbCrouchDisabled);
     kCopyFromVar(apPlayer, mbSanityDrainDisabled);
     kCopyFromVar(apPlayer, mbGlobalSanityDrainDisabled);
+    kCopyFromVar(apPlayer, mbTerrorSoundMuted);
 
     kCopyFromVar(apPlayer, mfInteractionMoveSpeedMul);
     kCopyFromVar(apPlayer, mfEventMoveSpeedMul);
@@ -1399,6 +1401,7 @@ void cLuxPlayer_SaveData::ToPlayer(cLuxMap *apMap, cLuxPlayer *apPlayer)
     apPlayer->mfLampOil = mfLampOil;
 
     apPlayer->mfTerror = mfTerror;
+    apPlayer->mfTerrorSoundLevel = 0;
     apPlayer->mlCoins = mlCoins;
     apPlayer->mlTinderboxes = mlTinderboxes;
 
@@ -1507,6 +1510,7 @@ void cLuxPlayer_SaveData::ToPlayer(cLuxMap *apMap, cLuxPlayer *apPlayer)
     kCopyToVar(apPlayer, mbCrouchDisabled);
     kCopyToVar(apPlayer, mbSanityDrainDisabled);
     kCopyToVar(apPlayer, mbGlobalSanityDrainDisabled);
+    kCopyToVar(apPlayer, mbTerrorSoundMuted);
 
     kCopyToVar(apPlayer, mfInteractionMoveSpeedMul);
     kCopyToVar(apPlayer, mfEventMoveSpeedMul);
@@ -1638,6 +1642,7 @@ kSerializeVar(mbJumpDisabled, eSerializeType_Bool)
 kSerializeVar(mbCrouchDisabled, eSerializeType_Bool)
 kSerializeVar(mbSanityDrainDisabled, eSerializeType_Bool)
 kSerializeVar(mbGlobalSanityDrainDisabled, eSerializeType_Bool)
+kSerializeVar(mbTerrorSoundMuted, eSerializeType_Bool)
 
 kSerializeVar(mbCrouching, eSerializeType_Bool)
 

@@ -580,6 +580,11 @@ void cLuxScriptHandler::InitScriptFunctions()
     // this should just fall back to the regular SetSanityDrainDisabled script function.
     AddFunc("void SetPlayerSanityDrainDisabled(bool abX)", (void *)SetSanityDrainDisabled);
 
+    // terror meter sound. Only mutes the sound, the terror value used by the enemy AI is untouched.
+    AddFunc("void SetGlobalMuteTerrorSound(bool abX)", (void *)SetGlobalMuteTerrorSound);
+    AddFunc("void SetPlayerMuteTerrorSound(bool abX)", (void *)SetGlobalMuteTerrorSound);
+    AddFunc("void SetEnemyMuteTerrorSound(string &in asName, bool abX)", (void *)SetEnemyMuteTerrorSound);
+
     // old behaviors
     AddFunc("void SetEnemySanityDecreaseActive(string &in asName, bool abX)", (void *)SetEnemySanityDecreaseActive);
     AddFunc("void SetSanityDrainDisabled(bool abX)", (void *)SetSanityDrainDisabled);
@@ -1976,6 +1981,25 @@ void __stdcall cLuxScriptHandler::SetPlayerPermaDeathSound(string& asSound)
 void __stdcall cLuxScriptHandler::SetGlobalSanityDrainDisabled(bool abX)
 {
     gpBase->mpPlayer->SetGlobalSanityDrainDisabled(abX);
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::SetGlobalMuteTerrorSound(bool abX)
+{
+    gpBase->mpPlayer->SetTerrorSoundMuted(abX);
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::SetEnemyMuteTerrorSound(string& asName, bool abX)
+{
+    BEGIN_SET_PROPERTY(eLuxEntityType_Enemy, -1)
+
+    iLuxEnemy *pEnemy = ToEnemy(pEntity);
+    pEnemy->SetTerrorSoundMuted(abX);
+
+    END_SET_PROPERTY
 }
 
 //-----------------------------------------------------------------------
