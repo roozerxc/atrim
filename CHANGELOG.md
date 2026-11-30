@@ -33,6 +33,7 @@
 - Fixed broken map cache loading and building
 - Fixed camera and hand sway jitter at high frame rates
 - Fixed characters and props sinking into or falling through static meshes while touching a wall (e.g. the bridges in `22_torture_chancel`)
+- Fixed characters bobbing up gentle slopes instead of walking, which slowed enemies down and got them counted as stuck
 - Fixed checkboxes only toggling when the gamepad or keyboard button was released
 - Fixed color banding and crushing in the gamma shader
 - Fixed CPU stalls from occlusion query reuse and late query results (`OcclusionCullingLatency` in `main_settings.cfg`)
@@ -51,7 +52,10 @@
 - Fixed emotion flash text disappearing at some flashback intensity values
 - Fixed enemies circling around path nodes inside their turning circle instead of reaching them
 - Fixed enemies created while playing (by scripts or props breaking into enemies) never getting path finding, so they walked straight into walls and spun in place (e.g. Madness Ch03 Demo's Dream1)
+- Fixed enemies crowding the same spot and walking into each other on their paths, they now pick a free spot nearby, step around each other or give way
 - Fixed enemies freezing in a T/A-pose after breaking doors
+- Fixed enemies freezing when they lack an animation they were told to play (e.g. infected investigating sounds in Madness Ch03 Demo)
+- Fixed enemies getting counted as stuck while walking up stairs or slopes
 - Fixed enemies placed below or partly inside the floor getting stuck or sinking through it
 - Fixed enemies spinning on the spot when their goal was right above or below them
 - Fixed enemies standing still where they gave up a search when they had no patrol nodes, they now roam around the path nodes
@@ -69,6 +73,7 @@
 - Fixed global sanity drain setting being lost when loading a save
 - Fixed Grunts and Brutes walking straight into walls when a patrol node could not be reached
 - Fixed heap corruption when taking screenshots or saving the game at resolutions with odd row sizes (e.g. 1366x768)
+- Fixed investigating enemies walking into the wall under sounds they can't reach and ignoring louder sounds, they now go to the closest reachable spot or give up
 - Fixed jagged edges, warping, swirling and shimmering on relief parallax surfaces
 - Fixed joint minimum limit speed fallback being applied to the maximum limit
 - Fixed main menu, inventory and journal crashing when their effect shaders failed to compile
