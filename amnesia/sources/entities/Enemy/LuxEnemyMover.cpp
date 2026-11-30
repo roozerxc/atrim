@@ -459,10 +459,17 @@ void cLuxEnemyMover::UpdateStuckCounter(double adFixedDelta)
     ///////////////////////
     // Get the wanted direction and real direction
     cVector3f vWantedDir = mpCharBody->GetForward();
+    vWantedDir.y = 0;
     cVector3f vRealDir = mpCharBody->GetPosition() - mpCharBody->GetLastPosition();
-    vRealDir.Normalize();
+    vRealDir.y = 0;
 
-    float fCos = cMath::Vector3Dot(vWantedDir, vRealDir);
+    float fCos = 1.0f;
+    if(vRealDir.SqrLength() > 0.000001f && vWantedDir.SqrLength() > 0.000001f)
+    {
+        vRealDir.Normalize();
+        vWantedDir.Normalize();
+        fCos = cMath::Vector3Dot(vWantedDir, vRealDir);
+    }
 
     ///////////////////////
     // Calculate
