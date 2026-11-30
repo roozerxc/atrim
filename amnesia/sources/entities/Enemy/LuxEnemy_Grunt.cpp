@@ -327,19 +327,23 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     kLuxOnMessage(eLuxEnemyMessage_AnimationOver)
     SetMoveSpeed(eLuxEnemyMoveSpeed_Walk);
 
-    cAINode *pNode = mpPathfinder->GetNodeAtPos(mvTempPos, 0, 10, true, true, true, NULL, 1);
-    if(pNode)
+    //Walk to the sound, or the closest spot to it that can be reached. If there is none, give up.
+    //(Before, with no node near the sound, the enemy walked straight at the sound itself, which
+    //for a sound up on a ledge or behind a wall meant walking into the wall and hugging it.)
+    if(InvestigateMoveToSound(false) == false)
     {
-        mpPathfinder->MoveTo(pNode->GetPosition());
-    }
-    else
-    {
-        gpBase->mpDebugHandler->AddMessage(_W("Could not find node near sound!"), false);
-        mpPathfinder->MoveTo(mvTempPos);
+        gpBase->mpDebugHandler->AddMessage(_W("Could not find a way to the sound, giving up."), false);
+        SendMessage(eLuxEnemyMessage_EndOfPath, 0, true, 0, 0, 2);
     }
 
 
     kLuxOnMessage(eLuxEnemyMessage_EndOfPath)
+
+    //Value 1 = could not get there (stuck). Try another spot near the sound, a few times at most.
+    if(apMessage->mlCustomValue == 1 && InvestigateMoveToSound(true))
+    {
+        return true;
+    }
 
     PlaySound(msGiveUpNoticeSound);
 
@@ -377,12 +381,13 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     //If a new sound is loader than the previous go for that instead!
     if(mpPathfinder->IsMoving() && apMessage->mfCustomValue > mfTempVal)
     {
+        //Look near the new sound. (The position was never updated, so this went for the old spot again.)
+        //If it can't be reached, keep going to the old one.
+        cVector3f vOldPos = mvTempPos;
         mvTempPos = apMessage->mvCustomValue;
-
-        cAINode *pNode = mpPathfinder->GetNodeAtPos(mvTempPos, 0, 10, true, true, true, NULL, 1);
-        if(pNode)
+        if(InvestigateMoveToSound(false) == false)
         {
-            mpPathfinder->MoveTo(pNode->GetPosition());
+            mvTempPos = vOldPos;
         }
 
         mfTempVal = apMessage->mfCustomValue;

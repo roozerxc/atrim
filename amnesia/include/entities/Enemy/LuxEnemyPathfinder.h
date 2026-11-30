@@ -61,6 +61,13 @@ public:
     cAINode *GetReachableNodeNearPos(const cVector3f &avPos, float afMinDist, float afMaxDist, float afMaxPathDist);
 
     /**
+     * The node the enemy can walk to (within afMaxPathDist) that is closest to avPos, counting height
+     * differences double so that a spot on the same level wins over one right under avPos. NULL if
+     * the closest one is further than afMaxDist from avPos (that is, avPos can't be reached at all).
+     */
+    cAINode *GetClosestReachableNode(const cVector3f &avPos, float afMaxDist, float afMaxPathDist, cAINode *apSkipNode);
+
+    /**
      * 0 = the enemy was near the node just now, 1 = not for a long time (or never).
      */
     float GetNodeVisitFreshness(cAINode *apNode);

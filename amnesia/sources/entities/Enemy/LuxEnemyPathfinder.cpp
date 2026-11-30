@@ -497,6 +497,51 @@ cAINode *cLuxEnemyPathfinder::GetReachableNodeNearPos(const cVector3f &avPos, fl
 
 //-----------------------------------------------------------------------
 
+cAINode *cLuxEnemyPathfinder::GetClosestReachableNode(const cVector3f &avPos, float afMaxDist, float afMaxPathDist, cAINode *apSkipNode)
+{
+    std::vector<float> vDistances;
+    if(CalcPathDistances(vDistances, afMaxPathDist) == false)
+    {
+        return NULL;
+    }
+
+    cAINode *pBestNode = NULL;
+    float fBestDist = 0;
+
+    for(size_t i = 0; i < vDistances.size(); ++i)
+    {
+        if(vDistances[i] < 0)
+        {
+            continue;
+        }
+
+        cAINode *pNode = mpNodeContainer->GetNode((int)i);
+        if(pNode == apSkipNode)
+        {
+            continue;
+        }
+
+        const cVector3f &vNodePos = pNode->GetPosition();
+        float fDist = cMath::Vector2Dist(cVector2f(vNodePos.x, vNodePos.z), cVector2f(avPos.x, avPos.z)) +
+                      std::fabs(vNodePos.y - avPos.y) * 2.0f;
+
+        if(pBestNode == NULL || fDist < fBestDist)
+        {
+            pBestNode = pNode;
+            fBestDist = fDist;
+        }
+    }
+
+    if(pBestNode == NULL || fBestDist > afMaxDist)
+    {
+        return NULL;
+    }
+
+    return pBestNode;
+}
+
+//-----------------------------------------------------------------------
+
 float cLuxEnemyPathfinder::GetNodeVisitFreshness(cAINode *apNode)
 {
     int lIdx = apNode->GetIndex();

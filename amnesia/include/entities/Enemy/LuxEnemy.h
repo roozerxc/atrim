@@ -497,6 +497,14 @@ public:
      */
     cAINode *GetSearchNodeNearPlayer(float afMinDist, float afMaxDist);
 
+    /**
+     * Starts walking towards the sound being investigated (mvTempPos): a node near the sound in sight of
+     * it that the enemy can get to, else the closest spot it can walk to (within 15 m of the sound,
+     * height counted double). abRetry = the last try could not get there, pick another spot (3 tries
+     * in total). Returns false when there is nowhere to go and the enemy should give up.
+     */
+    bool InvestigateMoveToSound(bool abRetry);
+
     cLuxEnemyPatrolNode *GetPatrolNode(size_t alIdx)
     {
         return &mvPatrolNodes[alIdx];
@@ -917,6 +925,10 @@ protected:
     cVector3f mvStartPosition;
 
     cAINode *mpLastSearchNode;
+
+    //Investigating sounds, not saved (a loaded enemy starts over with its tries).
+    int mlInvestigateTries;
+    cAINode *mpInvestigateNode;
 
     cVector3f mvLastKnownPlayerPos;
     float mfLastPlayerPosCount;

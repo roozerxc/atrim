@@ -561,6 +561,9 @@ iLuxEnemy::iLuxEnemy(const tString &asName, int alID, cLuxMap *apMap, eLuxEnemyT
 
     mpLastSearchNode = NULL;
 
+    mlInvestigateTries = 0;
+    mpInvestigateNode = NULL;
+
     mfDamageCount = 0;
 
     mvLastKnownPlayerPos = 0;
@@ -1523,6 +1526,45 @@ cAINode *iLuxEnemy::GetSearchNodeNearPlayer(float afMinDist, float afMaxDist)
     }
 
     return pNode;
+}
+
+//-----------------------------------------------------------------------
+
+bool iLuxEnemy::InvestigateMoveToSound(bool abRetry)
+{
+    if(abRetry)
+    {
+        ++mlInvestigateTries;
+        if(mlInvestigateTries >= 3)
+        {
+            return false;
+        }
+    }
+    else
+    {
+        mlInvestigateTries = 0;
+        mpInvestigateNode = NULL;
+    }
+
+    //A node near the sound that can be seen from it. On a retry, not the one that failed.
+    cAINode *pNode = mpPathfinder->GetNodeAtPos(mvTempPos, 0, 10, true, true, true, mpInvestigateNode, 1);
+
+    //Else the closest place the enemy can walk to, e.g. under a ledge when the sound came from up there.
+    //If even that is far from the sound (another floor, across a gap), there is no point going.
+    if(pNode == NULL)
+    {
+        pNode = mpPathfinder->GetClosestReachableNode(mvTempPos, 15.0f, 60.0f, mpInvestigateNode);
+    }
+
+    if(pNode == NULL)
+    {
+        return false;
+    }
+
+    mpInvestigateNode = pNode;
+    mpPathfinder->MoveTo(pNode->GetPosition());
+
+    return true;
 }
 
 //-----------------------------------------------------------------------
