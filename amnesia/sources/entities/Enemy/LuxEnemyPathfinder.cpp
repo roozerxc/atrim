@@ -397,6 +397,52 @@ bool cLuxEnemyPathfinder::CalcPathDistances(std::vector<float> &avDistances, flo
 
 //-----------------------------------------------------------------------
 
+cAINode *cLuxEnemyPathfinder::GetReachableNodeNearPos(const cVector3f &avPos, float afMinDist, float afMaxDist, float afMaxPathDist)
+{
+    std::vector<float> vDistances;
+    if(CalcPathDistances(vDistances, afMaxPathDist) == false)
+    {
+        return NULL;
+    }
+
+    cAINode *pBestNode = NULL;
+    float fBestScore = -99999.0f;
+
+    cAINodeIterator nodeIt = mpNodeContainer->GetNodeIterator(avPos, afMaxDist);
+    while(nodeIt.HasNext())
+    {
+        cAINode *pNode = nodeIt.Next();
+
+        float fDist = cMath::Vector3Dist(pNode->GetPosition(), avPos);
+        if(fDist < afMinDist || fDist > afMaxDist)
+        {
+            continue;
+        }
+
+        int lIdx = pNode->GetIndex();
+        if(lIdx < 0 || lIdx >= (int)vDistances.size() || vDistances[lIdx] < 0)
+        {
+            continue;
+        }
+
+        if(mpEnemy->mpMap->AINodeIsUsedAsGoal(pNode))
+        {
+            continue;
+        }
+
+        float fScore = GetNodeVisitFreshness(pNode) * 1.5f + cMath::RandRectf(0, 1) - 0.5f * (vDistances[lIdx] / afMaxPathDist);
+        if(fScore > fBestScore)
+        {
+            fBestScore = fScore;
+            pBestNode = pNode;
+        }
+    }
+
+    return pBestNode;
+}
+
+//-----------------------------------------------------------------------
+
 float cLuxEnemyPathfinder::GetNodeVisitFreshness(cAINode *apNode)
 {
     int lIdx = apNode->GetIndex();

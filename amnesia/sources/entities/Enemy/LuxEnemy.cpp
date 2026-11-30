@@ -1472,6 +1472,25 @@ void iLuxEnemy::SetCurrentPatrolNodeToClosest()
 
 //-----------------------------------------------------------------------
 
+cAINode *iLuxEnemy::GetSearchNodeNearPlayer(float afMinDist, float afMaxDist)
+{
+    cVector3f vPlayerPos = gpBase->mpPlayer->GetCharacterBody()->GetFeetPosition();
+
+    //Do not walk across the whole map for a search spot.
+    float fMaxPathDist = cMath::Max(40.0f, DistToPlayer() * 3.0f);
+
+    cAINode *pNode = mpPathfinder->GetReachableNodeNearPos(vPlayerPos, afMinDist, afMaxDist, fMaxPathDist);
+    if(pNode == NULL)
+    {
+        //Old way: any node near the player that the enemy can get to.
+        pNode = mpPathfinder->GetNodeAtPos(vPlayerPos, afMinDist, afMaxDist, false, false, true, NULL);
+    }
+
+    return pNode;
+}
+
+//-----------------------------------------------------------------------
+
 cLuxEnemyPatrolNode *iLuxEnemy::GetCurrentPatrolNode()
 {
     if(mlCurrentPatrolNode >= (int)mvPatrolNodes.size() || mlCurrentPatrolNode < 0)

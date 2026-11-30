@@ -462,6 +462,11 @@ public:
      */
     void SetCurrentPatrolNodeToClosest();
 
+    /**
+     * Gets a node to search for the player at, near the player's position but reachable along the nodes.
+     */
+    cAINode *GetSearchNodeNearPlayer(float afMinDist, float afMaxDist);
+
     cLuxEnemyPatrolNode *GetPatrolNode(size_t alIdx)
     {
         return &mvPatrolNodes[alIdx];

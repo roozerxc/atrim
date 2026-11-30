@@ -48,6 +48,12 @@ public:
     bool CalcPathDistances(std::vector<float> &avDistances, float afMaxDist);
 
     /**
+     * Picks a node between afMinDist and afMaxDist (straight line) from avPos that the enemy can walk to
+     * within afMaxPathDist. Prefers nodes not visited lately and shorter walks. NULL if none.
+     */
+    cAINode *GetReachableNodeNearPos(const cVector3f &avPos, float afMinDist, float afMaxDist, float afMaxPathDist);
+
+    /**
      * 0 = the enemy was near the node just now, 1 = not for a long time (or never).
      */
     float GetNodeVisitFreshness(cAINode *apNode);

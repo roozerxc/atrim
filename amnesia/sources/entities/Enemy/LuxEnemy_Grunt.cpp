@@ -547,8 +547,10 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
 
     //Wait a few secs
     kLuxOnMessage(eLuxEnemyMessage_TimeOut_2)
-    //cAINode * pNode = GetSearchForPlayerNode();
-    cAINode * pNode = mpPathfinder->GetNodeAtPos(gpBase->mpPlayer->GetCharacterBody()->GetFeetPosition(), 4, 12, false, false, true, NULL);
+    //Node near the player that can be walked to along the nodes without crossing the whole map,
+    //preferring spots not searched yet. (The old pick could be any node in range, also ones
+    //the enemy could not get to at all.)
+    cAINode * pNode = GetSearchNodeNearPlayer(4, 12);
     if(pNode)
     {
         mpPathfinder->MoveTo(pNode->GetPosition());
