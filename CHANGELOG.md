@@ -44,6 +44,7 @@
 - Fixed crash when a fleeing Manpig found no path node to run to
 - Fixed crash when a spotlight's animated gobo texture is missing
 - Fixed crash when an AI state machine changed state without a current state
+- Fixed crash when an animation has no length or an insane speed (e.g. `Speed="9223372036854775808"` in a character's .ent)
 - Fixed crash when saving the cache of a DAE model without animations
 - Fixed Custom Story menu activation and gamepad and keyboard navigation between its buttons
 - Fixed deactivated enemies still running their AI and playing their activation sound
