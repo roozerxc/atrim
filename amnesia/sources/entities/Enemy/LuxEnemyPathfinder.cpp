@@ -186,6 +186,38 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
 
 //-----------------------------------------------------------------------
 
+bool cLuxEnemyPathfinder::MoveStraightTo(const cVector3f& avPos)
+{
+    if(mpNodeContainer)
+    {
+        cVector3f vStart = GetFreePathStartPos();
+        if(mpNodeContainer->FreePath(vStart, avPos + cVector3f(0, 0.1f, 0), -1, eAIFreePathFlag_SkipCharacters) == false)
+        {
+            return false;
+        }
+    }
+
+    if(mbMoving == false || cMath::Vector3Dist(avPos, mvMoveGoalPos) > 2.0f)
+    {
+        ResetCrowdAvoidance();
+    }
+
+    mlstPathNodes.clear();
+    mbMoving = true;
+    mbPathIsPartial = false;
+    mlStuckSkipCount = 0;
+    mfSkipCheckCount = 0.25f;
+    mfNoPathMessageCount = 0;
+    ResetProgress();
+
+    mvMoveGoalPos = avPos;
+    mvPathEndPos = avPos;
+
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxEnemyPathfinder::Stop()
 {
     mfNoPathMessageCount = 0;

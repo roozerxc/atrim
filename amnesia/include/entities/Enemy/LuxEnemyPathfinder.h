@@ -29,6 +29,11 @@ public:
     //////////////////////
     //Actions
     bool MoveTo(const cVector3f& avPos);
+    /**
+     * Walks in a straight line to avPos (a spot on the floor), without nodes. Only starts if nothing
+     * but characters is in the way, else returns false and leaves the current move as it is.
+     */
+    bool MoveStraightTo(const cVector3f& avPos);
     void Stop();
 
     cAINode *GetNodeAtPos(    const cVector3f &avPos, float afMinDistance, float afMaxDistance, bool abGetClosest,
@@ -94,6 +99,13 @@ public:
     }
     cVector3f GetNextGoalPos();
     const cVector3f &GetFinalGoalPos();
+    /**
+     * Where the current path ends: the move goal, or the last node of a partial path.
+     */
+    const cVector3f &GetPathEndPos()
+    {
+        return mvPathEndPos;
+    }
 
     cAINodeContainer *GetNodeContainer()
     {
