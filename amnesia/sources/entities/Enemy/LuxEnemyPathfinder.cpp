@@ -26,6 +26,7 @@ cLuxEnemyPathfinder::cLuxEnemyPathfinder(iLuxEnemy *apEnemy, cLuxEnemyMover *apM
     mvPathEndPos = 0;
     mbPathIsPartial = false;
 
+    mlStuckSkipCount = 0;
     mfNoPathMessageCount = 0;
 }
 
@@ -87,6 +88,7 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     mlstPathNodes.clear();
     mbMoving = true;
     mbPathIsPartial = false;
+    mlStuckSkipCount = 0;
     mfNoPathMessageCount = 0;
     mlstPathNodeDistances.clear();
 
@@ -432,18 +434,7 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     {
         if(mlstPathNodes.empty())
         {
-            //End of a partial path: value 1 = could not get to the goal (same as stuck).
-            bool bPartial = mbPathIsPartial;
-            mbMoving = false;
-            mbPathIsPartial = false;
-            if(bPartial)
-            {
-                mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath, 0, false, 0, 0, 1);
-            }
-            else
-            {
-                mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath);
-            }
+            EndPath(true);
         }
         else
         {
@@ -457,9 +448,41 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     {
         mpMover->ResetStuckCounter();
 
-        mlstPathNodes.clear();
-        mlstPathNodeDistances.clear();
+        //Something is in the way of the current node (a prop, a corner of a wall). Try going for
+        //the next one a couple of times before giving up.
+        if(mlstPathNodes.size() >= 2 && mlStuckSkipCount < 2)
+        {
+            ++mlStuckSkipCount;
+            mlstPathNodes.pop_back();
+            mlstPathNodeDistances.clear();
+        }
+        else
+        {
+            EndPath(false);
+        }
+    }
+}
 
+//-----------------------------------------------------------------------
+
+void cLuxEnemyPathfinder::EndPath(bool abReachedGoal)
+{
+    bool bPartial = mbPathIsPartial;
+
+    //Stop moving. Before, a stuck enemy kept walking straight towards the goal with an empty path,
+    //which in a maze meant pushing into a wall until it was stuck again.
+    mbMoving = false;
+    mbPathIsPartial = false;
+    mlstPathNodes.clear();
+    mlstPathNodeDistances.clear();
+
+    //Value 1 = could not get to the goal (stuck, or the end of a partial path).
+    if(abReachedGoal && bPartial == false)
+    {
+        mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath);
+    }
+    else
+    {
         mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath, 0, false, 0, 0, 1);
     }
 }

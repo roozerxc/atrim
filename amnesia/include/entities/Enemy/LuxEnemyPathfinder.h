@@ -79,6 +79,8 @@ public:
 private:
     void UpdateMoving(double adFixedDelta);
 
+    void EndPath(bool abReachedGoal);
+
     iLuxEnemy *mpEnemy;
     cLuxEnemyMover *mpMover;
 
@@ -94,6 +96,8 @@ private:
     //Where the path ends: the move goal, or the last node of a partial path.
     cVector3f mvPathEndPos;
     bool mbPathIsPartial;
+
+    int mlStuckSkipCount;
 
     //> 0 when MoveTo() found no way to the goal: EndOfPath (value 1) is sent when it runs out.
     //Any new MoveTo() or Stop() cancels it.
