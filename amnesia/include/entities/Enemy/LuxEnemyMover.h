@@ -136,6 +136,7 @@ private:
     float mfTurnBreakAcc;
 
     cVector3f mvCurrentGoal;
+    float mfMoveToPosCount; //> 0 while MoveToPos() is being called every update.
 
     float mfStuckCounter;
 

@@ -26,6 +26,8 @@ cLuxEnemyPathfinder::cLuxEnemyPathfinder(iLuxEnemy *apEnemy, cLuxEnemyMover *apM
     mvPathEndPos = 0;
     mbPathIsPartial = false;
 
+    mfClosestGoalDist = 0;
+    mfNoProgressCount = 0;
     mlStuckSkipCount = 0;
     mfNoPathMessageCount = 0;
 }
@@ -90,7 +92,7 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     mbPathIsPartial = false;
     mlStuckSkipCount = 0;
     mfNoPathMessageCount = 0;
-    mlstPathNodeDistances.clear();
+    ResetProgress();
 
     /////////////////////////////////////
     //Get the start and goal position
@@ -156,7 +158,7 @@ void cLuxEnemyPathfinder::Stop()
     mbMoving = false;
     mbPathIsPartial = false;
     mlstPathNodes.clear();
-    mlstPathNodeDistances.clear();
+    ResetProgress();
 }
 
 cAINode *cLuxEnemyPathfinder::GetNodeAtPos(const cVector3f &avPos, float afMinDistance, float afMaxDistance, bool abGetClosest,
@@ -404,33 +406,28 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     mpMover->MoveToPos(vGoal);
 
     ////////////////////////////////
-    //Check if character is stuck at node
-    bool bStuckAtNode = false;
-    float fNodeDist = cMath::Vector3DistSqr(vGoal, pCharBody->GetFeetPosition());
-    mlstPathNodeDistances.push_back(fNodeDist);
-    if((int)mlstPathNodeDistances.size() > 150)
+    //Check if the enemy is circling around the node without getting closer. This happens when the
+    //node is inside its turning circle (fast enemies, slow turning), and it would spin around it
+    //for a long time. If it has been close for a while without getting any closer, count it as reached.
+    cVector3f vFeetPos = pCharBody->GetFeetPosition();
+    float fGoalDist2D = cMath::Vector2Dist(cVector2f(vGoal.x, vGoal.z), cVector2f(vFeetPos.x, vFeetPos.z));
+    if(fGoalDist2D < mfClosestGoalDist - 0.05f)
     {
-        mlstPathNodeDistances.pop_front();
-        float fNodeDistAvg = 0;
-
-        std::list<float>::iterator it = mlstPathNodeDistances.begin();
-        float fPreviousDistance = *it;
-        ++it;
-        for(; it != mlstPathNodeDistances.end(); ++it)
-        {
-            float fChange = *it - fPreviousDistance;
-            fNodeDistAvg += fChange;
-        }
-
-        if(    fNodeDistAvg > 0 &&    fNodeDist < pCharBody->GetSize().x * 1.5f)
-        {
-            bStuckAtNode = true;
-        }
+        mfClosestGoalDist = fGoalDist2D;
+        mfNoProgressCount = 0;
     }
+    else
+    {
+        mfNoProgressCount += (float)adFixedDelta;
+    }
+
+    float fOrbitRadius = cMath::Max(1.25f, vBodySize.x * 2.5f);
+    bool bCirclingNode = fGoalDist2D < fOrbitRadius && mfNoProgressCount > 0.75f &&
+                         std::fabs(vGoal.y - vFeetPos.y) < vBodySize.y;
 
     ////////////////////////////////
     //Check if node is reached
-    if(bStuckAtNode || cMath::CheckPointInBVIntersection(vGoal, tempBV))
+    if(bCirclingNode || cMath::CheckPointInBVIntersection(vGoal, tempBV))
     {
         if(mlstPathNodes.empty())
         {
@@ -439,8 +436,8 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
         else
         {
             mlstPathNodes.pop_back(); //Go to next node next update.
+            ResetProgress();
         }
-        mlstPathNodeDistances.clear();
     }
     ////////////////////////////////
     //Check if stuck
@@ -454,7 +451,7 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
         {
             ++mlStuckSkipCount;
             mlstPathNodes.pop_back();
-            mlstPathNodeDistances.clear();
+            ResetProgress();
         }
         else
         {
@@ -474,7 +471,7 @@ void cLuxEnemyPathfinder::EndPath(bool abReachedGoal)
     mbMoving = false;
     mbPathIsPartial = false;
     mlstPathNodes.clear();
-    mlstPathNodeDistances.clear();
+    ResetProgress();
 
     //Value 1 = could not get to the goal (stuck, or the end of a partial path).
     if(abReachedGoal && bPartial == false)
@@ -485,6 +482,14 @@ void cLuxEnemyPathfinder::EndPath(bool abReachedGoal)
     {
         mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath, 0, false, 0, 0, 1);
     }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEnemyPathfinder::ResetProgress()
+{
+    mfClosestGoalDist = 99999.0f;
+    mfNoProgressCount = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -530,6 +535,7 @@ void cLuxEnemyPathfinder_SaveData::ToPathfinder(cLuxEnemyPathfinder *apPathfinde
     //bit straight to the goal and the stuck check ends the path if a wall is in the way.
     apPathfinder->mvPathEndPos = mvMoveGoalPos;
     apPathfinder->mbPathIsPartial = false;
+    apPathfinder->ResetProgress();
 }
 
 //-----------------------------------------------------------------------

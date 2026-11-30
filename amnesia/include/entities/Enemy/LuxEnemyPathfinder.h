@@ -79,6 +79,7 @@ public:
 private:
     void UpdateMoving(double adFixedDelta);
 
+    void ResetProgress();
     void EndPath(bool abReachedGoal);
 
     iLuxEnemy *mpEnemy;
@@ -91,11 +92,14 @@ private:
     cVector3f mvMoveGoalPos;
 
     tAINodeList mlstPathNodes;
-    std::list<float> mlstPathNodeDistances;
 
     //Where the path ends: the move goal, or the last node of a partial path.
     cVector3f mvPathEndPos;
     bool mbPathIsPartial;
+
+    //Progress towards the current node, to catch enemies circling around a node they cannot quite reach.
+    float mfClosestGoalDist;
+    float mfNoProgressCount;
 
     int mlStuckSkipCount;
 

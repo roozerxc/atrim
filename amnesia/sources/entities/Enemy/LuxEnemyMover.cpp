@@ -44,6 +44,7 @@ cLuxEnemyMover::cLuxEnemyMover(iLuxEnemy *apEnemy, iCharacterBody *apCharBody)
     mvSteeringVec=0;
 
     mvCurrentGoal=0;
+    mfMoveToPosCount = 0;
 
     //////////////////////////
     // Generate sample directions
@@ -185,6 +186,7 @@ void cLuxEnemyMover::SetupAfterLoad(cWorld *apWorld)
 void cLuxEnemyMover::OnUpdate(double adFixedDelta)
 {
     mvSteeringVec =0;
+    mfMoveToPosCount -= (float)adFixedDelta;
     UpdateWallAvoidance(adFixedDelta);
 
     UpdateStuckCounter(adFixedDelta);
@@ -198,6 +200,8 @@ void cLuxEnemyMover::OnUpdate(double adFixedDelta)
 void cLuxEnemyMover::MoveToPos(const cVector3f& avFeetPos)
 {
     mvCurrentGoal = avFeetPos;
+    //Called before OnUpdate() each update, so this stays above 0 until the speed is calculated.
+    mfMoveToPosCount = (float)gpBase->mpEngine->GetFixedDelta() * 1.5f;
 
     /////////////////////////////////
     // Turn
@@ -295,6 +299,24 @@ float cLuxEnemyMover::CalculateSpeedMul(double adFixedDelta)
         }
 
         //Log("%p: %f, %f, %f\n", this, cMath::ToDeg(fAngleDist), fMul, mpCharBody->GetMoveSpeed(eCharDir_Forward));
+
+        //////////////////////
+        //Slow down when the goal is to the side or behind and closer than the turning circle allows.
+        //Otherwise the enemy keeps circling around the goal (spinning around a path node) instead of
+        //turning towards it. Only when walking to a position (path finding), not for attacks etc.
+        if(mfMoveToPosCount > 0 && fAngleDist > cMath::ToRad(50) && mpEnemy->mfTurnMaxSpeed > 0.01f)
+        {
+            float fSpeed = std::fabs(mpCharBody->GetMoveSpeed(eCharDir_Forward));
+            float fTurnRadius = fSpeed / mpEnemy->mfTurnMaxSpeed;
+
+            cVector3f vPos = mpCharBody->GetPosition();
+            float fGoalDist2D = cMath::Vector2Dist(cVector2f(vPos.x, vPos.z), cVector2f(mvCurrentGoal.x, mvCurrentGoal.z));
+
+            if(fGoalDist2D < fTurnRadius * 2.0f + 0.25f)
+            {
+                fMul = cMath::Min(fMul, 0.3f);
+            }
+        }
     }
 
     return fMul;
