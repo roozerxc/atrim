@@ -837,6 +837,23 @@ protected:
     void TurnToPlayerBeforeAttackHit();
 
     /**
+     * Hunting helpers. Call HuntMoveToPlayer() instead of mpPathfinder->MoveTo() on the last known
+     * player position. When the player can be seen but not walked to (on top of a closet, a ledge
+     * or other enemies), the enemy goes straight at the spot below the player as far as it can and
+     * waits there facing them, instead of walking off to whatever node is closest to them.
+     * HuntStartDirect() switches to that right away (e.g. on end of path), HuntUpdateFacePlayer()
+     * turns the waiting enemy to the player and is called every update while hunting.
+     */
+    void HuntMoveToPlayer(float afTimeStep);
+    void HuntStartDirect();
+    void HuntUpdateFacePlayer();
+    void HuntResetDirect();
+    bool IsHuntingDirectly()
+    {
+        return mbHuntDirect;
+    }
+
+    /**
      * Break door helpers. The door counts as cleared when it is gone, broken or no longer
      * closed. A hit on an unbreakable, unlocked but still closed door opens it (unlocking a door
      * does not open it, so it could never break and the enemy kept bashing it forever).
@@ -892,6 +909,11 @@ protected:
     float mfCheckAtDoorCount;
     bool mbStuckAtDoor;
     int mlStuckDoorID;
+
+    //Hunting a player in sight that can't be walked to. Not saved, worked out again after a load.
+    bool mbHuntDirect;
+    cVector3f mvHuntDirectPlayerPos;
+    float mfHuntDirectCount;
 
     float mfDarknessGlowAlpha;
     float mfDarknessGlowAlphaGoal;

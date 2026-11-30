@@ -542,6 +542,10 @@ iLuxEnemy::iLuxEnemy(const tString &asName, int alID, cLuxMap *apMap, eLuxEnemyT
     mfCheckAtDoorCount = 0;
     mbStuckAtDoor = false;
 
+    mbHuntDirect = false;
+    mvHuntDirectPlayerPos = 0;
+    mfHuntDirectCount = 0;
+
     mfForwardSpeed = 1;
     mfBackwardSpeed = 1;
     mfForwardAcc = 1;
@@ -1342,6 +1346,10 @@ void iLuxEnemy::ResetProperties()
 
     mfCheckAtDoorCount = 0;
     mbStuckAtDoor = false;
+
+    mbHuntDirect = false;
+    mvHuntDirectPlayerPos = 0;
+    mfHuntDirectCount = 0;
 
     mfDarknessGlowAlpha = 0;
     mfDarknessGlowUpdateCount = 0;
@@ -3157,6 +3165,107 @@ bool iLuxEnemy::PlayerInFOV(float fFOV)
 bool iLuxEnemy::PlayerInFOV()
 {
     return InFOV(gpBase->mpPlayer->GetCharacterBody()->GetPosition());
+}
+
+//-----------------------------------------------------------------------
+
+void iLuxEnemy::HuntMoveToPlayer(float afTimeStep)
+{
+    if(mbHuntDirect)
+    {
+        //Keep going straight at the player (or waiting below them) while they stay in sight and
+        //about where they were. Every couple of seconds see if there is a way to them after all.
+        mfHuntDirectCount -= afTimeStep;
+        if(    CanSeePlayer() && mfHuntDirectCount > 0 &&
+                cMath::Vector3Dist(GetPlayerFeetPos(), mvHuntDirectPlayerPos) < 1.0f)
+        {
+            return;
+        }
+        mbHuntDirect = false;
+    }
+
+    if(mpPathfinder->MoveTo(mvLastKnownPlayerPos))
+    {
+        return;
+    }
+
+    //No way to the player along the nodes. If they can be seen, go at them directly.
+    if(CanSeePlayer())
+    {
+        HuntStartDirect();
+    }
+}
+
+void iLuxEnemy::HuntStartDirect()
+{
+    mbHuntDirect = true;
+    mfHuntDirectCount = 2.0f;
+
+    cVector3f vPlayerFeet = GetPlayerFeetPos();
+    mvHuntDirectPlayerPos = vPlayerFeet;
+
+    cVector3f vFeet = mpCharBody->GetFeetPosition();
+    cVector3f vToPlayer = vPlayerFeet - vFeet;
+    vToPlayer.y = 0;
+    float fDist2D = vToPlayer.Length();
+
+    ////////////////////////////
+    //Walk up to below the player, stopping a bit short so as not to walk into the closet or ledge
+    //they are on. If that spot is blocked (the player is in the middle of something big), try
+    //spots further back.
+    float fStandOff = mpCharBody->GetSize().x * 0.5f + 0.5f;
+    for(int i = 0; i < 3; ++i)
+    {
+        float fStopDist = fStandOff + (float)i * 0.75f;
+        if(fDist2D < fStopDist + 0.3f)
+        {
+            break; //Already this close.
+        }
+
+        cVector3f vSpot = vFeet + vToPlayer * ((fDist2D - fStopDist) / fDist2D);
+        if(mpPathfinder->MoveStraightTo(vSpot))
+        {
+            return;
+        }
+    }
+
+    ////////////////////////////
+    //Can't walk straight at them. Keep a path that ends clearly closer to them than the enemy is
+    //now (e.g. around a table), else stand here and face them.
+    if(mpPathfinder->IsMoving() && mpPathfinder->GetPathIsPartial())
+    {
+        const cVector3f &vEnd = mpPathfinder->GetPathEndPos();
+        float fEndDist2D = cMath::Vector2Dist(cVector2f(vEnd.x, vEnd.z), cVector2f(vPlayerFeet.x, vPlayerFeet.z));
+        if(fEndDist2D < fDist2D - 1.0f)
+        {
+            return;
+        }
+    }
+
+    mpPathfinder->Stop();
+}
+
+void iLuxEnemy::HuntUpdateFacePlayer()
+{
+    if(mbHuntDirect == false || mpPathfinder->IsMoving())
+    {
+        return;
+    }
+
+    //Right below the player any direction is as good. Turning to a point straight above would
+    //make the enemy spin.
+    if(DistToPlayer2D() < 0.3f)
+    {
+        return;
+    }
+
+    mpMover->TurnToPos(GetPlayerFeetPos());
+}
+
+void iLuxEnemy::HuntResetDirect()
+{
+    mbHuntDirect = false;
+    mfHuntDirectCount = 0;
 }
 
 //-----------------------------------------------------------------------

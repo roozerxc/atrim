@@ -1462,7 +1462,8 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
 
         gpBase->mpPlayer->AddTerrorEnemy(this);
 
-        mpPathfinder->MoveTo(mvLastKnownPlayerPos);
+        HuntResetDirect();
+        HuntMoveToPlayer(0);
 
         SendMessage(eLuxEnemyMessage_TimeOut_2, 0.5f, true);
         SendMessage(eLuxEnemyMessage_TimeOut_3, cMath::RandRectf(0.25f, 1.0f), true);
@@ -1474,6 +1475,7 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
     kLuxOnLeave
     SetMoveSpeed(eLuxEnemyMoveSpeed_Walk);
     mfFOVMul = 1.0f;
+    HuntResetDirect();
 
     //------------------------------
 
@@ -1508,6 +1510,10 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
         {
             mbStuckAtDoor = false;
         }
+    }
+    else
+    {
+        HuntUpdateFacePlayer();
     }
 
     //------------------------------
@@ -1546,15 +1552,21 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
             //Give some extra time to find player!
             SendMessage(eLuxEnemyMessage_TimeOut_4, 1.5f, true);
         }
+        //Can't get to the player but can see them (on a closet, a ledge): go right at them and
+        //wait there, instead of wandering off.
+        else if(CanSeePlayer())
+        {
+            HuntStartDirect();
+        }
         else
         {
             ChangeState(eLuxEnemyState_HuntWander);
         }
     }
-    //Get new path
+    //Get new path (or wait where the straight walk to the player ended)
     else
     {
-        mpPathfinder->MoveTo(mvLastKnownPlayerPos);
+        HuntMoveToPlayer(0);
 
         if(PlayerIsDetected() == false)
         {
@@ -1572,7 +1584,7 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
     mpMap->BroadcastEnemyMessage(eLuxEnemyMessage_HelpMe, true, mpCharBody->GetPosition(), mfActivationDistance * 0.5f,
                                  0, false, mpCharBody->GetFeetPosition());
 
-    mpPathfinder->MoveTo(mvLastKnownPlayerPos);
+    HuntMoveToPlayer(0.2f);
 
     SendMessage(eLuxEnemyMessage_TimeOut, 0.2f, true);
 
