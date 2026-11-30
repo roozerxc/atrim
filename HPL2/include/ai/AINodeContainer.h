@@ -73,10 +73,24 @@ public:
         return mlListID;
     }
 
+    /**
+     * Index of the node in its container (0 to GetNodeNum()-1). Can be used to look up per node data in arrays.
+     */
+    int GetIndex() const
+    {
+        return mlIndex;
+    }
+
+    /**
+     * Returns true if there is an edge from this node to apNode.
+     */
+    bool HasEdgeTo(cAINode *apNode) const;
+
 private:
     tString msName;
     int mlID;
     int mlListID;
+    int mlIndex;
     cVector3f mvPosition;
     void *mpUserData;
 
@@ -218,7 +232,8 @@ public:
 
     inline int GetUniqueID(cAINode* apNode)
     {
-        return int(apNode - mvNodes.front());
+        //The nodes are allocated one by one, so pointer arithmetic on them (as before) gave garbage.
+        return apNode->GetIndex();
     };
 
     /**
@@ -244,6 +259,14 @@ public:
      */
     void SetupListID();
     void SetupListIDIterative(cAINode* apNode, int alID);
+
+    /**
+     * Makes sure that every edge goes both ways: if A connects to B, B also connects to A.
+     * Compile() picks the closest edges for each node on its own, so without this a node could
+     * connect to a neighbour that does not connect back, giving one-way links and dead ends that
+     * the path finder can walk into but not out of.
+     */
+    void MakeEdgesTwoWay();
 
     /**
      * Returns a node iterator. Note that the radius is not checked, some nodes may lie outside.

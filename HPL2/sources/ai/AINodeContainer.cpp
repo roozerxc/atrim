@@ -25,6 +25,9 @@ namespace hpl
 cAINode::cAINode()
 {
     mlListID = -1;
+    mlIndex = -1;
+    mlID = -1;
+    mpUserData = NULL;
 }
 
 //-----------------------------------------------------------------------
@@ -44,6 +47,20 @@ void cAINode::AddEdge(cAINode *pNode)
     Edge.mfSqrDistance = cMath::Vector3DistSqr(mvPosition, pNode->mvPosition);
 
     mvEdges.push_back(Edge);
+}
+
+//-----------------------------------------------------------------------
+
+bool cAINode::HasEdgeTo(cAINode *apNode) const
+{
+    for(size_t i = 0; i < mvEdges.size(); ++i)
+    {
+        if(mvEdges[i].mpNode == apNode)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 //-----------------------------------------------------------------------
@@ -302,6 +319,7 @@ void cAINodeContainer::AddNode(const tString &asName, int alID, const cVector3f 
         pNode->mlID = alID;
         pNode->mvPosition = avPosition;
         pNode->mpUserData = apUserData;
+        pNode->mlIndex = (int)mvNodes.size();
 
         mvNodes.push_back(pNode);
         m_mapNodesByName.insert(tAINodeNameMap::value_type(asName, mvNodes.back()));
@@ -359,6 +377,7 @@ void cAINodeContainer::Compile()
     for(; CurrentNodeIt != mvNodes.end(); ++CurrentNodeIt)
     {
         cAINode *pNode = *CurrentNodeIt;
+        tAINodeEdgeVec vCoincidentEdges;
 
         cAINodeIterator nodeIt = GetNodeIterator(pNode->mvPosition, mfMaxEndDistance * 1.5f);
         while(nodeIt.HasNext())
@@ -372,6 +391,17 @@ void cAINodeContainer::Compile()
             float fDist = cMath::Vector3Dist(pNode->mvPosition, pEndNode->mvPosition);
             if(fDist > mfMaxEndDistance * 2)
             {
+                continue;
+            }
+
+            //Free path check would cast zero length rays (and normalize a zero vector), skip it.
+            if(fDist < 0.01f)
+            {
+                cAINodeEdge Edge;
+                Edge.mpNode = pEndNode;
+                Edge.mfDistance = fDist;
+                Edge.mfSqrDistance = fDist * fDist;
+                vCoincidentEdges.push_back(Edge);
                 continue;
             }
 
@@ -404,9 +434,48 @@ void cAINodeContainer::Compile()
                 break;
             }
         }
+
+        pNode->mvEdges.insert(pNode->mvEdges.end(), vCoincidentEdges.begin(), vCoincidentEdges.end());
     }
 
+    MakeEdgesTwoWay();
+
     SetupListID();
+}
+
+//-----------------------------------------------------------------------
+
+void cAINodeContainer::MakeEdgesTwoWay()
+{
+    int lAdded = 0;
+
+    for(size_t i = 0; i < mvNodes.size(); ++i)
+    {
+        cAINode *pNode = mvNodes[i];
+
+        //Index based, the edge vector of pNode is never changed here (no node links to itself).
+        for(size_t j = 0; j < pNode->mvEdges.size(); ++j)
+        {
+            cAINode *pEndNode = pNode->mvEdges[j].mpNode;
+            if(pEndNode == pNode || pEndNode->HasEdgeTo(pNode))
+            {
+                continue;
+            }
+
+            cAINodeEdge Edge;
+            Edge.mpNode = pNode;
+            Edge.mfDistance = pNode->mvEdges[j].mfDistance;
+            Edge.mfSqrDistance = pNode->mvEdges[j].mfSqrDistance;
+            pEndNode->mvEdges.push_back(Edge);
+
+            ++lAdded;
+        }
+    }
+
+    if(lAdded > 0)
+    {
+        Log("AI nodes '%s': added %d return edges for one-way node connections\n", msName.c_str(), lAdded);
+    }
 }
 
 //-----------------------------------------------------------------------
@@ -545,17 +614,26 @@ void cAINodeContainer::SetupListID()
 
 void cAINodeContainer::SetupListIDIterative(cAINode* apNode, int alID)
 {
-    /////////////
-    // Set id
+    //Use an explicit stack instead of recursion
+    std::vector<cAINode *> vStack;
+    vStack.push_back(apNode);
     apNode->mlListID = alID;
 
-    /////////////
-    // Set id of all children that have not been set yet
-    for(size_t i = 0; i < apNode->mvEdges.size(); ++i)
+    while(vStack.empty() == false)
     {
-        if(apNode->mvEdges[i].mpNode->mlListID == -1)
+        cAINode *pNode = vStack.back();
+        vStack.pop_back();
+
+        /////////////
+        // Set id of all children that have not been set yet
+        for(size_t i = 0; i < pNode->mvEdges.size(); ++i)
         {
-            SetupListIDIterative(apNode->mvEdges[i].mpNode, alID);
+            cAINode *pChild = pNode->mvEdges[i].mpNode;
+            if(pChild->mlListID == -1)
+            {
+                pChild->mlListID = alID;
+                vStack.push_back(pChild);
+            }
         }
     }
 }
@@ -724,6 +802,9 @@ void cAINodeContainer::LoadFromFile(const tWString &asFile)
             pNode->mvEdges.push_back(Edge);
         }
     }
+
+    MakeEdgesTwoWay();
+    SetupListID();
 }
 //-----------------------------------------------------------------------
 
