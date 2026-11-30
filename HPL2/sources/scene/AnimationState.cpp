@@ -504,11 +504,18 @@ void cAnimationState::CreateSkeletonBoundsFromMesh(cMeshEntity * apMesh, tBoneSt
 
 bool cAnimationState::TryGetBoundingVolumeAtTime(float afTime, cVector3f & avMin, cVector3f & avMax)
 {
+    //A negative or broken time gave a negative index, which passed the size check below and read
+    //far outside the array. The caller uses the bones instead when this returns false.
+    if(cMath::IsFinite(afTime) == false || afTime < 0)
+    {
+        return false;
+    }
+
     int lIdx = int(afTime * 4.0f);
 
     //////////////////////////
     // returns the precalculated bounding volume at this time
-    if((int)mvSkeletonBounds.size() > lIdx)
+    if(lIdx >= 0 && (int)mvSkeletonBounds.size() > lIdx)
     {
         avMax = mvSkeletonBounds[lIdx].mvMax;
         avMin = mvSkeletonBounds[lIdx].mvMin;
