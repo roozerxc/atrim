@@ -3,6 +3,7 @@
 #include "LuxEnemy.h"
 #include "LuxEnemyMover.h"
 #include "LuxMap.h"
+#include "LuxPlayer.h"
 
 #include <queue>
 #include <functional>
@@ -101,6 +102,9 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     // Set up data
     iCharacterBody *pCharBody = mpEnemy->mpCharBody;
 
+    //If another enemy is standing at the goal or already going there, go to a free spot next to it.
+    cVector3f vGoal = GetUncrowdedGoal(avPos);
+
     mlstPathNodes.clear();
     mbMoving = true;
     mbPathIsPartial = false;
@@ -112,8 +116,8 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     /////////////////////////////////////
     //Get the start and goal position
     cVector3f vStartPos = pCharBody->GetPosition();
-    mvMoveGoalPos = avPos;
-    mvPathEndPos = avPos;
+    mvMoveGoalPos = vGoal;
+    mvPathEndPos = mvMoveGoalPos;
 
     /////////////////////////////////////
     //No path finding just go straight to goal.
@@ -807,6 +811,114 @@ void cLuxEnemyPathfinder::EndPath(bool abReachedGoal)
     {
         mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath, 0, false, 0, 0, 1);
     }
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxEnemyPathfinder::OtherEnemyCanBeAvoided(iLuxEnemy *apOther)
+{
+    return  apOther != mpEnemy && apOther->IsActive() && apOther->mbDisabled == false &&
+            apOther->mfHealth > 0 && apOther->mpCharBody && apOther->mpPathfinder;
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxEnemyPathfinder::SpotIsTakenByOtherEnemy(const cVector3f &avPos)
+{
+    float fMyRadius = mpEnemy->mpCharBody->GetSize().x * 0.5f;
+
+    cLuxEnemyIterator it = mpEnemy->mpMap->GetEnemyIterator();
+    while(it.HasNext())
+    {
+        iLuxEnemy *pOther = it.Next();
+        if(OtherEnemyCanBeAvoided(pOther) == false)
+        {
+            continue;
+        }
+
+        float fSpace = fMyRadius + pOther->mpCharBody->GetSize().x * 0.5f + 0.3f;
+
+        //Standing there
+        cVector3f vFeet = pOther->mpCharBody->GetFeetPosition();
+        if(    std::fabs(vFeet.y - avPos.y) < 1.5f &&
+                cMath::Vector2Dist(cVector2f(vFeet.x, vFeet.z), cVector2f(avPos.x, avPos.z)) < fSpace)
+        {
+            return true;
+        }
+
+        //Going there
+        cLuxEnemyPathfinder *pOtherPathfinder = pOther->mpPathfinder;
+        if(pOtherPathfinder->mbMoving)
+        {
+            const cVector3f &vEnd = pOtherPathfinder->mvPathEndPos;
+            if(    std::fabs(vEnd.y - avPos.y) < 1.5f &&
+                    cMath::Vector2Dist(cVector2f(vEnd.x, vEnd.z), cVector2f(avPos.x, avPos.z)) < fSpace)
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+//-----------------------------------------------------------------------
+
+cVector3f cLuxEnemyPathfinder::GetUncrowdedGoal(const cVector3f &avGoal)
+{
+    if(mpNodeContainer == NULL)
+    {
+        return avGoal;
+    }
+
+    //Chasing the player: everyone wants to get to the player, that is how it should be.
+    cVector3f vPlayerPos = gpBase->mpPlayer->GetCharacterBody()->GetFeetPosition();
+    if(cMath::Vector3Dist(avGoal, vPlayerPos) < 3.0f)
+    {
+        return avGoal;
+    }
+
+    if(SpotIsTakenByOtherEnemy(avGoal) == false)
+    {
+        return avGoal;
+    }
+
+    ////////////////////////////
+    //The closest free node next to the goal, in sight of it and on the same level.
+    const float fMaxDist = 6.0f;
+    float fMaxHeight = mpNodeContainer->GetMaxHeight() * 1.5f + 0.1f;
+
+    cAINode *pBestNode = NULL;
+    float fBestDist = 0;
+
+    cAINodeIterator nodeIt = mpNodeContainer->GetNodeIterator(avGoal, fMaxDist);
+    while(nodeIt.HasNext())
+    {
+        cAINode *pNode = nodeIt.Next();
+
+        float fDist = cMath::Vector3Dist(pNode->GetPosition(), avGoal);
+        if(fDist > fMaxDist || std::fabs(pNode->GetPosition().y - avGoal.y) > fMaxHeight)
+        {
+            continue;
+        }
+        if(pBestNode && fDist >= fBestDist)
+        {
+            continue;
+        }
+        if(SpotIsTakenByOtherEnemy(pNode->GetPosition()))
+        {
+            continue;
+        }
+        if(mpNodeContainer->FreePath(avGoal + cVector3f(0, 0.1f, 0), pNode->GetPosition(), 1, eAIFreePathFlag_SkipDynamic) == false)
+        {
+            continue;
+        }
+
+        pBestNode = pNode;
+        fBestDist = fDist;
+    }
+
+    return pBestNode ? pBestNode->GetPosition() : avGoal;
 }
 
 //-----------------------------------------------------------------------

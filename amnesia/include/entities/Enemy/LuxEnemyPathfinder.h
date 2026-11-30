@@ -122,6 +122,11 @@ private:
     void TrySkipToNextGoal();
     void EndPath(bool abReachedGoal);
 
+    //Crowding
+    bool OtherEnemyCanBeAvoided(iLuxEnemy *apOther);
+    bool SpotIsTakenByOtherEnemy(const cVector3f &avPos);
+    cVector3f GetUncrowdedGoal(const cVector3f &avGoal);
+
     iLuxEnemy *mpEnemy;
     cLuxEnemyMover *mpMover;
 
