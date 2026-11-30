@@ -18,6 +18,7 @@ typedef tFlag tAIFreePathFlag;
 #define eAIFreePathFlag_SkipStatic     (0x00000001)
 #define eAIFreePathFlag_SkipDynamic     (0x00000002)
 #define eAIFreePathFlag_SkipVolatile (0x00000004)
+#define eAIFreePathFlag_SkipCharacters (0x00000008)
 
 
 //--------------------------------

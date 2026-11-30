@@ -109,6 +109,12 @@ bool cAINodeRayCallback::BeforeIntersect(iPhysicsBody *pBody)
         return false;
     }
 
+    //Skip characters only, so doors and props still block.
+    if( (mFlags & eAIFreePathFlag_SkipCharacters) && pBody->IsCharacter())
+    {
+        return false;
+    }
+
     return true;
 }
 
