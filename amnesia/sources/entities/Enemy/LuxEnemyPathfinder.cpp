@@ -682,8 +682,14 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     }
 
     float fOrbitRadius = cMath::Max(1.25f, vBodySize.x * 2.5f);
-    bool bCirclingNode = fGoalDist2D < fOrbitRadius && mfNoProgressCount > 0.75f &&
-                         std::fabs(vGoal.y - vFeetPos.y) < vBodySize.y;
+    bool bCloseWithoutProgress = fGoalDist2D < fOrbitRadius && mfNoProgressCount > 0.75f;
+    bool bGoalOnSameLevel = std::fabs(vGoal.y - vFeetPos.y) < vBodySize.y;
+    bool bCirclingNode = bCloseWithoutProgress && bGoalOnSameLevel;
+
+    //The goal is right above or below (on another floor, e.g. a sound from the floor below). The
+    //reached check never fires and the direction to the goal flips around every update, so the enemy
+    //would spin on the spot forever. It can't get there by walking around here, so give it up.
+    bool bGoalAboveOrBelow = bCloseWithoutProgress && bGoalOnSameLevel == false && mfNoProgressCount > 1.5f;
 
     ////////////////////////////////
     //Check if node is reached
@@ -697,6 +703,20 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
         {
             mlstPathNodes.pop_back(); //Go to next node next update.
             ResetProgress();
+        }
+    }
+    ////////////////////////////////
+    //Goal on another floor: try the next node, else end the path as not reachable.
+    else if(bGoalAboveOrBelow)
+    {
+        if(mlstPathNodes.size() >= 2)
+        {
+            mlstPathNodes.pop_back();
+            ResetProgress();
+        }
+        else
+        {
+            EndPath(false);
         }
     }
     ////////////////////////////////
