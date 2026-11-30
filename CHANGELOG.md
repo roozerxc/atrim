@@ -50,8 +50,10 @@
 - Fixed doors, drawers, levers, sliders and valves not responding properly at low frame rates
 - Fixed emotion flash text disappearing at some flashback intensity values
 - Fixed enemies circling around path nodes inside their turning circle instead of reaching them
+- Fixed enemies created while playing (by scripts or props breaking into enemies) never getting path finding, so they walked straight into walls and spun in place (e.g. Madness Ch03 Demo's Dream1)
 - Fixed enemies freezing in a T/A-pose after breaking doors
 - Fixed enemies placed below or partly inside the floor getting stuck or sinking through it
+- Fixed enemies spinning on the spot when their goal was right above or below them
 - Fixed enemies standing still where they gave up a search when they had no patrol nodes, they now roam around the path nodes
 - Fixed enemies treating standing still as being stuck, which made them skip patrol nodes
 - Fixed enemies walking all the way back to their old patrol node after losing the player, they now continue from the closest one
