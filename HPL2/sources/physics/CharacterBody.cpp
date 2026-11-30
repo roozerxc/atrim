@@ -1735,7 +1735,7 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
     }
 #else
     float fMoveSpeed = avPosAdd.Length() / (float)adFixedDelta;
-    if(fMoveSpeed < 0.6f)
+    if(fMoveSpeed < 0.3f)
     {
         mfCheckStepClimbCount = mfCheckStepClimbInterval;
         return;
@@ -1816,12 +1816,17 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
             }
         }
 #else
-        if(vNormal[i].y < 0.95f)
+        if(vNormal[i].y < 0.3f)
+        {
+            continue;
+        }
+        bool bWalkableSlope = vNormal[i].y >= mfMaxNoSlideSlopeAngleCos;
+        if(vNormal[i].y < 0.95f && bWalkableSlope)
         {
             continue;
         }
 
-        if(vNormal[i].y < 0.9999f && cMath::Vector3Dot(vNormal[i], mvLastGroundNormal) > 0.998f)
+        if(bWalkableSlope && vNormal[i].y < 0.9999f && cMath::Vector3Dot(vNormal[i], mvLastGroundNormal) > 0.998f)
         {
             cVector3f vHitPos = vStart[i] - cVector3f(0, fMinDist[i], 0);
             float fPlaneHeightAtBody = vHitPos.y + (vNormal[i].x * (vHitPos.x - mvPosition.x) +
