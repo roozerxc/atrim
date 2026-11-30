@@ -48,6 +48,15 @@ public:
     {
         return mbMoving;
     }
+
+    /**
+     * True if the last MoveTo() could not reach the goal and the enemy is walking to the reachable
+     * node closest to it instead. EndOfPath is then sent with custom value 1 (same as stuck).
+     */
+    bool GetPathIsPartial()
+    {
+        return mbPathIsPartial;
+    }
     cVector3f GetNextGoalPos();
     const cVector3f &GetFinalGoalPos();
 
@@ -81,6 +90,14 @@ private:
 
     tAINodeList mlstPathNodes;
     std::list<float> mlstPathNodeDistances;
+
+    //Where the path ends: the move goal, or the last node of a partial path.
+    cVector3f mvPathEndPos;
+    bool mbPathIsPartial;
+
+    //> 0 when MoveTo() found no way to the goal: EndOfPath (value 1) is sent when it runs out.
+    //Any new MoveTo() or Stop() cancels it.
+    float mfNoPathMessageCount;
 };
 
 //----------------------------------------------

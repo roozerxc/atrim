@@ -21,6 +21,12 @@ cLuxEnemyPathfinder::cLuxEnemyPathfinder(iLuxEnemy *apEnemy, cLuxEnemyMover *apM
 
     mpAStar = NULL;
     mpNodeContainer = NULL;
+
+    mvMoveGoalPos = 0;
+    mvPathEndPos = 0;
+    mbPathIsPartial = false;
+
+    mfNoPathMessageCount = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -78,14 +84,17 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     // Set up data
     iCharacterBody *pCharBody = mpEnemy->mpCharBody;
 
-    mlstPathNodeDistances.clear();
     mlstPathNodes.clear();
     mbMoving = true;
+    mbPathIsPartial = false;
+    mfNoPathMessageCount = 0;
+    mlstPathNodeDistances.clear();
 
     /////////////////////////////////////
     //Get the start and goal position
     cVector3f vStartPos = pCharBody->GetPosition();
     mvMoveGoalPos = avPos;
+    mvPathEndPos = avPos;
 
     /////////////////////////////////////
     //No path finding just go straight to goal.
@@ -105,23 +114,45 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
 
     /////////////////////////////////
     //Get the nodes of the path
-    bool bRet = mpAStar->GetPath(vStartPos, mvMoveGoalPos, &mlstPathNodes);
-
-    if(bRet == false)
+    bool bRet = mpAStar->GetPath(vStartPos, mvMoveGoalPos, &mlstPathNodes, true);
+    if(bRet)
     {
-        //Log("Could not find path!\n");
-        //TODO: Debug output
+        return true;
     }
 
+    /////////////////////////////////
+    //Goal could not be reached: walk to the reachable node closest to it instead.
+    //(Before, the enemy walked in a straight line to the goal, which in a maze means into a wall.)
+    if(mlstPathNodes.empty() == false)
+    {
+        mbPathIsPartial = true;
+        mvPathEndPos = mlstPathNodes.front()->GetPosition();
+        return false;
+    }
 
-    return bRet;
+    /////////////////////////////////
+    //No nodes around at all. Walking straight to the goal is only ok when it is close.
+    float fMaxDirectDist = mpNodeContainer ? mpNodeContainer->GetMaxEdgeDistance() * 2 : 10.0f;
+    if(cMath::Vector3Dist(vStartPos, mvMoveGoalPos) <= fMaxDirectDist)
+    {
+        return false;
+    }
+
+    //Stay put and tell the enemy it cannot get there (same as being stuck), a little later so
+    //that a state that calls MoveTo() again on end of path does not search every frame.
+    mbMoving = false;
+    mfNoPathMessageCount = 0.5f;
+
+    return false;
 }
 
 //-----------------------------------------------------------------------
 
 void cLuxEnemyPathfinder::Stop()
 {
+    mfNoPathMessageCount = 0;
     mbMoving = false;
+    mbPathIsPartial = false;
     mlstPathNodes.clear();
     mlstPathNodeDistances.clear();
 }
@@ -230,8 +261,16 @@ cAINode *cLuxEnemyPathfinder::GetNodeAtPos(const cVector3f &avPos, float afMinDi
 
 void cLuxEnemyPathfinder::OnUpdate(double adFixedDelta)
 {
-    //TODO: Check if goal position is reached!
-    //TODO: Check if Path end is reached. If so notify higher level
+    if(mfNoPathMessageCount > 0)
+    {
+        mfNoPathMessageCount -= (float)adFixedDelta;
+        if(mfNoPathMessageCount <= 0)
+        {
+            mfNoPathMessageCount = 0;
+            mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath, 0, false, 0, 0, 1);
+        }
+    }
+
     UpdateMoving(adFixedDelta);
 }
 
@@ -270,13 +309,16 @@ void cLuxEnemyPathfinder::OnRenderSolid(cRendererCallbackFunctions* apFunctions)
 
     //////////////////////////////
     //GoalPos
-    cVector3f vGoalPos = mvMoveGoalPos;
+    cVector3f vGoalPos = mvPathEndPos;
     if(mpNodeContainer->GetNodeIsAtCenter() == false)
     {
         vGoalPos += cVector3f(0, mpNodeContainer->GetCollideSize().y / 2, 0);
     }
 
-    apFunctions->GetLowLevelGfx()->DrawSphere(vGoalPos, 0.2f, cColor(1, 0, 1));
+    //Partial paths (goal could not be reached) are drawn in orange.
+    cColor pathColor = mbPathIsPartial ? cColor(1, 0.5f, 0) : cColor(1, 0, 1);
+
+    apFunctions->GetLowLevelGfx()->DrawSphere(vGoalPos, 0.2f, pathColor);
     cVector3f vLastVec = vGoalPos;
 
     //////////////////////////////
@@ -292,8 +334,8 @@ void cLuxEnemyPathfinder::OnRenderSolid(cRendererCallbackFunctions* apFunctions)
             vNodePos += cVector3f(0, mpNodeContainer->GetCollideSize().y / 2, 0);
         }
 
-        apFunctions->GetLowLevelGfx()->DrawSphere(vNodePos, 0.2f, cColor(1, 0, 1));
-        apFunctions->GetLowLevelGfx()->DrawLine(vLastVec, vNodePos, cColor(1, 0, 1));
+        apFunctions->GetLowLevelGfx()->DrawSphere(vNodePos, 0.2f, pathColor);
+        apFunctions->GetLowLevelGfx()->DrawLine(vLastVec, vNodePos, pathColor);
 
         vLastVec = vNodePos;
     }
@@ -304,8 +346,8 @@ void cLuxEnemyPathfinder::OnRenderSolid(cRendererCallbackFunctions* apFunctions)
     //if(mpContainer->GetNodeIsAtCenter()==false){
     //vStartPos += cVector3f(0,mpContainer->GetCollideSize().y/2, 0);
     //}
-    apFunctions->GetLowLevelGfx()->DrawSphere(vStartPos, 0.2f, cColor(1, 0, 1));
-    apFunctions->GetLowLevelGfx()->DrawLine(vLastVec, vStartPos, cColor(1, 0, 1));
+    apFunctions->GetLowLevelGfx()->DrawSphere(vStartPos, 0.2f, pathColor);
+    apFunctions->GetLowLevelGfx()->DrawLine(vLastVec, vStartPos, pathColor);
 
 
 }
@@ -314,7 +356,7 @@ cVector3f cLuxEnemyPathfinder::GetNextGoalPos()
 {
     if(mlstPathNodes.empty())
     {
-        return mvMoveGoalPos;
+        return mvPathEndPos;
     }
     else
     {
@@ -344,10 +386,6 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     }
 
     iCharacterBody *pCharBody = mpEnemy->mpCharBody;
-    cAINode *pCurrentNode = NULL;
-
-    cVector3f vGoal;
-    cVector3f vPos = pCharBody->GetPosition();
 
     cBoundingVolume tempBV; //= *pCharBody->GetCurrentBody()->GetBoundingVolume();
     cVector3f vBodySize = pCharBody->GetSize();
@@ -356,16 +394,8 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     tempBV.SetPosition(pCharBody->GetPosition() - cVector3f(0, vBodySize.y * 0.1f, 0));
 
     /////////////////////////////////////////
-    //Get the position to move towards and current node if there is any.
-    if(mlstPathNodes.empty())
-    {
-        vGoal = mvMoveGoalPos;
-    }
-    else
-    {
-        pCurrentNode = mlstPathNodes.back();
-        vGoal = pCurrentNode->GetPosition();
-    }
+    //Get the position to move towards.
+    cVector3f vGoal = GetNextGoalPos();
 
     ////////////////////////////////
     // Move to the position
@@ -402,8 +432,18 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     {
         if(mlstPathNodes.empty())
         {
+            //End of a partial path: value 1 = could not get to the goal (same as stuck).
+            bool bPartial = mbPathIsPartial;
             mbMoving = false;
-            mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath);
+            mbPathIsPartial = false;
+            if(bPartial)
+            {
+                mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath, 0, false, 0, 0, 1);
+            }
+            else
+            {
+                mpEnemy->SendMessage(eLuxEnemyMessage_EndOfPath);
+            }
         }
         else
         {
@@ -462,6 +502,11 @@ void cLuxEnemyPathfinder_SaveData::ToPathfinder(cLuxEnemyPathfinder *apPathfinde
 {
     apPathfinder->mbMoving = mbMoving;
     apPathfinder->mvMoveGoalPos = mvMoveGoalPos;
+
+    //Not saved: a loaded path counts as a full one. If it was partial, the enemy walks the last
+    //bit straight to the goal and the stuck check ends the path if a wall is in the way.
+    apPathfinder->mvPathEndPos = mvMoveGoalPos;
+    apPathfinder->mbPathIsPartial = false;
 }
 
 //-----------------------------------------------------------------------
