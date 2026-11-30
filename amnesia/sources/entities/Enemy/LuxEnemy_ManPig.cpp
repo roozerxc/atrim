@@ -726,6 +726,8 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
     //If a new sound is loader than the previous go for that instead!
     if(mpPathfinder->IsMoving() && apMessage->mfCustomValue > mfTempVal)
     {
+        mvTempPos = apMessage->mvCustomValue;
+
         cAINode *pNode = mpPathfinder->GetNodeAtPos(mvTempPos, 0, 10, true, true, true, NULL, 1);
         if(pNode)
         {
