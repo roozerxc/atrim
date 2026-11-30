@@ -222,6 +222,8 @@ public:
     }
 
 private:
+    float LimitTimePosition(float afPosition);
+
     tString msName;
 
     cAnimationManager *mpAnimationManager;

@@ -1,5 +1,7 @@
 #include "scene/AnimationState.h"
 
+#include <cmath>
+
 #include "math/Math.h"
 #include "graphics/Animation.h"
 #include "resources/AnimationManager.h"
@@ -226,16 +228,45 @@ float cAnimationState::GetBaseSpeed()
 
 void cAnimationState::SetTimePosition(float afPosition)
 {
-    if(mbLoop)
-    {
-        mfTimePos = cMath::Wrap(afPosition, 0, mfLength);
-    }
-    else
-    {
-        mfTimePos = cMath::Clamp(afPosition, 0, mfLength);
-    }
+    mfTimePos = LimitTimePosition(afPosition);
 
     mfPrevTimePos = mfTimePos;
+}
+
+//-----------------------------------------------------------------------
+
+float cAnimationState::LimitTimePosition(float afPosition)
+{
+    //No length (a single key frame) or a broken time: stay at the start.
+    if(mfLength <= 0 || cMath::IsFinite(afPosition) == false)
+    {
+        return 0;
+    }
+
+    if(mbLoop == false)
+    {
+        return cMath::Clamp(afPosition, 0, mfLength);
+    }
+
+    if(afPosition >= 0 && afPosition <= mfLength)
+    {
+        return afPosition;
+    }
+
+    //cMath::Wrap() divides by the length (NaN for 0) and its float math falls apart for times far
+    //past the length, e.g. with Speed="9223372036854775808" in an .ent, giving huge negative times.
+    //fmod is exact for any size.
+    float fPos = std::fmod(afPosition, mfLength);
+    if(fPos < 0)
+    {
+        fPos += mfLength;
+    }
+    if(fPos < 0 || fPos > mfLength)
+    {
+        fPos = 0;
+    }
+
+    return fPos;
 }
 
 float cAnimationState::GetTimePosition()
@@ -326,16 +357,7 @@ void cAnimationState::AddTimePosition(float afAdd)
 
     mfPrevTimePos = mfTimePos;
 
-    mfTimePos += afAdd * mfSpeed * mfBaseSpeed;
-
-    if(mbLoop)
-    {
-        mfTimePos = cMath::Wrap(mfTimePos, 0, mfLength);
-    }
-    else
-    {
-        mfTimePos = cMath::Clamp(mfTimePos, 0, mfLength);
-    }
+    mfTimePos = LimitTimePosition(mfTimePos + afAdd * mfSpeed * mfBaseSpeed);
 }
 
 //-----------------------------------------------------------------------
