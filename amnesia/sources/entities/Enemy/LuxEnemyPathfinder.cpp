@@ -28,6 +28,7 @@ cLuxEnemyPathfinder::cLuxEnemyPathfinder(iLuxEnemy *apEnemy, cLuxEnemyMover *apM
 
     mfClosestGoalDist = 0;
     mfNoProgressCount = 0;
+    mfSkipCheckCount = 0;
     mlStuckSkipCount = 0;
     mfNoPathMessageCount = 0;
 }
@@ -91,6 +92,7 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     mbMoving = true;
     mbPathIsPartial = false;
     mlStuckSkipCount = 0;
+    mfSkipCheckCount = 0.25f;
     mfNoPathMessageCount = 0;
     ResetProgress();
 
@@ -398,6 +400,15 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     tempBV.SetPosition(pCharBody->GetPosition() - cVector3f(0, vBodySize.y * 0.1f, 0));
 
     /////////////////////////////////////////
+    //Cut corners: if the node after the current one can be walked to directly, skip the current one.
+    mfSkipCheckCount -= (float)adFixedDelta;
+    if(mfSkipCheckCount <= 0)
+    {
+        mfSkipCheckCount = 0.25f;
+        TrySkipToNextGoal();
+    }
+
+    /////////////////////////////////////////
     //Get the position to move towards.
     cVector3f vGoal = GetNextGoalPos();
 
@@ -490,6 +501,70 @@ void cLuxEnemyPathfinder::ResetProgress()
 {
     mfClosestGoalDist = 99999.0f;
     mfNoProgressCount = 0;
+}
+
+//-----------------------------------------------------------------------
+
+cVector3f cLuxEnemyPathfinder::GetFreePathStartPos()
+{
+    iCharacterBody *pCharBody = mpEnemy->mpCharBody;
+    cVector3f vPos = pCharBody->GetPosition();
+
+    //Same as MoveTo(): free path checks add half the body height when nodes are at the feet.
+    if(mpNodeContainer == NULL || mpNodeContainer->GetNodeIsAtCenter() == false)
+    {
+        vPos -= cVector3f(0, pCharBody->GetSize().y / 2.0f, 0);
+    }
+    vPos.y += 0.1f;
+
+    return vPos;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEnemyPathfinder::TrySkipToNextGoal()
+{
+    if(mpNodeContainer == NULL || mlstPathNodes.empty())
+    {
+        return;
+    }
+
+    ////////////////////////////
+    //Get the position after the current node
+    cVector3f vNextPos;
+    if(mlstPathNodes.size() >= 2)
+    {
+        tAINodeListIt it = mlstPathNodes.end();
+        --it;
+        --it;
+        vNextPos = (*it)->GetPosition();
+    }
+    else if(mbPathIsPartial == false)
+    {
+        vNextPos = mvMoveGoalPos;
+    }
+    else
+    {
+        return; //Last node of a partial path is where the path ends.
+    }
+
+    ////////////////////////////
+    //Only skip on level ground and over short distances, stairs and slopes need the nodes.
+    cVector3f vStart = GetFreePathStartPos();
+    if(std::fabs(vNextPos.y - vStart.y) > mpNodeContainer->GetMaxHeight() * 1.5f + 0.1f)
+    {
+        return;
+    }
+    if(cMath::Vector3Dist(vStart, vNextPos) > mpNodeContainer->GetMaxEdgeDistance() * 2.5f)
+    {
+        return;
+    }
+
+    if(mpNodeContainer->FreePath(vStart, vNextPos, -1, eAIFreePathFlag_SkipDynamic))
+    {
+        mlstPathNodes.pop_back();
+        ResetProgress();
+    }
 }
 
 //-----------------------------------------------------------------------

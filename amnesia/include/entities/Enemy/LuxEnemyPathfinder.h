@@ -79,7 +79,9 @@ public:
 private:
     void UpdateMoving(double adFixedDelta);
 
+    cVector3f GetFreePathStartPos();
     void ResetProgress();
+    void TrySkipToNextGoal();
     void EndPath(bool abReachedGoal);
 
     iLuxEnemy *mpEnemy;
@@ -101,6 +103,7 @@ private:
     float mfClosestGoalDist;
     float mfNoProgressCount;
 
+    float mfSkipCheckCount;
     int mlStuckSkipCount;
 
     //> 0 when MoveTo() found no way to the goal: EndOfPath (value 1) is sent when it runs out.
