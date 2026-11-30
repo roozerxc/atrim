@@ -1137,8 +1137,8 @@ void cLuxEnemyPathfinder::UpdateCrowdAvoidance()
 
         cVector3f vCheckPos = vPos + cVector3f(0, 0.1f, 0);
         if(    mpNodeContainer &&
-                mpNodeContainer->FreePath(vStart, vCheckPos, -1, eAIFreePathFlag_SkipDynamic) &&
-                mpNodeContainer->FreePath(vCheckPos, vTarget, -1, eAIFreePathFlag_SkipDynamic))
+                mpNodeContainer->FreePath(vStart, vCheckPos, -1, eAIFreePathFlag_SkipCharacters) &&
+                mpNodeContainer->FreePath(vCheckPos, vTarget, -1, eAIFreePathFlag_SkipCharacters))
         {
             mvDetourPos = vPos;
             mbDetourActive = true;
@@ -1237,7 +1237,7 @@ bool cLuxEnemyPathfinder::TryToGiveWay(iLuxEnemy *apOther)
         {
             continue;
         }
-        if(mpNodeContainer->FreePath(vStart, vNodePos, -1, eAIFreePathFlag_SkipDynamic) == false)
+        if(mpNodeContainer->FreePath(vStart, vNodePos, -1, eAIFreePathFlag_SkipCharacters) == false)
         {
             continue;
         }
