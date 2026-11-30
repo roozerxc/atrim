@@ -2230,15 +2230,24 @@ void iLuxEnemy::UpdateCheckStuckAtDoor(double adFixedDelta)
     ////////////////////////////////
     // Get the diretion of the player
     // If moving with path finder get the dir by getting next goal position.
+    //Only the sideways (XZ) direction counts. The goal is at floor height and the body center
+    //higher up, and that height difference made the direction point down into the floor.
     cVector3f vPlayerDir;
     if(mpPathfinder->IsMoving())
     {
-        vPlayerDir = cMath::Vector3Normalize(mpPathfinder->GetNextGoalPos() - mpCharBody->GetPosition());
+        vPlayerDir = mpPathfinder->GetNextGoalPos() - mpCharBody->GetPosition();
     }
     else
     {
         vPlayerDir = mpCharBody->GetForward();
     }
+    vPlayerDir.y = 0;
+    if(vPlayerDir.SqrLength() < 0.0001f)
+    {
+        vPlayerDir = mpCharBody->GetForward();
+        vPlayerDir.y = 0;
+    }
+    vPlayerDir.Normalize();
 
 
     //////////////////////
@@ -2283,8 +2292,12 @@ void iLuxEnemy::UpdateCheckStuckAtDoor(double adFixedDelta)
                 continue;
             }
 
-            //Calculate direction to door.
-            cVector3f vToDoor = cMath::Vector3Normalize(pBody->GetLocalPosition() - mpCharBody->GetPosition());
+            //Calculate direction to door. Use the middle of the door, not the body's origin, which
+            //can be at the hinge or the floor: hitting the door near the handle side made that
+            //direction point far off to the side and down, and the enemy did not count as facing it.
+            cVector3f vToDoor = pBody->GetBoundingVolume()->GetWorldCenter() - mpCharBody->GetPosition();
+            vToDoor.y = 0;
+            vToDoor.Normalize();
             float fDot = cMath::Vector3Dot(vPlayerDir, vToDoor);
 
             /////////////////////////////
