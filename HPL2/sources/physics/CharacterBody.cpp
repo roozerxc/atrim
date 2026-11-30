@@ -1821,6 +1821,17 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
             continue;
         }
 
+        if(vNormal[i].y < 0.9999f && cMath::Vector3Dot(vNormal[i], mvLastGroundNormal) > 0.998f)
+        {
+            cVector3f vHitPos = vStart[i] - cVector3f(0, fMinDist[i], 0);
+            float fPlaneHeightAtBody = vHitPos.y + (vNormal[i].x * (vHitPos.x - mvPosition.x) +
+                                                    vNormal[i].z * (vHitPos.z - mvPosition.z)) / vNormal[i].y;
+            if(std::fabs(fPlaneHeightAtBody - GetFeetPosition().y) < 0.05f)
+            {
+                continue;
+            }
+        }
+
         if(fHeight <= fMaxHeight && fHeight > 0.01f)
         {
             //Check if there is any collision on the new pos
