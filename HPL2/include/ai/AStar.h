@@ -101,8 +101,18 @@ public:
      * Finds a path of nodes from start to goal.
      * The list is filled goal first, so the first node to walk to is apNodeList->back().
      * An empty list with true returned means there is a free path straight to the goal.
+     * \param abAllowPartialPath If no full path is found, fill the list with a path to the reachable node that is
+     *                           closest to the goal. false is still returned, check GetLastPathIsPartial().
      */
-    bool GetPath(const cVector3f& avStart, const cVector3f& avGoal, tAINodeList *apNodeList);
+    bool GetPath(const cVector3f& avStart, const cVector3f& avGoal, tAINodeList *apNodeList, bool abAllowPartialPath = false);
+
+    /**
+     * True if the last GetPath() call could not reach the goal and returned a path to the closest reachable node.
+     */
+    bool GetLastPathIsPartial() const
+    {
+        return mbLastPathIsPartial;
+    }
 
     /**
      * Set max number of times the algorithm is iterated.
@@ -139,6 +149,10 @@ private:
     cVector3f mvStart;
 
     cAStarNode *mpGoalNode;
+
+    cAStarNode *mpClosestNode;  //Reached node closest to goal, for partial paths.
+    float mfClosestNodeDist;
+    bool mbLastPathIsPartial;
 
     cAINodeContainer *mpContainer;
 

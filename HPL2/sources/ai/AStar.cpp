@@ -61,6 +61,9 @@ cAStarHandler::cAStarHandler(cAINodeContainer *apContainer)
     mpCallback = NULL;
 
     mpGoalNode = NULL;
+    mpClosestNode = NULL;
+    mfClosestNodeDist = 0;
+    mbLastPathIsPartial = false;
 }
 
 //-----------------------------------------------------------------------
@@ -77,8 +80,10 @@ cAStarHandler::~cAStarHandler()
 
 //-----------------------------------------------------------------------
 
-bool cAStarHandler::GetPath(const cVector3f& avStart, const cVector3f& avGoal, tAINodeList *apNodeList)
+bool cAStarHandler::GetPath(const cVector3f& avStart, const cVector3f& avGoal, tAINodeList *apNodeList, bool abAllowPartialPath)
 {
+    mbLastPathIsPartial = false;
+
     float fMaxHeight = mpContainer->GetMaxHeight() * 1.5f;
 
     /////////////////////////////////////////////////
@@ -102,33 +107,52 @@ bool cAStarHandler::GetPath(const cVector3f& avStart, const cVector3f& avGoal, t
     //Find nodes reachable from the start and goal position (use double distance)
     float fMaxDist = mpContainer->GetMaxEdgeDistance() * 2;
 
+    //First try with the full body width
     int lStartNum = AddStartNodes(avStart, fMaxDist, fMaxHeight, -1);
-    int lGoalNum = AddGoalNodes(avGoal, fMaxDist, fMaxHeight, -1);
+    if(lStartNum == 0)
+    {
+        lStartNum = AddStartNodes(avStart, fMaxDist * 1.5f, fMaxHeight, 1);
+    }
 
-    if(lStartNum == 0 || lGoalNum == 0)
+    //Goal: Same as start, the goal is often the player standing in a corner.
+    int lGoalNum = AddGoalNodes(avGoal, fMaxDist, fMaxHeight, -1);
+    if(lGoalNum == 0)
+    {
+        lGoalNum = AddGoalNodes(avGoal, fMaxDist * 1.5f, fMaxHeight, 1);
+    }
+
+    if(lStartNum == 0)
     {
         return false;
     }
 
     ////////////////////////////////////////////////
-    //If no goal node is connected to a start node in any way, there is no path.
-    //Skip the search, it would go through every connected node.
-    bool bConnected = false;
-    for(tAStarOpenSetIt it = m_setOpenList.begin(); it != m_setOpenList.end() && bConnected == false; ++it)
+    //If no goal node is connected to a start node in any way, there is no full path.
+    //Skip the search (it would go through every connected node) unless a partial path is wanted.
+    if(abAllowPartialPath == false)
     {
-        int lListID = (*it)->mpAINode->GetListID();
-        for(size_t i = 0; i < mvGoalListIDs.size(); ++i)
+        if(lGoalNum == 0)
         {
-            if(mvGoalListIDs[i] == lListID)
+            return false;
+        }
+
+        bool bConnected = false;
+        for(tAStarOpenSetIt it = m_setOpenList.begin(); it != m_setOpenList.end() && bConnected == false; ++it)
+        {
+            int lListID = (*it)->mpAINode->GetListID();
+            for(size_t i = 0; i < mvGoalListIDs.size(); ++i)
             {
-                bConnected = true;
-                break;
+                if(mvGoalListIDs[i] == lListID)
+                {
+                    bConnected = true;
+                    break;
+                }
             }
         }
-    }
-    if(bConnected == false)
-    {
-        return false;
+        if(bConnected == false)
+        {
+            return false;
+        }
     }
 
     ////////////////////////////////////////////////
@@ -145,6 +169,17 @@ bool cAStarHandler::GetPath(const cVector3f& avStart, const cVector3f& avGoal, t
         }
 
         return true;
+    }
+
+    ////////////////////////////////////////////////
+    //Partial path: go to the reached node that is closest to the goal.
+    if(abAllowPartialPath && mpClosestNode)
+    {
+        if(apNodeList)
+        {
+            BuildPath(mpClosestNode, apNodeList);
+        }
+        mbLastPathIsPartial = true;
     }
 
     return false;
@@ -174,6 +209,8 @@ void cAStarHandler::Reset()
     mvGoalListIDs.clear();
 
     mpGoalNode = NULL;
+    mpClosestNode = NULL;
+    mfClosestNodeDist = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -326,6 +363,13 @@ void cAStarHandler::AddOpenNode(cAINode *apAINode, cAStarNode *apParent, float a
 
     pNode->mOpenIt = m_setOpenList.insert(pNode);
     pNode->mbOpen = true;
+
+    //Keep track of the reached node closest to the goal, for partial paths.
+    if(mpClosestNode == NULL || fHeuristic < mfClosestNodeDist)
+    {
+        mpClosestNode = pNode;
+        mfClosestNodeDist = fHeuristic;
+    }
 }
 
 //-----------------------------------------------------------------------
