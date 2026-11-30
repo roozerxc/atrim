@@ -34,6 +34,7 @@
 - Fixed camera and hand sway jitter at high frame rates
 - Fixed characters and props sinking into or falling through static meshes while touching a wall (e.g. the bridges in `22_torture_chancel`)
 - Fixed characters bobbing up gentle slopes instead of walking, which slowed enemies down and got them counted as stuck
+- Fixed characters sliding back down stairs built as one steep ramp without `HPL_CHARACTERBODY_BROKEN`, so enemies only got up them when pushed (e.g. MS_menson in Tales of Survivalists)
 - Fixed checkboxes only toggling when the gamepad or keyboard button was released
 - Fixed color banding and crushing in the gamma shader
 - Fixed CPU stalls from occlusion query reuse and late query results (`OcclusionCullingLatency` in `main_settings.cfg`)
@@ -56,6 +57,7 @@
 - Fixed enemies freezing in a T/A-pose after breaking doors
 - Fixed enemies freezing when they lack an animation they were told to play (e.g. infected investigating sounds in Madness Ch03 Demo)
 - Fixed enemies getting counted as stuck while walking up stairs or slopes
+- Fixed enemies not breaking closed doors they walk into, after cutting the corner past the doorway or pushing near the handle side
 - Fixed enemies placed below or partly inside the floor getting stuck or sinking through it
 - Fixed enemies spinning on the spot when their goal was right above or below them
 - Fixed enemies standing still where they gave up a search when they had no patrol nodes, they now roam around the path nodes
@@ -73,6 +75,7 @@
 - Fixed global sanity drain setting being lost when loading a save
 - Fixed Grunts and Brutes walking straight into walls when a patrol node could not be reached
 - Fixed heap corruption when taking screenshots or saving the game at resolutions with odd row sizes (e.g. 1366x768)
+- Fixed hunting enemies running around the room when the player is in sight but out of reach (on a closet, a ledge or other enemies), they now go straight below the player and wait there
 - Fixed investigating enemies walking into the wall under sounds they can't reach and ignoring louder sounds, they now go to the closest reachable spot or give up
 - Fixed jagged edges, warping, swirling and shimmering on relief parallax surfaces
 - Fixed joint minimum limit speed fallback being applied to the maximum limit
