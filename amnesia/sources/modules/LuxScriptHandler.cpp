@@ -1,6 +1,7 @@
 #include "LuxScriptHandler.h"
 
 #include "LuxMap.h"
+#include "LuxMapHelper.h"
 #include "LuxPlayer.h"
 #include "LuxPlayerHelpers.h"
 #include "LuxMapHandler.h"
@@ -859,6 +860,20 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("float GetCameraRotationY()", (void *)GetCameraRotationY);
     AddFunc("float GetCameraRotationZ()", (void *)GetCameraRotationZ);
     AddFunc("float fLerp(float a, float b, float t)", (void *)ScriptLerp);
+    AddFunc("bool CheckEntityLineOfSight(string &in asEntity1, string &in asEntity2)", (void *)CheckEntityLineOfSight);
+    AddFunc("bool CheckEntityLineOfSight(string &in asEntity1, string &in asEntity2, bool abCheckShadows)", (void *)CheckEntityLineOfSightExt);
+    AddFunc("bool CheckIfEnemyDetectsPlayer(string &in asEnemy)", (void *)CheckIfEnemyDetectsPlayer);
+    AddFunc("float GetLightLevelAtPos(float afX, float afY, float afZ, float afRadius)", (void *)GetLightLevelAtPos);
+    AddFunc("bool GetLampLit(string &in asName)", (void *)GetLampLit);
+    AddFunc("bool GetPropAwake(string &in asName)", (void *)GetPropAwake);
+    AddFunc("void SetPropAwake(string &in asName, bool abAwake)", (void *)SetPropAwake);
+    AddFunc("void DeleteEntity(string &in asName)", (void *)DeleteEntity);
+    AddFunc("bool IsHardMode()", (void *)GetHardModeEnabled);
+    AddFunc("bool GetHardmodeEnabled()", (void *)GetHardModeEnabled);
+    AddFunc("void SetPlayerGravity(float afX, float afY, float afZ)", (void *)SetPlayerGravity);
+    AddFunc("void ResetPlayerGravity()", (void *)ResetPlayerGravity);
+    AddFunc("void SetWorldGravity(float afX, float afY, float afZ)", (void *)SetWorldGravity);
+    AddFunc("void ResetWorldGravity()", (void *)ResetWorldGravity);
 }
 //-----------------------------------------------------------------------
 
@@ -5224,4 +5239,146 @@ float __stdcall cLuxScriptHandler::GetCameraRotationZ()
 float __stdcall cLuxScriptHandler::ScriptLerp(float afA, float afB, float afT)
 {
     return afA * (1.0f - afT) + afB * afT;
+}
+
+//-----------------------------------------------------------------------
+
+// Position used for line of sight checks: the player's body for "Player",
+// otherwise the entity's main body.
+static bool GetLineOfSightPosForScript(const tString& asName, cVector3f& avPos)
+{
+    if(asName == "Player")
+    {
+        avPos = gpBase->mpPlayer->GetCharacterBody()->GetPosition();
+        return true;
+    }
+
+    iLuxEntity *pEntity = FindEntityForScript(asName);
+    if(pEntity == NULL || pEntity->GetBodyNum() <= 0 || pEntity->GetBody(0) == NULL)
+    {
+        Error("Could not check line of sight because '%s' does not exist or has no body!\n", asName.c_str());
+        return false;
+    }
+    avPos = pEntity->GetBody(0)->GetWorldPosition();
+    return true;
+}
+
+bool __stdcall cLuxScriptHandler::CheckEntityLineOfSight(string& asEntity1, string& asEntity2)
+{
+    return CheckEntityLineOfSightExt(asEntity1, asEntity2, false);
+}
+
+bool __stdcall cLuxScriptHandler::CheckEntityLineOfSightExt(string& asEntity1, string& asEntity2, bool abCheckShadows)
+{
+    if(asEntity1 == asEntity2) return true;
+
+    cVector3f vPos1, vPos2;
+    if(GetLineOfSightPosForScript(asEntity1, vPos1) == false) return false;
+    if(GetLineOfSightPosForScript(asEntity2, vPos2) == false) return false;
+
+    return gpBase->mpMapHelper->CheckLineOfSight(vPos1, vPos2, abCheckShadows);
+}
+
+//-----------------------------------------------------------------------
+
+bool __stdcall cLuxScriptHandler::CheckIfEnemyDetectsPlayer(string& asEnemy)
+{
+    iLuxEnemy *pEnemy = ToEnemy(GetEntity(asEnemy, eLuxEntityType_Enemy, -1));
+    if(pEnemy == NULL) return false;
+
+    return pEnemy->GetPlayerDetected();
+}
+
+//-----------------------------------------------------------------------
+
+float __stdcall cLuxScriptHandler::GetLightLevelAtPos(float afX, float afY, float afZ, float afRadius)
+{
+    if(gpBase->mpMapHandler->GetCurrentMap() == NULL) return 0;
+
+    return gpBase->mpMapHelper->GetLightLevelAtPos(cVector3f(afX, afY, afZ), NULL, afRadius);
+}
+
+//-----------------------------------------------------------------------
+
+bool __stdcall cLuxScriptHandler::GetLampLit(string& asName)
+{
+    cLuxProp_Lamp *pLamp = ToLamp(GetEntity(asName, eLuxEntityType_Prop, eLuxPropType_Lamp));
+    if(pLamp == NULL) return false;
+
+    return pLamp->GetLit();
+}
+
+//-----------------------------------------------------------------------
+
+bool __stdcall cLuxScriptHandler::GetPropAwake(string& asName)
+{
+    iLuxProp *pProp = ToProp(GetEntity(asName, eLuxEntityType_Prop, -1));
+    if(pProp == NULL || pProp->GetMainBody() == NULL) return false;
+
+    return pProp->GetMainBody()->GetEnabled();
+}
+
+void __stdcall cLuxScriptHandler::SetPropAwake(string& asName, bool abAwake)
+{
+    // As in Remodded, this can only wake bodies up; the physics engine puts
+    // them back to sleep on its own once they stop moving.
+    if(abAwake == false) return;
+
+    BEGIN_SET_PROPERTY(eLuxEntityType_Prop, -1)
+
+    iLuxProp *pProp = ToProp(pEntity);
+    for(int i = 0; i < pProp->GetBodyNum(); ++i)
+    {
+        iPhysicsBody *pBody = pProp->GetBody(i);
+        if(pBody) pBody->Enable();
+    }
+
+    END_SET_PROPERTY
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::DeleteEntity(string& asName)
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+
+    BEGIN_SET_PROPERTY(eLuxEntityType_LastEnum, -1)
+
+    // DestroyEntity only queues the entity; it is removed after the script
+    // returns, so deleting the entity that is running a callback is safe.
+    if(pMap->GetLatestEntity() == pEntity) pMap->ResetLatestEntity();
+    pMap->DestroyEntity(pEntity);
+
+    END_SET_PROPERTY
+}
+
+//-----------------------------------------------------------------------
+
+bool __stdcall cLuxScriptHandler::GetHardModeEnabled()
+{
+    return gpBase->mbHardMode;
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::SetPlayerGravity(float afX, float afY, float afZ)
+{
+    gpBase->mpPlayer->GetCharacterBody()->SetCustomGravity(cVector3f(afX, afY, afZ));
+}
+
+void __stdcall cLuxScriptHandler::ResetPlayerGravity()
+{
+    gpBase->mpPlayer->GetCharacterBody()->SetCustomGravity(gpBase->mpGameCfg->GetVector3f("Player_Body", "GravityForce", 0));
+}
+
+void __stdcall cLuxScriptHandler::SetWorldGravity(float afX, float afY, float afZ)
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap) pMap->GetPhysicsWorld()->SetGravity(cVector3f(afX, afY, afZ));
+}
+
+void __stdcall cLuxScriptHandler::ResetWorldGravity()
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap) pMap->GetPhysicsWorld()->SetGravity(cVector3f(0, -9.81f, 0));
 }

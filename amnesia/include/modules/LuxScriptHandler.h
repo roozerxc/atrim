@@ -671,6 +671,19 @@ private:
     static float __stdcall GetCameraRotationY();
     static float __stdcall GetCameraRotationZ();
     static float __stdcall ScriptLerp(float afA, float afB, float afT);
+    static bool __stdcall CheckEntityLineOfSight(string& asEntity1, string& asEntity2);
+    static bool __stdcall CheckEntityLineOfSightExt(string& asEntity1, string& asEntity2, bool abCheckShadows);
+    static bool __stdcall CheckIfEnemyDetectsPlayer(string& asEnemy);
+    static float __stdcall GetLightLevelAtPos(float afX, float afY, float afZ, float afRadius);
+    static bool __stdcall GetLampLit(string& asName);
+    static bool __stdcall GetPropAwake(string& asName);
+    static void __stdcall SetPropAwake(string& asName, bool abAwake);
+    static void __stdcall DeleteEntity(string& asName);
+    static bool __stdcall GetHardModeEnabled();
+    static void __stdcall SetPlayerGravity(float afX, float afY, float afZ);
+    static void __stdcall ResetPlayerGravity();
+    static void __stdcall SetWorldGravity(float afX, float afY, float afZ);
+    static void __stdcall ResetWorldGravity();
 };
 
 //----------------------------------------------
