@@ -717,6 +717,8 @@ private:
     static void __stdcall DetachPlayerCamera();
     static void __stdcall GiveItemStack(string& asName, string& asType, string& asSubTypeName, string& asImageName, float afAmount, int alCount);
     static void __stdcall RemoveItemStack(string& asName, int alCount);
+    static void __stdcall SetLanternDisabledEx(bool abX, bool abForceInactive);
+    static void __stdcall SetLanternActiveWithCallback(bool abX, bool abUseEffects, string& asCallback);
 };
 
 //----------------------------------------------

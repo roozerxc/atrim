@@ -3,6 +3,7 @@
 #include "LuxPlayer.h"
 #include "LuxMapHandler.h"
 #include "LuxMap.h"
+#include "LuxPlayerHelpers.h"
 
 #include "LuxHandObject_Melee.h"
 #include "LuxHandObject_LightSource.h"
@@ -281,6 +282,8 @@ void cLuxPlayerHands::Update(double adFixedDelta)
                 HideAllHandObjects();
                 mpHandsEntity->SetVisible(false);
                 mHandState = eLuxHandsState_Disabled;
+
+                mpPlayer->GetHelperLantern()->OnHandsAnimationOver(false);
             }
         }
     }
@@ -292,6 +295,8 @@ void cLuxPlayerHands::Update(double adFixedDelta)
         {
             PlayAnim(mpCurrentHandObject->GetAnimIdle(), true);
             mHandState = eLuxHandsState_Idle;
+
+            mpPlayer->GetHelperLantern()->OnHandsAnimationOver(true);
         }
 
     }

@@ -471,7 +471,16 @@ public:
         return mbActive;
     }
 
-    void SetDisabled(bool abX);
+    //abForceInactive false (Amnesia: Remodded 1.2 SetLanternDisabledEx) keeps
+    //a lit lantern lit, it just can't be lit again once put away
+    void SetDisabled(bool abX, bool abForceInactive = true);
+
+    //Amnesia: Remodded 1.2 SetLanternActiveWithCallback: like SetActive, then
+    //calls asCallback(bool abLit) once the lantern is drawn or put away (right
+    //away if nothing changes). Lantern toggles by the player wait until then.
+    void SetActiveWithCallback(bool abX, bool abUseEffects, const tString& asCallback);
+    //Called by the hands when a draw (abDrawn) or put away animation is over
+    void OnHandsAnimationOver(bool abDrawn);
     bool GetDisabled()
     {
         return mbDisabled;
@@ -517,6 +526,10 @@ private:
     float mfFadeLightOilAmount;
 
     tString msCurrentLantern;
+
+    void RunToggleCallback(bool abLit);
+    tString msToggleCallback;
+    bool mbToggleCallbackLit;
 
     bool mbDisabled;
     bool mbActive;

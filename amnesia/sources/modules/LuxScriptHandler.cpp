@@ -899,6 +899,8 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void DetachPlayerCamera()", (void *)DetachPlayerCamera);
     AddFunc("void GiveItemStack(string &in asName, string &in asType, string &in asSubTypeName, string &in asImageName, float afAmount, int alCount)", (void *)GiveItemStack);
     AddFunc("void RemoveItemStack(string &in asName, int alCount)", (void *)RemoveItemStack);
+    AddFunc("void SetLanternDisabledEx(bool abX, bool abForceInactive)", (void *)SetLanternDisabledEx);
+    AddFunc("void SetLanternActiveWithCallback(bool abX, bool abUseEffects, string &in asCallback)", (void *)SetLanternActiveWithCallback);
 }
 //-----------------------------------------------------------------------
 
@@ -5614,4 +5616,16 @@ void __stdcall cLuxScriptHandler::GiveItemStack(string& asName, string& asType, 
 void __stdcall cLuxScriptHandler::RemoveItemStack(string& asName, int alCount)
 {
     gpBase->mpInventory->RemoveItemStack(asName, alCount);
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::SetLanternDisabledEx(bool abX, bool abForceInactive)
+{
+    gpBase->mpPlayer->GetHelperLantern()->SetDisabled(abX, abForceInactive);
+}
+
+void __stdcall cLuxScriptHandler::SetLanternActiveWithCallback(bool abX, bool abUseEffects, string& asCallback)
+{
+    gpBase->mpPlayer->GetHelperLantern()->SetActiveWithCallback(abX, abUseEffects, asCallback);
 }

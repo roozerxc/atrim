@@ -1985,6 +1985,8 @@ void cLuxPlayerLantern::OnStart()
 void cLuxPlayerLantern::Reset()
 {
     msCurrentLantern = "lantern";
+    msToggleCallback = "";
+    mbToggleCallbackLit = false;
     mbDisabled = false;
     mbActive = false;
     mpLight = NULL;
@@ -2070,7 +2072,7 @@ void cLuxPlayerLantern::OnMapEnter(cLuxMap *apMap)
 
 void cLuxPlayerLantern::OnMapLeave(cLuxMap *apMap)
 {
-
+    msToggleCallback = ""; //belongs to the map being left
 }
 
 //-----------------------------------------------------------------------
@@ -2108,6 +2110,14 @@ void cLuxPlayerLantern::DestroyWorldEntities(cLuxMap *apMap)
 void cLuxPlayerLantern::SetActive(bool abX, bool abUseEffects, bool abCheckForOilAndItems, bool abCheckIfAllowed)
 {
     if(mbActive == abX)
+    {
+        return;
+    }
+
+    /////////////////
+    // Wait for SetActiveWithCallback to finish (as in Amnesia: Remodded),
+    // unless the game itself turns the lantern off (death, loading)
+    if(msToggleCallback != "" && abCheckForOilAndItems && abCheckIfAllowed)
     {
         return;
     }
@@ -2188,13 +2198,69 @@ void cLuxPlayerLantern::SetActive(bool abX, bool abUseEffects, bool abCheckForOi
 
 //-----------------------------------------------------------------------
 
-void cLuxPlayerLantern::SetDisabled(bool abX)
+void cLuxPlayerLantern::SetDisabled(bool abX, bool abForceInactive)
 {
     mbDisabled = abX;
 
-    if(mbDisabled)
+    if(mbDisabled && abForceInactive)
     {
-        SetActive(false, true);
+        SetActive(false, true, false, false);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerLantern::SetActiveWithCallback(bool abX, bool abUseEffects, const tString& asCallback)
+{
+    //Already so: nothing to wait for
+    if(mbActive == abX)
+    {
+        msToggleCallback = asCallback;
+        RunToggleCallback(abX);
+        return;
+    }
+
+    msToggleCallback = "";
+    SetActive(abX, abUseEffects);
+
+    //Not allowed (no oil, no lantern, disabled, ...): tell the script now.
+    //(Remodded kept the callback waiting for some later toggle.)
+    if(mbActive != abX)
+    {
+        msToggleCallback = asCallback;
+        RunToggleCallback(mbActive);
+        return;
+    }
+
+    msToggleCallback = asCallback;
+    mbToggleCallbackLit = abX;
+}
+
+void cLuxPlayerLantern::OnHandsAnimationOver(bool abDrawn)
+{
+    if(msToggleCallback == "" || abDrawn != mbToggleCallbackLit || abDrawn != mbActive)
+    {
+        return;
+    }
+
+    //A draw must be the lantern's (not some other hand object)
+    if(abDrawn && mpPlayer->GetHands()->GetCurrentHandObject() != (iLuxHandObject *)GetLanternHandObject())
+    {
+        return;
+    }
+
+    RunToggleCallback(abDrawn);
+}
+
+void cLuxPlayerLantern::RunToggleCallback(bool abLit)
+{
+    tString sCallback = msToggleCallback;
+    msToggleCallback = "";
+
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(sCallback != "" && pMap)
+    {
+        pMap->RunScript(sCallback + "(" + (abLit ? "true" : "false") + ")");
     }
 }
 
