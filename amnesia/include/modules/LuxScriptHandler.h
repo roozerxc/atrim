@@ -713,6 +713,8 @@ private:
     static string& __stdcall GetCurrentHands();
     static void __stdcall SetArm(int alArm);
     static int __stdcall GetArm();
+    static void __stdcall AttachPlayerCameraToEntity(string& asEntity);
+    static void __stdcall DetachPlayerCamera();
 };
 
 //----------------------------------------------

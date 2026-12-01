@@ -342,6 +342,9 @@ void cLuxPlayer::Reset()
     mbFreeCameraActive = false;
     mfFreeCameraSpeed = 0.1f;
 
+    msCameraAttachedEntity = "";
+    mvCameraDetachedAngles = 0;
+
     ////////////////////////
     // Reset Helpers
     RunHelperMessage(eUpdateableMessage_Reset, 0);
@@ -522,6 +525,10 @@ void cLuxPlayer::OnMapEnter(cLuxMap *apMap)
 
 void cLuxPlayer::OnMapLeave(cLuxMap *apMap)
 {
+    ////////////////////////
+    // The attached entity stays behind with the map
+    DetachCamera();
+
     ////////////////////////
     // Set default state
     ChangeState(eLuxPlayerState_Normal);
@@ -757,6 +764,11 @@ void cLuxPlayer::Move(eCharDir aDir, float afMul)
 
 void cLuxPlayer::AddYaw(float afAmount, bool abFrameInput)
 {
+    if(msCameraAttachedEntity != "")
+    {
+        return;    //Camera follows an entity, see AttachCameraToEntity
+    }
+
     if(mbFreeCameraActive)
     {
         mpCamera->AddYaw(mpCamDirEffects->AddAndGetYawAdd(afAmount * 2.0f, abFrameInput));
@@ -778,6 +790,11 @@ void cLuxPlayer::AddYaw(float afAmount, bool abFrameInput)
 
 void cLuxPlayer::AddPitch(float afAmount, bool abFrameInput)
 {
+    if(msCameraAttachedEntity != "")
+    {
+        return;
+    }
+
     if (mbFreeCameraActive)
     {
         mpCamera->AddPitch(mpCamDirEffects->AddAndGetPitchAdd(afAmount * 2.0f, abFrameInput));
@@ -1293,6 +1310,104 @@ void cLuxPlayer::SetFreeCamSpeed(float afSpeed)
 
 //-----------------------------------------------------------------------
 
+void cLuxPlayer::AttachCameraToEntity(const tString& asEntity)
+{
+    if(asEntity == "")
+    {
+        DetachCamera();
+        return;
+    }
+
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap == NULL || pMap->GetEntityByName(asEntity) == NULL)
+    {
+        Error("Can't attach the camera to entity '%s', it does not exist!\n", asEntity.c_str());
+        return;
+    }
+
+    //Remember the player's view the first time only (attaching to another
+    //entity while attached keeps the original view to go back to)
+    if(msCameraAttachedEntity == "")
+    {
+        mvCameraDetachedAngles = cVector3f(mpCamera->GetPitch(), mpCamera->GetYaw(), mpCamera->GetRoll());
+    }
+
+    msCameraAttachedEntity = asEntity;
+
+    //Stop the character body from moving the camera, like the free camera
+    if(mpCharBody)
+    {
+        mpCharBody->SetCamera(NULL);
+    }
+
+    UpdateCameraAttached();
+}
+
+void cLuxPlayer::DetachCamera()
+{
+    if(msCameraAttachedEntity == "")
+    {
+        return;
+    }
+    msCameraAttachedEntity = "";
+
+    mpCamera->SetPitch(mvCameraDetachedAngles.x);
+    mpCamera->SetYaw(mvCameraDetachedAngles.y);
+    mpCamera->SetRoll(mvCameraDetachedAngles.z);
+
+    if(mpCharBody && mbFreeCameraActive == false)
+    {
+        mpCharBody->SetCamera(mpCamera);
+        mpCharBody->SetYaw(mvCameraDetachedAngles.y);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayer::UpdateCameraAttached()
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    iLuxEntity *pEntity = pMap ? pMap->GetEntityByName(msCameraAttachedEntity) : NULL;
+
+    /////////////////////////
+    // Get the entity's transform: main body, else its mesh
+    cMatrixf mtxEntity;
+    if(pEntity && pEntity->GetBodyNum() > 0 && pEntity->GetBody(0))
+    {
+        mtxEntity = pEntity->GetBody(0)->GetWorldMatrix();
+    }
+    else if(pEntity && pEntity->GetMeshEntity())
+    {
+        mtxEntity = pEntity->GetMeshEntity()->GetWorldMatrix();
+    }
+    else
+    {
+        //Remodded warned every update and kept the camera where it was
+        Warning("Camera attached to entity '%s', which is gone or has no body or mesh. Detaching it.\n", msCameraAttachedEntity.c_str());
+        DetachCamera();
+        return;
+    }
+
+    /////////////////////////
+    // Camera angles that give the entity's rotation. The camera looks down
+    // its -Z axis with +Y up, its rotation being RotY(yaw)*RotX(pitch)*RotZ(roll).
+    // (Remodded swapped pitch and roll; for entities only turned around Y
+    // the result is the same.)
+    cVector3f vZ(mtxEntity.m[0][2], mtxEntity.m[1][2], mtxEntity.m[2][2]);
+    vZ.Normalize();
+
+    float fPitch = asin(cMath::Clamp(-vZ.y, -1.0f, 1.0f));
+    float fYaw = atan2(vZ.x, vZ.z);
+    float fRoll = atan2(mtxEntity.m[1][0], mtxEntity.m[1][1]);
+
+    mpCamera->SetPosition(mtxEntity.GetTranslation());
+    mpCamera->SetPitch(fPitch);
+    mpCamera->SetYaw(fYaw);
+    mpCamera->SetRoll(fRoll);
+}
+
+//-----------------------------------------------------------------------
+
 //////////////////////////////////////////////////////////////////////////
 // PRIVATE METHODS
 //////////////////////////////////////////////////////////////////////////
@@ -1452,6 +1567,12 @@ void cLuxPlayer::UpdateHeadPosAdd(double adFixedDelta)
 
 void cLuxPlayer::UpdateCamera(double adFixedDelta)
 {
+    if(msCameraAttachedEntity != "")
+    {
+        UpdateCameraAttached();
+        return;
+    }
+
     if (mbFreeCameraActive)
     {
         return;

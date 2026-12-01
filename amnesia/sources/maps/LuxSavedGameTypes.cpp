@@ -1341,6 +1341,13 @@ void cLuxPlayer_SaveData::FromPlayer(cLuxPlayer *apPlayer)
     cCamera *pCam = apPlayer->GetCamera();
     mvCameraAngles = cVector3f(pCam->GetPitch(), pCam->GetYaw(), pCam->GetRoll());
 
+    //While attached to an entity, save the player's own view
+    msCameraAttachedEntity = apPlayer->GetCameraAttachedEntity();
+    if(msCameraAttachedEntity != "")
+    {
+        mvCameraAngles = apPlayer->GetCameraDetachedAngles();
+    }
+
     mfPitchMaxLimit = pCam->GetPitchMaxLimit();
     mfPitchMinLimit = pCam->GetPitchMinLimit();
     mfYawMaxLimit = pCam->GetYawMaxLimit();
@@ -1571,6 +1578,12 @@ void cLuxPlayer_SaveData::ToPlayer(cLuxMap *apMap, cLuxPlayer *apPlayer)
     pCam->SetPitch(mvCameraAngles.x);
     pCam->SetYaw(mvCameraAngles.y);
     pCam->SetRoll(mvCameraAngles.z);
+
+    //After the angles, so detaching goes back to the saved view
+    if(msCameraAttachedEntity != "")
+    {
+        apPlayer->AttachCameraToEntity(msCameraAttachedEntity);
+    }
     pCam->SetFOV(apPlayer->mfFOV * mfFOVMul);
     pCam->SetAspect(apPlayer->mfAspect * mfAspectMul);
 
@@ -1690,6 +1703,7 @@ kSerializeVar(mbNoFallDamage, eSerializeType_Bool)
 
 kSerializeVar(mbScriptShowFocusIconAndCrossHair, eSerializeType_Bool)
 
+kSerializeVar(msCameraAttachedEntity, eSerializeType_String)
 kSerializeVar(msCurrentHands, eSerializeType_String)
 kSerializeVar(msCurrentLantern, eSerializeType_String)
 kSerializeVar(mbLanternOn, eSerializeType_Bool)

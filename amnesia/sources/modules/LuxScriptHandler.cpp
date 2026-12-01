@@ -895,6 +895,8 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("string& GetCurrentHands()", (void *)GetCurrentHands);
     AddFunc("void SetArm(int alArm)", (void *)SetArm);
     AddFunc("int GetArm()", (void *)GetArm);
+    AddFunc("void AttachPlayerCameraToEntity(string &in asEntity)", (void *)AttachPlayerCameraToEntity);
+    AddFunc("void DetachPlayerCamera()", (void *)DetachPlayerCamera);
 }
 //-----------------------------------------------------------------------
 
@@ -5582,4 +5584,16 @@ void __stdcall cLuxScriptHandler::SetArm(int alArm)
 int __stdcall cLuxScriptHandler::GetArm()
 {
     return gpBase->mpPlayer->GetHands()->GetHandsIndex();
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::AttachPlayerCameraToEntity(string& asEntity)
+{
+    gpBase->mpPlayer->AttachCameraToEntity(asEntity);
+}
+
+void __stdcall cLuxScriptHandler::DetachPlayerCamera()
+{
+    gpBase->mpPlayer->DetachCamera();
 }

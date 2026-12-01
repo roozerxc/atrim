@@ -539,6 +539,23 @@ public:
     void SetFreeCamSpeed(float afSpeed);
 
     ////////////////////
+    // Camera attached to an entity (Amnesia: Remodded 2.0)
+    // The camera takes the position and rotation of the entity's main body
+    // (or mesh) every update. The player can't look around meanwhile;
+    // detaching gives back the view the player had.
+    void AttachCameraToEntity(const tString& asEntity);
+    void DetachCamera();
+    const tString& GetCameraAttachedEntity()
+    {
+        return msCameraAttachedEntity;
+    }
+    // Camera pitch, yaw and roll from before attaching
+    const cVector3f& GetCameraDetachedAngles()
+    {
+        return mvCameraDetachedAngles;
+    }
+
+    ////////////////////
     // Helpers
     cLuxPlayerLightLevel *GetHelperLightLevel()
     {
@@ -791,6 +808,10 @@ private:
 
     //////////////////////
     // Free camera
+    tString msCameraAttachedEntity;
+    cVector3f mvCameraDetachedAngles;
+    void UpdateCameraAttached();
+
     bool mbFreeCameraActive;
     float mfFreeCameraSpeed;
 };

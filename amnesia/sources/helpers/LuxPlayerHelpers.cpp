@@ -2418,6 +2418,11 @@ void cLuxPlayerDeath::Start()
     mpPlayer->ChangeState(eLuxPlayerState_Normal);
     mpPlayer->ChangeMoveState(eLuxMoveState_Normal);
     mpPlayer->GetHelperLantern()->SetActive(false, false, false);
+
+    //Bring the camera back to the player, so the death plays out (and the
+    //player respawns) from the player's own view
+    mpPlayer->DetachCamera();
+    mpPlayer->SetFreeCamActive(false);
     mpPlayer->SetCurrentHandObjectDrawn(false);
     mpPlayer->GetInsanityCollapse()->Stop();
 

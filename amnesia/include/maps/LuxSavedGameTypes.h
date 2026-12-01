@@ -411,6 +411,7 @@ public:
 
     bool mbNoFallDamage;
 
+    tString msCameraAttachedEntity;
     tString msCurrentHands;
     tString msCurrentLantern;
     bool mbLanternOn;
