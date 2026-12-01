@@ -5374,14 +5374,24 @@ bool __stdcall cLuxScriptHandler::GetHardModeEnabled()
 
 //-----------------------------------------------------------------------
 
+// Gravity set by scripts belongs to the current map: it is kept in save
+// games and when the player comes back to the map (see cLuxSavedGameMap),
+// and the player gets the normal gravity in other maps.
 void __stdcall cLuxScriptHandler::SetPlayerGravity(float afX, float afY, float afZ)
 {
-    gpBase->mpPlayer->GetCharacterBody()->SetCustomGravity(cVector3f(afX, afY, afZ));
+    cVector3f vGravity(afX, afY, afZ);
+    gpBase->mpPlayer->GetCharacterBody()->SetCustomGravity(vGravity);
+
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap) pMap->SetPlayerGravity(vGravity);
 }
 
 void __stdcall cLuxScriptHandler::ResetPlayerGravity()
 {
     gpBase->mpPlayer->GetCharacterBody()->SetCustomGravity(gpBase->mpGameCfg->GetVector3f("Player_Body", "GravityForce", 0));
+
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap) pMap->ResetPlayerGravity();
 }
 
 void __stdcall cLuxScriptHandler::SetWorldGravity(float afX, float afY, float afZ)

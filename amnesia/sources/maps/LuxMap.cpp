@@ -66,6 +66,9 @@ cLuxMap::cLuxMap(const tString& asName)
     mlTotalCompletionAmount = 0;
     mlCurrentCompletionAmount = 0;
 
+    mbPlayerGravitySet = false;
+    mvPlayerGravity = 0;
+
     mbUpdatingTimers = false;
 
     mbDeletingAllWorldEntities = false;
@@ -604,6 +607,20 @@ void cLuxMap::LoadCheckPoint()
 
     mlCheckPointCount++;
 }
+
+void cLuxMap::ApplyPlayerGravity()
+{
+    iCharacterBody *pPlayerBody = gpBase->mpPlayer->GetCharacterBody();
+    if(pPlayerBody == NULL)
+    {
+        return;
+    }
+
+    pPlayerBody->SetCustomGravity(mbPlayerGravitySet ? mvPlayerGravity :
+                                  gpBase->mpGameCfg->GetVector3f("Player_Body", "GravityForce", 0));
+}
+
+//-----------------------------------------------------------------------
 
 void cLuxMap::RunCheckPointCallbackScript()
 {

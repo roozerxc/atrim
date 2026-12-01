@@ -44,6 +44,10 @@ public:
     float mfFogFalloffExp;
     cColor mFogColor;
 
+    cVector3f mvWorldGravity;
+    bool mbPlayerGravitySet;
+    cVector3f mvPlayerGravity;
+
     tString msCheckPointName;
     tString msCheckPointStartPos;
     tString msCheckPointCallback;

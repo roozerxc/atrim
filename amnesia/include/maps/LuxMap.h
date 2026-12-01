@@ -63,6 +63,28 @@ public:
         return msFileName;
     }
 
+    // Gravity a script set for the player in this map (SetPlayerGravity),
+    // kept in saves and when coming back to the map
+    void SetPlayerGravity(const cVector3f& avGravity)
+    {
+        mvPlayerGravity = avGravity;
+        mbPlayerGravitySet = true;
+    }
+    void ResetPlayerGravity()
+    {
+        mbPlayerGravitySet = false;
+    }
+    bool GetPlayerGravitySet()
+    {
+        return mbPlayerGravitySet;
+    }
+    const cVector3f& GetPlayerGravity()
+    {
+        return mvPlayerGravity;
+    }
+    // Gives the player's body this map's player gravity, or the game.cfg one
+    void ApplyPlayerGravity();
+
     void SetDisplayNameEntry(const tString& asEntry)
     {
         msDisplayNameEntry = asEntry;
@@ -254,6 +276,9 @@ private:
     int mlNumberOfQuests;
     int mlTotalCompletionAmount;
     int mlCurrentCompletionAmount;
+
+    bool mbPlayerGravitySet;
+    cVector3f mvPlayerGravity;
 
     bool mbCommentaryIconsActive;
 

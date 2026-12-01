@@ -12,7 +12,10 @@
 
 cLuxSavedMap::cLuxSavedMap()
 {
-
+    // Defaults for saves made before gravity was saved
+    mvWorldGravity = cVector3f(0, -9.81f, 0);
+    mbPlayerGravitySet = false;
+    mvPlayerGravity = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -78,6 +81,12 @@ void cLuxSavedMap::FromMap(cLuxMap *apMap)
     mfFogEnd = pWorld->GetFogEnd();
     mfFogFalloffExp = pWorld->GetFogFalloffExp();
     mFogColor = pWorld->GetFogColor();
+
+    /////////////////////////////////
+    // Gravity (SetWorldGravity / SetPlayerGravity)
+    mvWorldGravity = apMap->GetPhysicsWorld()->GetGravity();
+    mbPlayerGravitySet = apMap->mbPlayerGravitySet;
+    mvPlayerGravity = apMap->mvPlayerGravity;
 
     /////////////////////////////////
     // Lights
@@ -247,6 +256,14 @@ void cLuxSavedMap::ToMap(cLuxMap *apMap)
     pWorld->SetFogEnd(mfFogEnd);
     pWorld->SetFogFalloffExp(mfFogFalloffExp);
     pWorld->SetFogColor(mFogColor);
+
+    /////////////////////////////////
+    // Gravity. The player body already exists here (CreateWorldEntities
+    // runs before the save data is loaded).
+    apMap->GetPhysicsWorld()->SetGravity(mvWorldGravity);
+    apMap->mbPlayerGravitySet = mbPlayerGravitySet;
+    apMap->mvPlayerGravity = mvPlayerGravity;
+    apMap->ApplyPlayerGravity();
 
     /////////////////////////////////
     // Lights
@@ -452,6 +469,10 @@ kSerializeVar(mfFogStart, eSerializeType_Float32)
 kSerializeVar(mfFogEnd, eSerializeType_Float32)
 kSerializeVar(mfFogFalloffExp, eSerializeType_Float32)
 kSerializeVar(mFogColor, eSerializeType_Color)
+
+kSerializeVar(mvWorldGravity, eSerializeType_Vector3f)
+kSerializeVar(mbPlayerGravitySet, eSerializeType_Bool)
+kSerializeVar(mvPlayerGravity, eSerializeType_Vector3f)
 
 kSerializeVar(msCheckPointName, eSerializeType_String)
 kSerializeVar(msCheckPointStartPos, eSerializeType_String)
