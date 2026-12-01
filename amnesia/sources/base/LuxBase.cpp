@@ -253,6 +253,19 @@ bool cLuxCustomStorySettings::CreateFromPath(const tWString& asPath)
         msStartMap = pCustomStoryCfg->GetString("Main", "StartMap", "");
         msStartPos = pCustomStoryCfg->GetString("Main", "StartPos", "");
 
+        // Stories made for Amnesia: Remodded 1.2 can name another start map
+        // for Remodded (StartMap may then lead to a "this needs Remodded"
+        // map). atrim supports Remodded stories, so use it. Remodded refused
+        // stories without RemoddedVersion or made for a newer version; the
+        // version is only logged here.
+        tString sRemoddedStartMap = pCustomStoryCfg->GetString("Main", "RemoddedStartMap", "");
+        if(sRemoddedStartMap != "")
+        {
+            msStartMap = sRemoddedStartMap;
+            Log("Custom story made for Amnesia: Remodded %s, starting at RemoddedStartMap '%s'\n",
+                pCustomStoryCfg->GetString("Main", "RemoddedVersion", "?").c_str(), msStartMap.c_str());
+        }
+
         ///////////////////////////
         // Full conversion (1.5 style): has its own main init file, start map comes from there.
         msInitCfgFile = pCustomStoryCfg->GetString("Main", "InitCfgFile", "");
@@ -763,6 +776,20 @@ bool cLuxBase::InitApp()
     msStartMapFile = pInitCfg->GetString("StartMap", "File", "");
     msStartMapFolder = pInitCfg->GetString("StartMap", "Folder", "");
     msStartMapPos = pInitCfg->GetString("StartMap", "Pos", "");
+
+    //Full conversions made for Amnesia: Remodded 1.2 can have a start map
+    //for Remodded. As in Remodded, it is only used when all three are set.
+    tString sRemoddedFile = pInitCfg->GetString("RemoddedStartMap", "File", "");
+    tString sRemoddedFolder = pInitCfg->GetString("RemoddedStartMap", "Folder", "");
+    tString sRemoddedPos = pInitCfg->GetString("RemoddedStartMap", "Pos", "");
+    if(sRemoddedFile != "" && sRemoddedFolder != "" && sRemoddedPos != "")
+    {
+        msStartMapFile = sRemoddedFile;
+        msStartMapFolder = sRemoddedFolder;
+        msStartMapPos = sRemoddedPos;
+        Log("Made for Amnesia: Remodded %s, starting at [RemoddedStartMap] '%s'\n",
+            pInitCfg->GetString("Remodded", "Version", "?").c_str(), msStartMapFile.c_str());
+    }
 
     //Delete the config file
     hplDelete(pInitCfg);
