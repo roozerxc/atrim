@@ -135,17 +135,7 @@ void cLuxRope::AfterWorldLoad()
     {
         if(mpRopeGfx == NULL && mpRope == NULL)
         {
-            mpRope = mpMap->GetPhysicsWorld()->GetRopeFromUniqueID(mlID);
-            if(mpRope == NULL)
-            {
-                Error("Cannot find rope physics entity with ID %d for lux rope '%s'\n", mlID, msName.c_str());
-            }
-
-            mpRopeGfx = mpMap->GetWorld()->GetRopeEntityFromUniqueID(mlID);
-            if(mpRopeGfx == NULL)
-            {
-                Error("Cannot find rope gfx entity with ID %d for lux rope '%s'\n", mlID, msName.c_str());
-            }
+            FindRopeObjects();
         }
 
         return;
@@ -163,6 +153,44 @@ void cLuxRope::AfterWorldLoad()
     }
 
     mvEndPos = pPosNode->GetPosition();
+
+    CreateRopeObjects();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxRope::FindRopeObjects()
+{
+    mpRope = mpMap->GetPhysicsWorld()->GetRopeFromUniqueID(mlID);
+    mpRopeGfx = mpMap->GetWorld()->GetRopeEntityFromUniqueID(mlID);
+
+    // Both gone: the world was loaded without them, make them again
+    if(mpRope == NULL && mpRopeGfx == NULL)
+    {
+        Log("Rope '%s' (ID %d) was not in the loaded world, creating it again\n", msName.c_str(), mlID);
+        CreateRopeObjects();
+        return;
+    }
+
+    if(mpRope == NULL)
+    {
+        Error("Cannot find rope physics entity with ID %d for lux rope '%s'\n", mlID, msName.c_str());
+    }
+    if(mpRopeGfx == NULL)
+    {
+        Error("Cannot find rope gfx entity with ID %d for lux rope '%s'\n", mlID, msName.c_str());
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxRope::CreateRopeObjects()
+{
+    if(mfSegmentLength <= 0 || mfMaxTotalLength <= 0)
+    {
+        Error("Rope '%s' needs a segment length and max total length above 0, not creating it!\n", msName.c_str());
+        return;
+    }
 
     /////////////////////////
     // Get Bodies
@@ -411,6 +439,12 @@ void cLuxRope::LoadFromSaveData(iLuxEntity_SaveData* apSaveData)
 void cLuxRope::SetupSaveData(iLuxEntity_SaveData *apSaveData)
 {
     super_class::SetupSaveData(apSaveData);
+
+    // Entities kept when leaving a map are made again without AfterWorldLoad
+    if(mbRopeCreated && mpRope == NULL && mpRopeGfx == NULL)
+    {
+        FindRopeObjects();
+    }
     cLuxRope_SaveData *pData = static_cast<cLuxRope_SaveData *>(apSaveData);
 }
 

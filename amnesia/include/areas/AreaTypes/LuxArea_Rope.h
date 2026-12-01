@@ -103,6 +103,12 @@ private:
     //First tries to find a body by name, if failed, searches for entity.
     iPhysicsBody *GetBody(const tString& asName);
 
+    // Creates the physics and graphical rope from the properties
+    void CreateRopeObjects();
+    // Finds the ropes of an already created rope after a load, or makes them
+    // again if they are gone (e.g. a script made rope when coming back to a map)
+    void FindRopeObjects();
+
     //////////////////////////////
     // Variables
     bool mbRopeCreated;
