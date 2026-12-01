@@ -51,6 +51,7 @@
 - Fixed characters and props sinking into or falling through static meshes while touching a wall (e.g. the bridges in `22_torture_chancel`)
 - Fixed characters bobbing up gentle slopes instead of walking, which slowed enemies down and got them counted as stuck
 - Fixed characters getting caught on the edges between stair slabs (mansionbase, cellarbase stone, castlebase worn stairs) and only getting up them when pushed
+- Fixed characters getting stuck on low obstacles met at an angle (e.g. an unhinged prison door on the floor)
 - Fixed characters sliding back down stairs built as one steep ramp without `HPL_CHARACTERBODY_BROKEN`, so enemies only got up them when pushed (e.g. MS_menson in Tales of Survivalists)
 - Fixed checkboxes only toggling when the gamepad or keyboard button was released
 - Fixed color banding and crushing in the gamma shader
@@ -75,6 +76,7 @@
 - Fixed enemies freezing in a T/A-pose after breaking doors
 - Fixed enemies freezing when they lack an animation they were told to play (e.g. infected investigating sounds in Madness Ch03 Demo)
 - Fixed enemies getting counted as stuck while walking up stairs or slopes
+- Fixed enemies investigating a sound from inside a room stopping in the corridor outside, they now go in and break the door like in vanilla
 - Fixed enemies not breaking closed doors they walk into, after cutting the corner past the doorway or pushing near the handle side
 - Fixed enemies placed below or partly inside the floor getting stuck or sinking through it
 - Fixed enemies spinning on the spot when their goal was right above or below them
