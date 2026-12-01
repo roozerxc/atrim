@@ -653,6 +653,24 @@ private:
     static int __stdcall ScriptStringToInt(string& asString);
     static float __stdcall ScriptStringToFloat(string& asString);
     static bool __stdcall ScriptStringToBool(string& asString);
+
+    //////////////////////////////
+    // Amnesia: Remodded compatibility
+    static float __stdcall GetEntityRotationX(string& asName, int alBody);
+    static float __stdcall GetEntityRotationY(string& asName, int alBody);
+    static float __stdcall GetEntityRotationZ(string& asName, int alBody);
+    static void __stdcall SetEntityRotation(string& asName, float afRotX, float afRotY, float afRotZ, int alBody);
+    static void __stdcall SetEntityRotationAndPosition(string& asName, float afRotX, float afRotY, float afRotZ, float afPosX, float afPosY, float afPosZ, int alBody);
+    static float __stdcall GetBonePosX(string& asEntity, string& asBone);
+    static float __stdcall GetBonePosY(string& asEntity, string& asBone);
+    static float __stdcall GetBonePosZ(string& asEntity, string& asBone);
+    static float __stdcall GetBoneRotX(string& asEntity, string& asBone);
+    static float __stdcall GetBoneRotY(string& asEntity, string& asBone);
+    static float __stdcall GetBoneRotZ(string& asEntity, string& asBone);
+    static float __stdcall GetCameraRotationX();
+    static float __stdcall GetCameraRotationY();
+    static float __stdcall GetCameraRotationZ();
+    static float __stdcall ScriptLerp(float afA, float afB, float afT);
 };
 
 //----------------------------------------------

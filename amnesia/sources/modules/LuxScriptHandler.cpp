@@ -842,6 +842,23 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("int StringToInt(string&in asString)", (void *)ScriptStringToInt);
     AddFunc("float StringToFloat(string&in asString)", (void *)ScriptStringToFloat);
     AddFunc("bool StringToBool(string&in asString)", (void *)ScriptStringToBool);
+
+    // Amnesia: Remodded compatibility
+    AddFunc("float GetEntityRotationX(string &in asName, int alBody)", (void *)GetEntityRotationX);
+    AddFunc("float GetEntityRotationY(string &in asName, int alBody)", (void *)GetEntityRotationY);
+    AddFunc("float GetEntityRotationZ(string &in asName, int alBody)", (void *)GetEntityRotationZ);
+    AddFunc("void SetEntityRotation(string &in asName, float afRotX, float afRotY, float afRotZ, int alBody)", (void *)SetEntityRotation);
+    AddFunc("void SetEntityRotationAndPosition(string &in asName, float afRotX, float afRotY, float afRotZ, float afPosX, float afPosY, float afPosZ, int alBody)", (void *)SetEntityRotationAndPosition);
+    AddFunc("float GetBonePosX(string &in asEntity, string &in asBone)", (void *)GetBonePosX);
+    AddFunc("float GetBonePosY(string &in asEntity, string &in asBone)", (void *)GetBonePosY);
+    AddFunc("float GetBonePosZ(string &in asEntity, string &in asBone)", (void *)GetBonePosZ);
+    AddFunc("float GetBoneRotX(string &in asEntity, string &in asBone)", (void *)GetBoneRotX);
+    AddFunc("float GetBoneRotY(string &in asEntity, string &in asBone)", (void *)GetBoneRotY);
+    AddFunc("float GetBoneRotZ(string &in asEntity, string &in asBone)", (void *)GetBoneRotZ);
+    AddFunc("float GetCameraRotationX()", (void *)GetCameraRotationX);
+    AddFunc("float GetCameraRotationY()", (void *)GetCameraRotationY);
+    AddFunc("float GetCameraRotationZ()", (void *)GetCameraRotationZ);
+    AddFunc("float fLerp(float a, float b, float t)", (void *)ScriptLerp);
 }
 //-----------------------------------------------------------------------
 
@@ -5047,4 +5064,164 @@ bool __stdcall cLuxScriptHandler::ScriptStringToBool(string& asString)
 
 //-----------------------------------------------------------------------
 
+//////////////////////////////////////////////////////////////////////////
+// SCRIPT FUNCTIONS FOR AMNESIA: REMODDED COMPATIBILITY
+//////////////////////////////////////////////////////////////////////////
 
+//-----------------------------------------------------------------------
+
+// Finds an entity in the current map by name, or returns NULL if there is no map or entity.
+static iLuxEntity* FindEntityForScript(const tString& asName)
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    return pMap ? pMap->GetEntityByName(asName) : NULL;
+}
+
+// Returns body alBody of entity asName, or NULL (with an error) if the entity
+// does not exist or has no such body. asAction is used in the error message.
+static iPhysicsBody* GetEntityBodyForScript(const tString& asName, int alBody, const char* asAction)
+{
+    iLuxEntity *pEntity = FindEntityForScript(asName);
+    if(pEntity == NULL)
+    {
+        Error("Could not %s entity '%s' because it does not exist!\n", asAction, asName.c_str());
+        return NULL;
+    }
+    if(alBody < 0 || alBody >= pEntity->GetBodyNum() || pEntity->GetBody(alBody) == NULL)
+    {
+        Error("Could not %s entity '%s' because it has no body %d (it has %d)!\n", asAction, asName.c_str(), alBody, pEntity->GetBodyNum());
+        return NULL;
+    }
+    return pEntity->GetBody(alBody);
+}
+
+static cVector3f GetEntityRotationForScript(const tString& asName, int alBody)
+{
+    iPhysicsBody *pBody = GetEntityBodyForScript(asName, alBody, "get rotation of");
+    if(pBody == NULL) return cVector3f(0);
+
+    // Same as Remodded: euler angles (radians, XYZ order) of the body's local matrix
+    return cMath::MatrixToEulerAngles(pBody->GetLocalMatrix(), eEulerRotationOrder_XYZ);
+}
+
+float __stdcall cLuxScriptHandler::GetEntityRotationX(string& asName, int alBody)
+{
+    return GetEntityRotationForScript(asName, alBody).x;
+}
+
+float __stdcall cLuxScriptHandler::GetEntityRotationY(string& asName, int alBody)
+{
+    return GetEntityRotationForScript(asName, alBody).y;
+}
+
+float __stdcall cLuxScriptHandler::GetEntityRotationZ(string& asName, int alBody)
+{
+    return GetEntityRotationForScript(asName, alBody).z;
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::SetEntityRotation(string& asName, float afRotX, float afRotY, float afRotZ, int alBody)
+{
+    iPhysicsBody *pBody = GetEntityBodyForScript(asName, alBody, "set rotation of");
+    if(pBody == NULL) return;
+
+    cMatrixf mtxTransform = cMath::MatrixRotate(cVector3f(afRotX, afRotY, afRotZ), eEulerRotationOrder_XYZ);
+    mtxTransform.SetTranslation(pBody->GetWorldPosition());
+    pBody->SetMatrix(mtxTransform);
+}
+
+void __stdcall cLuxScriptHandler::SetEntityRotationAndPosition(string& asName, float afRotX, float afRotY, float afRotZ, float afPosX, float afPosY, float afPosZ, int alBody)
+{
+    iPhysicsBody *pBody = GetEntityBodyForScript(asName, alBody, "set rotation and position of");
+    if(pBody == NULL) return;
+
+    // Remodded passes afRotZ as the Z position by mistake; atrim uses afPosZ.
+    cMatrixf mtxTransform = cMath::MatrixRotate(cVector3f(afRotX, afRotY, afRotZ), eEulerRotationOrder_XYZ);
+    mtxTransform.SetTranslation(cVector3f(afPosX, afPosY, afPosZ));
+    pBody->SetMatrix(mtxTransform);
+}
+
+//-----------------------------------------------------------------------
+
+static cBoneState* GetEntityBoneForScript(const tString& asEntity, const tString& asBone)
+{
+    iLuxEntity *pEntity = FindEntityForScript(asEntity);
+    if(pEntity == NULL)
+    {
+        Error("Could not get bone '%s' because entity '%s' does not exist!\n", asBone.c_str(), asEntity.c_str());
+        return NULL;
+    }
+    cMeshEntity *pMeshEntity = pEntity->GetMeshEntity();
+    cBoneState *pBone = pMeshEntity ? pMeshEntity->GetBoneStateFromName(asBone) : NULL;
+    if(pBone == NULL)
+    {
+        Error("Could not find bone '%s' in entity '%s'!\n", asBone.c_str(), asEntity.c_str());
+        return NULL;
+    }
+    return pBone;
+}
+
+static cVector3f GetBoneRotationForScript(const tString& asEntity, const tString& asBone)
+{
+    cBoneState *pBone = GetEntityBoneForScript(asEntity, asBone);
+    if(pBone == NULL) return cVector3f(0);
+    return cMath::MatrixToEulerAngles(pBone->GetWorldMatrix().GetRotation(), eEulerRotationOrder_XYZ);
+}
+
+float __stdcall cLuxScriptHandler::GetBonePosX(string& asEntity, string& asBone)
+{
+    cBoneState *pBone = GetEntityBoneForScript(asEntity, asBone);
+    return pBone ? pBone->GetWorldPosition().x : 0;
+}
+
+float __stdcall cLuxScriptHandler::GetBonePosY(string& asEntity, string& asBone)
+{
+    cBoneState *pBone = GetEntityBoneForScript(asEntity, asBone);
+    return pBone ? pBone->GetWorldPosition().y : 0;
+}
+
+float __stdcall cLuxScriptHandler::GetBonePosZ(string& asEntity, string& asBone)
+{
+    cBoneState *pBone = GetEntityBoneForScript(asEntity, asBone);
+    return pBone ? pBone->GetWorldPosition().z : 0;
+}
+
+float __stdcall cLuxScriptHandler::GetBoneRotX(string& asEntity, string& asBone)
+{
+    return GetBoneRotationForScript(asEntity, asBone).x;
+}
+
+float __stdcall cLuxScriptHandler::GetBoneRotY(string& asEntity, string& asBone)
+{
+    return GetBoneRotationForScript(asEntity, asBone).y;
+}
+
+float __stdcall cLuxScriptHandler::GetBoneRotZ(string& asEntity, string& asBone)
+{
+    return GetBoneRotationForScript(asEntity, asBone).z;
+}
+
+//-----------------------------------------------------------------------
+
+float __stdcall cLuxScriptHandler::GetCameraRotationX()
+{
+    return gpBase->mpPlayer->GetCamera()->GetPitch();
+}
+
+float __stdcall cLuxScriptHandler::GetCameraRotationY()
+{
+    return gpBase->mpPlayer->GetCamera()->GetYaw();
+}
+
+float __stdcall cLuxScriptHandler::GetCameraRotationZ()
+{
+    return gpBase->mpPlayer->GetCamera()->GetRoll();
+}
+
+//-----------------------------------------------------------------------
+
+float __stdcall cLuxScriptHandler::ScriptLerp(float afA, float afB, float afT)
+{
+    return afA * (1.0f - afT) + afB * afT;
+}
