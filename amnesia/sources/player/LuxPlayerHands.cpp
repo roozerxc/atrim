@@ -863,6 +863,7 @@ iLuxHandObject *cLuxPlayerHands::LoadHandObject(const tString& asName)
         pResources->DestroyXmlDocument(pDoc);
         return NULL;
     }
+    pObject->mType = aType;
 
     //Load the main data (model file name, etc)
     if(pObject->LoadMainData(pMainElem) == false)

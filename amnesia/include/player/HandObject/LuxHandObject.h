@@ -35,6 +35,7 @@ private:
 class iLuxHandObject
 {
     friend class cLuxHandObjectLoader;
+    friend class cLuxPlayerHands;
 public:
     iLuxHandObject(const tString& asName, cLuxPlayerHands *apHands);
     virtual ~iLuxHandObject();
@@ -73,6 +74,12 @@ public:
         return msName;
     }
 
+    // Type from the .ho file (LightSource, Melee, ...)
+    eLuxHandObjectType GetType()
+    {
+        return mType;
+    }
+
     cMeshEntity *GetMeshEntity()
     {
         return mpMeshEntity;
@@ -108,6 +115,7 @@ protected:
     // Data
     cLuxPlayerHands *mpHands;
     tString msName;
+    eLuxHandObjectType mType;
 
     tString msModelFile;
     cMatrixf m_mtxOffset;

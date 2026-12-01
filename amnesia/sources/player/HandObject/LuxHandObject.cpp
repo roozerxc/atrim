@@ -11,6 +11,7 @@
 iLuxHandObject::iLuxHandObject(const tString& asName, cLuxPlayerHands *apHands)
 {
     msName = asName;
+    mType = eLuxHandObjectType_LastEnum; // set by cLuxPlayerHands::LoadHandObject
 
     mpHands = apHands;
 
