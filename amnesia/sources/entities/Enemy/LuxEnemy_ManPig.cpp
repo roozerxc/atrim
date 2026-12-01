@@ -36,20 +36,26 @@ void cLuxEnemyLoader_ManPig::LoadVariables(iLuxEnemy *apEnemy, cXmlElement *apRo
 {
     cLuxEnemy_ManPig *pManPig = static_cast<cLuxEnemy_ManPig *>(apEnemy);
 
-    pManPig->mfDefaultForwardSpeed[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Walk] =    GetVarFloat("WalkQuadruped_ForwardSpeed", 0);
-    pManPig->mfDefaultBackwardSpeed[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Walk] =    GetVarFloat("WalkQuadruped_BackwardSpeed", 0);
-    pManPig->mfDefaultForwardAcc[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Walk] =        GetVarFloat("WalkQuadruped_ForwardAcc", 0);
-    pManPig->mfDefaultForwardDeacc[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Walk] =    GetVarFloat("WalkQuadruped_ForwardDeacc", 0);
+    //Quadruped speeds have the A Machine for Pigs names (WalkQuadruped_ForwardSpeed),
+    //else the Amnesia: Remodded ones (Quadruped_Walk_ForwardSpeed)
+    #define QUADRUPED_SPEED(name, remoddedName) \
+        (GetVarFloat(name, -1.0f) >= 0.0f ? GetVarFloat(name, -1.0f) : GetVarFloat(remoddedName, 0))
 
-    pManPig->mfDefaultForwardSpeed[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Run] =        GetVarFloat("RunQuadruped_ForwardSpeed", 0);
-    pManPig->mfDefaultBackwardSpeed[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Run] =    GetVarFloat("RunQuadruped_BackwardSpeed", 0);
-    pManPig->mfDefaultForwardAcc[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Run] =        GetVarFloat("RunQuadruped_ForwardAcc", 0);
-    pManPig->mfDefaultForwardDeacc[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Run] =        GetVarFloat("RunQuadruped_ForwardDeacc", 0);
+    pManPig->mfDefaultForwardSpeed[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Walk] =    QUADRUPED_SPEED("WalkQuadruped_ForwardSpeed", "Quadruped_Walk_ForwardSpeed");
+    pManPig->mfDefaultBackwardSpeed[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Walk] =    QUADRUPED_SPEED("WalkQuadruped_BackwardSpeed", "Quadruped_Walk_BackwardSpeed");
+    pManPig->mfDefaultForwardAcc[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Walk] =        QUADRUPED_SPEED("WalkQuadruped_ForwardAcc", "Quadruped_Walk_ForwardAcc");
+    pManPig->mfDefaultForwardDeacc[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Walk] =    QUADRUPED_SPEED("WalkQuadruped_ForwardDeacc", "Quadruped_Walk_ForwardDeacc");
 
-    pManPig->mfStoppedToWalkSpeed[eLuxEnemyPoseType_Quadruped] =    GetVarFloat("StoppedToWalkSpeed_Quadruped", 0);
-    pManPig->mfWalkToStoppedSpeed[eLuxEnemyPoseType_Quadruped] =    GetVarFloat("WalkToStoppedSpeed_Quadruped", 0);
-    pManPig->mfWalkToRunSpeed[eLuxEnemyPoseType_Quadruped] =        GetVarFloat("WalkToRunSpeed_Quadruped", 0);
-    pManPig->mfRunToWalkSpeed[eLuxEnemyPoseType_Quadruped] =        GetVarFloat("RunToWalkSpeed_Quadruped", 0);
+    pManPig->mfDefaultForwardSpeed[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Run] =        QUADRUPED_SPEED("RunQuadruped_ForwardSpeed", "Quadruped_Run_ForwardSpeed");
+    pManPig->mfDefaultBackwardSpeed[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Run] =    QUADRUPED_SPEED("RunQuadruped_BackwardSpeed", "Quadruped_Run_BackwardSpeed");
+    pManPig->mfDefaultForwardAcc[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Run] =        QUADRUPED_SPEED("RunQuadruped_ForwardAcc", "Quadruped_Run_ForwardAcc");
+    pManPig->mfDefaultForwardDeacc[eLuxEnemyPoseType_Quadruped][eLuxEnemyMoveSpeed_Run] =        QUADRUPED_SPEED("RunQuadruped_ForwardDeacc", "Quadruped_Run_ForwardDeacc");
+
+    pManPig->mfStoppedToWalkSpeed[eLuxEnemyPoseType_Quadruped] =    QUADRUPED_SPEED("StoppedToWalkSpeed_Quadruped", "Quadruped_StoppedToWalkSpeed");
+    pManPig->mfWalkToStoppedSpeed[eLuxEnemyPoseType_Quadruped] =    QUADRUPED_SPEED("WalkToStoppedSpeed_Quadruped", "Quadruped_WalkToStoppedSpeed");
+    pManPig->mfWalkToRunSpeed[eLuxEnemyPoseType_Quadruped] =        QUADRUPED_SPEED("WalkToRunSpeed_Quadruped", "Quadruped_WalkToRunSpeed");
+    pManPig->mfRunToWalkSpeed[eLuxEnemyPoseType_Quadruped] =        QUADRUPED_SPEED("RunToWalkSpeed_Quadruped", "Quadruped_RunToWalkSpeed");
+    #undef QUADRUPED_SPEED
 
     pManPig->msNoticeSound = GetVarString("NoticeSound");
     pManPig->msGiveUpNoticeSound = GetVarString("GiveUpNoticeSound");
