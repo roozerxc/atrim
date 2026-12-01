@@ -1,7 +1,16 @@
 # Changelog
 ### v1.4.666+
 - Added albedo-only "Potato Mode" render option in the basic graphics settings for very weak video cards
+- Added Amnesia: Remodded camera script functions `AttachPlayerCameraToEntity` and `DetachPlayerCamera`
+- Added Amnesia: Remodded `ForceSave` script function, which saves the game right away (as a hard mode save in hard mode)
+- Added Amnesia: Remodded hands switching: `SetCurrentHands`, `GetCurrentHands`, `SetArm` and `GetArm` script functions, swapping the hands model and drawing the held hand object again
+- Added Amnesia: Remodded journal and tinderbox script functions: `RemoveNote`, `RemoveAllNotes`, `RemoveDiary`, `RemoveDiaries`, `RemoveAllDiaries`, `GetTinderboxes`, `SetTinderboxes`, `AddTinderboxes` and `RemoveTinderboxes`; `AddDiary` now returns the entry number
+- Added Amnesia: Remodded lantern switching: `SetCurrentLantern`, `GetCurrentLantern`, `SetLantern` and `GetLantern` script functions, `LanternUseHandObject` and `LanternHandObject` lantern item variables, and `OnSound`, `OffSound`, `NoOilSound` and `FuelDrainSpeed` settings in lantern hand object (`.ho`) files
+- Added Amnesia: Remodded query and gravity script functions: `CheckEntityLineOfSight` (both overloads), `CheckIfEnemyDetectsPlayer`, `GetLightLevelAtPos`, `GetLampLit`, `GetPropAwake`, `SetPropAwake`, `DeleteEntity`, `IsHardMode`, `GetHardmodeEnabled`, `SetPlayerGravity`, `ResetPlayerGravity`, `SetWorldGravity` and `ResetWorldGravity` (gravity set by scripts is kept in save games and when returning to the map)
+- Added Amnesia: Remodded transform script functions: `GetEntityRotationX/Y/Z`, `SetEntityRotation`, `SetEntityRotationAndPosition`, `GetBonePosX/Y/Z`, `GetBoneRotX/Y/Z`, `GetCameraRotationX/Y/Z` and `fLerp`
+- Added `ATRIM` and `REMODDED` script preprocessor words, so `#if REMODDED` blocks in scripts made for Amnesia: Remodded are compiled
 - Added auto-repeat when holding a D-pad or analog stick direction in menus
+- Added `CreateRope` script function from Amnesia: Remodded 1.2, creating ropes that are kept in save games and when returning to the map
 - Added engine frame profiler with render trace, spike logging, and sound and shader warming scopes (`F8` in the debug toolbar)
 - Added engine startup self-test for the deferred light fragment shader on older video cards
 - Added exclusive and borderless fullscreen setting (`FullscreenMode` in `main_settings.cfg`)
@@ -114,6 +123,7 @@
 - Optimized nested point lights (e.g. the lantern) to draw in a single pass with the lite light shader
 - Optimized sound streaming to decode without locking the playing sound source, reducing audio hitches
 - Replaced the awful ImageTrail shader with the beautiful motion blur program from HPL1 (scripts can no longer turn it on)
+- Restored the `StartDemoEnd` script function as a no-op, so scripts that call it (e.g. Amnesia: Remodded mods) compile again
 - Screenshots are now named by date and time (e.g. `Screenshot_20261127_035346.jpg`) instead of being numbered
 - Sounds over 256 KB are now streamed and commonly used sounds are preloaded
 
