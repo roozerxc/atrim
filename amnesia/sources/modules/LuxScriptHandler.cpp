@@ -897,6 +897,8 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("int GetArm()", (void *)GetArm);
     AddFunc("void AttachPlayerCameraToEntity(string &in asEntity)", (void *)AttachPlayerCameraToEntity);
     AddFunc("void DetachPlayerCamera()", (void *)DetachPlayerCamera);
+    AddFunc("void GiveItemStack(string &in asName, string &in asType, string &in asSubTypeName, string &in asImageName, float afAmount, int alCount)", (void *)GiveItemStack);
+    AddFunc("void RemoveItemStack(string &in asName, int alCount)", (void *)RemoveItemStack);
 }
 //-----------------------------------------------------------------------
 
@@ -5596,4 +5598,20 @@ void __stdcall cLuxScriptHandler::AttachPlayerCameraToEntity(string& asEntity)
 void __stdcall cLuxScriptHandler::DetachPlayerCamera()
 {
     gpBase->mpPlayer->DetachCamera();
+}
+
+//-----------------------------------------------------------------------
+
+// Remodded 1.2 set the stack to alCount (dropping what the player had),
+// crashed for tinderboxes and could go over the item's max count. Here
+// alCount items are added to the stack, up to the max.
+void __stdcall cLuxScriptHandler::GiveItemStack(string& asName, string& asType, string& asSubTypeName, string& asImageName, float afAmount, int alCount)
+{
+    eLuxItemType type = gpBase->mpInventory->GetItemTypeFromString(asType);
+    gpBase->mpInventory->AddItemStack(asName, type, asSubTypeName, asImageName, afAmount, alCount);
+}
+
+void __stdcall cLuxScriptHandler::RemoveItemStack(string& asName, int alCount)
+{
+    gpBase->mpInventory->RemoveItemStack(asName, alCount);
 }

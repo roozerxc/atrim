@@ -715,6 +715,8 @@ private:
     static int __stdcall GetArm();
     static void __stdcall AttachPlayerCameraToEntity(string& asEntity);
     static void __stdcall DetachPlayerCamera();
+    static void __stdcall GiveItemStack(string& asName, string& asType, string& asSubTypeName, string& asImageName, float afAmount, int alCount);
+    static void __stdcall RemoveItemStack(string& asName, int alCount);
 };
 
 //----------------------------------------------

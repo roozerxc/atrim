@@ -255,6 +255,12 @@ public:
                                 bool* apRemoveItemProp = NULL);
     void RemoveItem(const tString& asName);
     void RemoveItem(cLuxInventory_Item *apItem);
+
+    //Amnesia: Remodded 1.2: give or take several items of a stackable type at once
+    cLuxInventory_Item *AddItemStack(const tString& asName, eLuxItemType aType,
+                                     const tString& asSubTypeName, const tString& asImageName,
+                                     float afAmount, int alCount);
+    void RemoveItemStack(const tString& asName, int alCount);
     void RemoveItemOfType(eLuxItemType aType);
     int GetItemIndex(cLuxInventory_Item *apItem);
     bool ItemExists(cLuxInventory_Item *apItem)

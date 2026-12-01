@@ -1215,6 +1215,69 @@ void cLuxInventory::RemoveItem(const tString& asName)
     Warning("Item '%s' could not be found when trying to remove it!\n", asName.c_str());
 }
 
+cLuxInventory_Item *cLuxInventory::AddItemStack(const tString& asName, eLuxItemType aType,
+        const tString& asSubTypeName, const tString& asImageName,
+        float afAmount, int alCount)
+{
+    if(alCount <= 0)
+    {
+        return NULL;
+    }
+
+    iLuxItemType *pItemType = mvItemTypes[aType];
+    if(pItemType->HasCount() == false)
+    {
+        Warning("Item type of '%s' can't be stacked, giving one item!\n", asName.c_str());
+        return AddItem(asName, aType, asSubTypeName, asImageName, afAmount, "", "");
+    }
+
+    //Tinderboxes are only a number on the player
+    if(aType == eLuxItemType_Tinderbox)
+    {
+        int lTinderboxes = cMath::Min(gpBase->mpPlayer->GetTinderboxes() + alCount, pItemType->GetMaxCount());
+        gpBase->mpPlayer->SetTinderboxes(lTinderboxes);
+        return NULL;
+    }
+
+    //Adds the item or one more to the stack of its sub type, then the rest
+    cLuxInventory_Item *pItem = AddItem(asName, aType, asSubTypeName, asImageName, afAmount, "", "");
+    if(pItem)
+    {
+        pItem->SetCount(cMath::Min(pItem->GetCount() + alCount - 1, pItemType->GetMaxCount()));
+    }
+    return pItem;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInventory::RemoveItemStack(const tString& asName, int alCount)
+{
+    cLuxInventory_Item *pItem = GetItem(asName);
+    if(pItem == NULL || alCount <= 0)
+    {
+        return;
+    }
+
+    if(mvItemTypes[pItem->GetType()]->HasCount() == false)
+    {
+        Warning("Item '%s' is not a stackable item, not removing it!\n", asName.c_str());
+        return;
+    }
+
+    int lCount = pItem->GetCount() - alCount;
+    if(lCount > 0)
+    {
+        pItem->SetCount(lCount);
+    }
+    else
+    {
+        pItem->SetCount(1);
+        RemoveItem(pItem); //takes the last one and the item
+    }
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxInventory::RemoveItem(cLuxInventory_Item *apItem)
 {
     iLuxItemType *pType = mvItemTypes[apItem->GetType()];
