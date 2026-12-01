@@ -509,6 +509,13 @@ public:
      * in total). Returns false when there is nowhere to go and the enemy should give up.
      */
     bool InvestigateMoveToSound(bool abRetry);
+    /**
+     * Called when the walk to the node near the sound is over. If the sound is still a few meters
+     * away on about the same floor with no wall in between (it came from inside a cell, behind a
+     * door), walks straight on to it, into any door on the way so it gets broken. Only once per
+     * sound. Returns true if it started walking.
+     */
+    bool InvestigateGoOnToSound();
 
     cLuxEnemyPatrolNode *GetPatrolNode(size_t alIdx)
     {
@@ -976,6 +983,7 @@ protected:
     //Investigating sounds, not saved (a loaded enemy starts over with its tries).
     int mlInvestigateTries;
     cAINode *mpInvestigateNode;
+    bool mbInvestigateWentOnToSound;
 
     cVector3f mvLastKnownPlayerPos;
     float mfLastPlayerPosCount;

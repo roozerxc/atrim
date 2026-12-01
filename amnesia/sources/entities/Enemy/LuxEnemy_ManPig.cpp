@@ -694,6 +694,12 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
 
     kLuxOnMessage(eLuxEnemyMessage_EndOfPath)
 
+    //Got to the spot near the sound, but the sound is further in (a cell behind a door): go on to it.
+    if(apMessage->mlCustomValue == 0 && InvestigateGoOnToSound())
+    {
+        return true;
+    }
+
     //Value 1 = could not get there (stuck). Try another spot near the sound, a few times at most.
     if(apMessage->mlCustomValue == 1 && InvestigateMoveToSound(true))
     {

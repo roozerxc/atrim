@@ -567,6 +567,7 @@ iLuxEnemy::iLuxEnemy(const tString &asName, int alID, cLuxMap *apMap, eLuxEnemyT
 
     mlInvestigateTries = 0;
     mpInvestigateNode = NULL;
+    mbInvestigateWentOnToSound = false;
 
     mfDamageCount = 0;
 
@@ -1557,6 +1558,7 @@ bool iLuxEnemy::InvestigateMoveToSound(bool abRetry)
     {
         mlInvestigateTries = 0;
         mpInvestigateNode = NULL;
+        mbInvestigateWentOnToSound = false;
     }
 
     //A node near the sound that can be seen from it. On a retry, not the one that failed.
@@ -1577,6 +1579,39 @@ bool iLuxEnemy::InvestigateMoveToSound(bool abRetry)
     mpInvestigateNode = pNode;
     mpPathfinder->MoveTo(pNode->GetPosition());
 
+    return true;
+}
+
+bool iLuxEnemy::InvestigateGoOnToSound()
+{
+    if(mbInvestigateWentOnToSound)
+    {
+        return false;
+    }
+
+    cVector3f vFeet = mpCharBody->GetFeetPosition();
+
+    //Only sounds on about the same floor. One from a ledge or the floor above can't be walked to.
+    if(std::fabs(mvTempPos.y - vFeet.y) > 1.5f)
+    {
+        return false;
+    }
+
+    cVector3f vGoal(mvTempPos.x, vFeet.y, mvTempPos.z);
+    if(cMath::Vector3Dist(vGoal, vFeet) < 1.5f)
+    {
+        return false;
+    }
+
+    //Walls stop it, doors and props don't: it walks into a closed door, gets stuck at it and breaks it.
+    //(In vanilla, a closed door made the check for a node near the sound fail, so the enemy walked
+    //straight at the sound and broke in. Since that check works, it stopped at a node outside.)
+    if(mpPathfinder->MoveStraightTo(vGoal, eAIFreePathFlag_SkipDynamic) == false)
+    {
+        return false;
+    }
+
+    mbInvestigateWentOnToSound = true;
     return true;
 }
 
