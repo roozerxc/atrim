@@ -2,11 +2,15 @@
 ### v1.4.666+
 - Added albedo-only "Potato Mode" render option in the basic graphics settings for very weak video cards
 - Added Amnesia: Remodded camera script functions `AttachPlayerCameraToEntity` and `DetachPlayerCamera`
+- Added Amnesia: Remodded `ConnectionType` lamp variable: `Add` (the default) adds the lamp's light to the connected light, `Mul` dims the connected light with the lamp
 - Added Amnesia: Remodded `ForceSave` script function, which saves the game right away (as a hard mode save in hard mode)
+- Added Amnesia: Remodded `GiveItemStack` and `RemoveItemStack` script functions, adding items to a stack (up to the item's max count) or taking them from it
 - Added Amnesia: Remodded hands switching: `SetCurrentHands`, `GetCurrentHands`, `SetArm` and `GetArm` script functions, swapping the hands model and drawing the held hand object again
 - Added Amnesia: Remodded journal and tinderbox script functions: `RemoveNote`, `RemoveAllNotes`, `RemoveDiary`, `RemoveDiaries`, `RemoveAllDiaries`, `GetTinderboxes`, `SetTinderboxes`, `AddTinderboxes` and `RemoveTinderboxes`; `AddDiary` now returns the entry number
-- Added Amnesia: Remodded lantern switching: `SetCurrentLantern`, `GetCurrentLantern`, `SetLantern` and `GetLantern` script functions, `LanternUseHandObject` and `LanternHandObject` lantern item variables, and `OnSound`, `OffSound`, `NoOilSound` and `FuelDrainSpeed` settings in lantern hand object (`.ho`) files
+- Added Amnesia: Remodded lantern switching: `SetCurrentLantern`, `GetCurrentLantern`, `SetLantern` and `GetLantern` script functions, `LanternUseHandObject` and `LanternHandObject` lantern item variables, and `OnSound`, `OffSound`, `NoOilSound` and `FuelDrainSpeed` settings in lantern hand object (`.ho`) files (also read by their Remodded 1.x names `LanternOnSound`, `LanternOffSound`, `LanternNoOilSound` and `LanternOilDrainSpeed`)
 - Added Amnesia: Remodded query and gravity script functions: `CheckEntityLineOfSight` (both overloads), `CheckIfEnemyDetectsPlayer`, `GetLightLevelAtPos`, `GetLampLit`, `GetPropAwake`, `SetPropAwake`, `DeleteEntity`, `IsHardMode`, `GetHardmodeEnabled`, `SetPlayerGravity`, `ResetPlayerGravity`, `SetWorldGravity` and `ResetWorldGravity` (gravity set by scripts is kept in save games and when returning to the map)
+- Added Amnesia: Remodded `SetLanternDisabledEx` and `SetLanternActiveWithCallback` script functions, for disabling the lantern while keeping it lit and for running a callback once the lantern is drawn or put away
+- Added Amnesia: Remodded start maps: `RemoddedStartMap` in a custom story's `custom_story_settings.cfg` and `[RemoddedStartMap]` in a full conversion's `main_init.cfg` are used instead of the normal start map
 - Added Amnesia: Remodded transform script functions: `GetEntityRotationX/Y/Z`, `SetEntityRotation`, `SetEntityRotationAndPosition`, `GetBonePosX/Y/Z`, `GetBoneRotX/Y/Z`, `GetCameraRotationX/Y/Z` and `fLerp`
 - Added `ATRIM` and `REMODDED` script preprocessor words, so `#if REMODDED` blocks in scripts made for Amnesia: Remodded are compiled
 - Added auto-repeat when holding a D-pad or analog stick direction in menus
@@ -98,6 +102,7 @@
 - Fixed map cache corruption after skipping invalid vertex data
 - Fixed map script `OnUpdate` not running after map changes or loading a save, and running twice per step or while paused
 - Fixed map script collide callbacks missing events while physics pre-settled on map load
+- Fixed `MaxExamineSanity` being ignored in full conversions that set it under `Player_Interaction` in `game.cfg`, where vanilla and Amnesia: Remodded read it
 - Fixed music priority issues with event and enemy music
 - Fixed Ogg Vorbis size check overflowing on corrupt or very long files
 - Fixed one-way path node connections that let enemies walk into corridors they could not path out of
@@ -116,6 +121,7 @@
 - Limited game logic catch-up so the game keeps full speed down to 20 FPS and slows down below that instead of lagging further
 - Limited repeated errors and warnings in `hpl.log` to 5 copies each
 - Made mesh (`.msh`) and animation (`.anm`) cache saving mandatory, remaking broken or outdated caches through a temporary file
+- Made the ManPig also read the Amnesia: Remodded names of its quadruped speed variables (e.g. `Quadruped_Walk_ForwardSpeed`)
 - Moved internal and debug graphics settings (G-buffer mode, render trace, OpenGL error logging, etc.) to a new `GraphicsAdvanced` section in `main_settings.cfg`
 - Optimized box light clipping and culling of objects too small to see
 - Optimized dynamic vertex buffer updates on older hardware
