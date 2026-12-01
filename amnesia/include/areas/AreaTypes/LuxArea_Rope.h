@@ -52,6 +52,7 @@ class cLuxRope : public iLuxEntity
 {
     typedef iLuxEntity super_class;
     friend class cLuxAreaRopeLoader;
+    friend class cLuxScriptHandler; // CreateRope sets the properties
 public:
     cLuxRope(const tString& asName, int alID, cLuxMap *apMap);
     ~cLuxRope();
@@ -99,6 +100,10 @@ public:
     void SaveToSaveData(iLuxEntity_SaveData* apSaveData);
     void LoadFromSaveData(iLuxEntity_SaveData* apSaveData);
     void SetupSaveData(iLuxEntity_SaveData *apSaveData);
+    // Builds the rope right away from the properties (CreateRope script
+    // function), with mvEndPos as the end instead of an end node.
+    void CreateFromScript();
+
 private:
     //First tries to find a body by name, if failed, searches for entity.
     iPhysicsBody *GetBody(const tString& asName);

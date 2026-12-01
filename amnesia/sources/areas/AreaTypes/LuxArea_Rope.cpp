@@ -159,6 +159,14 @@ void cLuxRope::AfterWorldLoad()
 
 //-----------------------------------------------------------------------
 
+void cLuxRope::CreateFromScript()
+{
+    mbRopeCreated = true;
+    CreateRopeObjects();
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxRope::FindRopeObjects()
 {
     mpRope = mpMap->GetPhysicsWorld()->GetRopeFromUniqueID(mlID);

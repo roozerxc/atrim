@@ -245,10 +245,11 @@ public:
 
     void RunCheckPointCallbackScript();
 
+    // Lowest entity ID not in use (entities created while playing)
+    int GetFreeEntityID();
+
 private:
     void CalculateTotalCompletionAmount();
-
-    int GetFreeEntityID();
 
     void UpdateToBeDestroyedEntities(bool abUseCallbacks);
     void UpdateTimers(double adFixedDelta);

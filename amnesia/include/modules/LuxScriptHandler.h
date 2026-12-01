@@ -699,6 +699,16 @@ private:
     static void __stdcall SetLantern(int alLantern);
     static int __stdcall GetLantern();
     static void __stdcall ForceSave(string& asName);
+    static void __stdcall CreateRope(string& asName,
+                                     string& asStartArea, string& asEndArea,
+                                     string& asStartBody, string& asEndBody,
+                                     float afMinTotalLength, float afMaxTotalLength,
+                                     float afSegmentLength, float afDamping,
+                                     float afStrength, float afStiffness,
+                                     string& asMaterial, float afRadius,
+                                     float afLengthTileAmount, float afLengthTileSize,
+                                     string& asSound, float afSoundStartSpeed, float afSoundStopSpeed,
+                                     bool abAutoMove, float afAutoMoveAcc, float afAutoMoveMaxSpeed);
 };
 
 //----------------------------------------------

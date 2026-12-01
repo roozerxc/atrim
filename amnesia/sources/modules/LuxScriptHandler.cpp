@@ -2,6 +2,7 @@
 
 #include "LuxMap.h"
 #include "LuxMapHelper.h"
+#include "LuxArea_Rope.h"
 #include "LuxPlayer.h"
 #include "LuxPlayerHelpers.h"
 #include "LuxMapHandler.h"
@@ -889,6 +890,7 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void SetLantern(int alLantern)", (void *)SetLantern);
     AddFunc("int GetLantern()", (void *)GetLantern);
     AddFunc("void ForceSave(string &in asName)", (void *)ForceSave);
+    AddFunc("void CreateRope(string &in asName, string &in asStartArea, string &in asEndArea, string &in asStartBody, string &in asEndBody, float afMinTotalLength, float afMaxTotalLength, float afSegmentLength, float afDamping, float afStrength, float afStiffness, string &in asMaterial, float afRadius, float afLengthTileAmount, float afLengthTileSize, string &in asSound, float afSoundStartSpeed, float afSoundStopSpeed, bool abAutoMove, float afAutoMoveAcc, float afAutoMoveMaxSpeed)", (void *)CreateRope);
 }
 //-----------------------------------------------------------------------
 
@@ -5496,4 +5498,59 @@ int __stdcall cLuxScriptHandler::GetLantern()
 void __stdcall cLuxScriptHandler::ForceSave(string& asName)
 {
     gpBase->mpSaveHandler->ForceSave(asName);
+}
+
+//-----------------------------------------------------------------------
+
+// Remodded 1.2 made the physics and graphical rope directly, which left
+// them without an entity: they were lost or mixed up with map ropes after
+// loading a save (their IDs started at 0, like map entity IDs). Here the
+// rope is a normal rope entity with a free entity ID, kept in saves and
+// when coming back to the map.
+void __stdcall cLuxScriptHandler::CreateRope(string& asName,
+                                             string& asStartArea, string& asEndArea,
+                                             string& asStartBody, string& asEndBody,
+                                             float afMinTotalLength, float afMaxTotalLength,
+                                             float afSegmentLength, float afDamping,
+                                             float afStrength, float afStiffness,
+                                             string& asMaterial, float afRadius,
+                                             float afLengthTileAmount, float afLengthTileSize,
+                                             string& asSound, float afSoundStartSpeed, float afSoundStopSpeed,
+                                             bool abAutoMove, float afAutoMoveAcc, float afAutoMoveMaxSpeed)
+{
+    iLuxArea *pStartArea = ToArea(GetEntity(asStartArea, eLuxEntityType_Area, -1));
+    iLuxArea *pEndArea = ToArea(GetEntity(asEndArea, eLuxEntityType_Area, -1));
+    if(pStartArea == NULL || pEndArea == NULL)
+    {
+        return;
+    }
+
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    cLuxRope *pRope = hplNew(cLuxRope, (asName, pMap->GetFreeEntityID(), pMap));
+
+    pRope->mvStartPos = pStartArea->GetPosition();
+    pRope->mvEndPos = pEndArea->GetPosition();
+    pRope->msStartBody = asStartBody; // body or prop name
+    pRope->msEndBody = asEndBody;
+
+    pRope->mfMinTotalLength = afMinTotalLength;
+    pRope->mfMaxTotalLength = afMaxTotalLength;
+    pRope->mfSegmentLength = afSegmentLength;
+    pRope->mfDamping = afDamping;
+    pRope->mfStrength = afStrength;
+    pRope->mfStiffness = afStiffness;
+    pRope->msMaterial = asMaterial;
+    pRope->mfRadius = afRadius;
+    pRope->mfLengthTileAmount = afLengthTileAmount;
+    pRope->mfLengthTileSize = afLengthTileSize;
+    pRope->msSound = asSound;
+    pRope->mfSoundStartSpeed = afSoundStartSpeed;
+    pRope->mfSoundStopSpeed = afSoundStopSpeed;
+    pRope->mbAutoMove = abAutoMove;
+    pRope->mfAutoMoveAcc = afAutoMoveAcc;
+    pRope->mfAutoMoveMaxSpeed = afAutoMoveMaxSpeed;
+
+    pMap->AddEntity(pRope);
+    pRope->SetFullGameSave(true);
+    pRope->CreateFromScript();
 }
