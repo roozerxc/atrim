@@ -779,6 +779,21 @@ void RemoveTinderboxes(int alAmount);
 
 Gets or changes how many tinderboxes the player carries. The count never goes below 0.
 
+### Items
+
+```cpp
+void GiveItemStack(string &in asName, string &in asType, string &in asSubTypeName,
+                   string &in asImageName, float afAmount, int alCount);
+void RemoveItemStack(string &in asName, int alCount);
+```
+
+`GiveItemStack` gives the player *alCount* items of a stackable type (Remodded 1.2), with the same parameters as `GiveItem`. If the player already has the item, the items are added to its stack. The stack never goes over the item type's max count (`game.cfg`). For `tinderbox`, *alCount* tinderboxes are added. A type that doesn't stack (e.g. `lantern`) logs a warning and gives one item.
+
+`RemoveItemStack` takes *alCount* items from the stack and removes the item when none are left. An item that doesn't stack logs a warning and isn't changed.
+
+> [!IMPORTANT]
+> In Remodded, `GiveItemStack` set the stack to *alCount* (dropping what the player had), could go over the max count and crashed for tinderboxes.
+
 ### Lanterns
 
 ```cpp
@@ -806,14 +821,30 @@ Using another lantern item while a lantern is lit swaps it and keeps it lit.
 
 A lantern's `.ho` file can set these in its `Settings` element. Each one falls back to `Player_Lantern` in `game.cfg`:
 
-| Attribute | `game.cfg` fallback | Meaning |
-|---|---|---|
-| `OnSound` | `TurnOnSound` | Sound when the lantern is lit. |
-| `OffSound` | `TurnOffSound` | Sound when the lantern is put away. |
-| `NoOilSound` | `OutOfOilSound` | Sound when it runs out of oil. |
-| `FuelDrainSpeed` | `LowerOilSpeed` | How fast it uses oil. |
+| Attribute | Remodded 1.x name | `game.cfg` fallback | Meaning |
+|---|---|---|---|
+| `OnSound` | `LanternOnSound` | `TurnOnSound` | Sound when the lantern is lit. |
+| `OffSound` | `LanternOffSound` | `TurnOffSound` | Sound when the lantern is put away. |
+| `NoOilSound` | `LanternNoOilSound` | `OutOfOilSound` | Sound when it runs out of oil. |
+| `FuelDrainSpeed` | `LanternOilDrainSpeed` | `LowerOilSpeed` | How fast it uses oil. |
 
 `SetLanternFlickerActive` affects the current lantern.
+
+```cpp
+void SetLanternDisabledEx(bool abX, bool abForceInactive);
+```
+
+Same as `SetLanternDisabled` (Remodded 1.2), but with *abForceInactive* `false` a lit lantern stays lit. Once it's put away, it can't be lit again until the lantern is enabled.
+
+```cpp
+void SetLanternActiveWithCallback(bool abX, bool abUseEffects, string &in asCallback);
+```
+
+Same as `SetLanternActive` (Remodded 1.2), then calls *asCallback* once the hands have finished drawing or putting away the lantern. Until then, the player can't toggle the lantern.
+
+Callback syntax: `void MyFunc(bool abLit)`
+
+*abLit* tells whether the lantern is lit. If the lantern already is in the asked state, or can't be toggled (no lantern, no oil, disabled), the callback runs right away. (In Remodded, it then waited for some later toggle.) Leaving the map drops a callback that hasn't run yet.
 
 ### Saving
 
@@ -883,6 +914,18 @@ Moves the player's view to an entity (Remodded 2.0), e.g. for a cutscene or a se
 > [!IMPORTANT]
 > Remodded took the camera's pitch from the entity's Z rotation and its roll from its X rotation. atrim uses the entity's real rotation. Entities that are only turned around Y look the same on both.
 
+### Content files
+
+atrim also reads these Remodded settings outside of scripts:
+
+| Where | Setting | Meaning |
+|---|---|---|
+| `custom_story_settings.cfg` | `RemoddedStartMap` | The map a custom story starts at, used instead of `StartMap` (which a story made for Remodded may point at a "this needs Remodded" map). `RemoddedVersion` is only written to `hpl.log`. |
+| `main_init.cfg` | `[RemoddedStartMap]` `File`, `Folder`, `Pos` | Same for full conversions, used instead of `[StartMap]` when all three are set. |
+| Lamp entities | `ConnectionType` | How the lamp changes its `ConnectionLight`: `Add` (the default) adds the lamp's light, `Mul` multiplies the light by the lamp's `ConnectionLightAmount` and how lit the lamp is, so it goes dark when the lamp is out. |
+| ManPig enemies | `Quadruped_Walk_ForwardSpeed`, `Quadruped_Run_ForwardSpeed`, `Quadruped_StoppedToWalkSpeed`, ... | Remodded's names for the quadruped speeds, read when the *A Machine for Pigs* names (`WalkQuadruped_ForwardSpeed`, ...) aren't set. |
+| `game.cfg` | `MaxExamineSanity` | Read from `Player_Interaction`, where vanilla and Remodded have it, when `Insanity` doesn't set it. |
+
 ---
 
 ## Changed and fixed functions
@@ -945,4 +988,4 @@ All script functions added in atrim (✱ = written for atrim, the rest come from
 | Buttons | `SetButtonCanBeSwitchedOn`, `SetButtonCanBeSwitchedOff` |
 | Phones | `StartPhoneRinging`, `StopPhoneRinging`, `HangUpPhone` |
 | Enemies | `GetEnemyState`, `GetEnemyPlayerDistance`, `GetPlayerCanSeeEnemy`, `SetEnemyBlind`, `SetEnemyDeaf`, `SetEnemyRunning`✱, `SetEnemyActivationDistance`, `ForceEnemyWaitState`, `SendEnemyTimeOut`, `PlayEnemyAnimation`, `PlayScriptedAnimation`, `ChangeEnemyPose`, `AddEnemyPatrolNode` (loop overload), `SetEnemyMoveType`, `SetManPigType`, `StopAnimationAndContinue` |
-| Remodded | `GetEntityRotationX/Y/Z`, `SetEntityRotation`, `SetEntityRotationAndPosition`, `GetBonePosX/Y/Z`, `GetBoneRotX/Y/Z`, `GetCameraRotationX/Y/Z`, `fLerp`, `CheckEntityLineOfSight`, `CheckIfEnemyDetectsPlayer`, `GetLightLevelAtPos`, `GetLampLit`, `GetPropAwake`, `SetPropAwake`, `DeleteEntity`, `IsHardMode`, `GetHardmodeEnabled`, `SetPlayerGravity`, `ResetPlayerGravity`, `SetWorldGravity`, `ResetWorldGravity`, `RemoveNote`, `RemoveAllNotes`, `RemoveDiary`, `RemoveDiaries`, `RemoveAllDiaries`, `GetTinderboxes`, `SetTinderboxes`, `AddTinderboxes`, `RemoveTinderboxes`, `SetCurrentLantern`, `GetCurrentLantern`, `SetLantern`, `GetLantern`, `ForceSave`, `CreateRope`, `SetCurrentHands`, `GetCurrentHands`, `SetArm`, `GetArm`, `AttachPlayerCameraToEntity`, `DetachPlayerCamera` |
+| Remodded | `GetEntityRotationX/Y/Z`, `SetEntityRotation`, `SetEntityRotationAndPosition`, `GetBonePosX/Y/Z`, `GetBoneRotX/Y/Z`, `GetCameraRotationX/Y/Z`, `fLerp`, `CheckEntityLineOfSight`, `CheckIfEnemyDetectsPlayer`, `GetLightLevelAtPos`, `GetLampLit`, `GetPropAwake`, `SetPropAwake`, `DeleteEntity`, `IsHardMode`, `GetHardmodeEnabled`, `SetPlayerGravity`, `ResetPlayerGravity`, `SetWorldGravity`, `ResetWorldGravity`, `RemoveNote`, `RemoveAllNotes`, `RemoveDiary`, `RemoveDiaries`, `RemoveAllDiaries`, `GetTinderboxes`, `SetTinderboxes`, `AddTinderboxes`, `RemoveTinderboxes`, `SetCurrentLantern`, `GetCurrentLantern`, `SetLantern`, `GetLantern`, `ForceSave`, `CreateRope`, `SetCurrentHands`, `GetCurrentHands`, `SetArm`, `GetArm`, `AttachPlayerCameraToEntity`, `DetachPlayerCamera`, `GiveItemStack`, `RemoveItemStack`, `SetLanternDisabledEx`, `SetLanternActiveWithCallback` |
