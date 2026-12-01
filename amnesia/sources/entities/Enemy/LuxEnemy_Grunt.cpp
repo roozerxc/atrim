@@ -400,7 +400,8 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     ChangeSoundState(eLuxEnemySoundState_Alert);
 
     SendMessage(eLuxEnemyMessage_TimeOut, 0.3f, true);
-    mpPathfinder->MoveTo(mvLastKnownPlayerPos);
+    HuntResetDirect();
+    HuntMoveToPlayer(0);
 
     gpBase->mpPlayer->AddTerrorEnemy(this);
     //gpBase->mpMusicHandler->AddEnemy(eLuxEnemyMusic_Search,this);
@@ -413,6 +414,7 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
 
     kLuxOnLeave
     mfFOVMul = 1.0f;
+    HuntResetDirect();
     if(mNextState != eLuxEnemyState_BreakDoor)
     {
         SetMoveSpeed(eLuxEnemyMoveSpeed_Walk);
@@ -421,6 +423,8 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
 
     kLuxOnUpdate
     float fDistToPlayer = DistToPlayer();
+
+    HuntUpdateFacePlayer();
 
     //Check if player is moving towards enemy
     if(fDistToPlayer < mfAlertRunTowardsCheckDistance)
@@ -473,11 +477,14 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
             ChangeState(eLuxEnemyState_Search);
         }
     }
-    //Player is seen, see if close enough for hunt
+    //Player is seen, see if close enough for hunt. Also hunt when the player is in sight but the
+    //enemy can't get any closer to them (they are off the nodes, on a closet, etc.), else it would
+    //stand there alert for as long as the player stays put.
     else
     {
         if(    (gpBase->mpPlayer->GetTerror() >= 1 && (fDistToPlayer > mfAlertToHuntDistance || mfAlertRunTowardsCount > mfAlertRunTowardsToHuntLimit) ) ||
-                fDistToPlayer < mfAlertToInstantHuntDistance)
+                fDistToPlayer < mfAlertToInstantHuntDistance ||
+                (IsHuntingDirectly() && mpPathfinder->IsMoving() == false && CanSeePlayer()))
         {
             gpBase->mpPlayer->SetTerror(1.0f);
             ChangeState(eLuxEnemyState_Hunt);
@@ -488,8 +495,15 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     kLuxOnMessage(eLuxEnemyMessage_EndOfPath)
     float fDistToPlayer = DistToPlayer();
 
+    //No way to the player along the nodes (or the straight walk was blocked), but they can be
+    //seen: go right at them. Before, a far one gave up and searched, and the search found the
+    //player again and went back to alert, over and over.
+    if(apMessage->mlCustomValue == 1 && PlayerIsDetected() && CanSeePlayer())
+    {
+        HuntStartDirect();
+    }
     //Path ended and player is not seen or enemy is stuck (this should only happen when at a distance!
-    if(PlayerIsDetected() == false || (apMessage->mlCustomValue == 1 && fDistToPlayer > 5))
+    else if(PlayerIsDetected() == false || (apMessage->mlCustomValue == 1 && fDistToPlayer > 5))
     {
         ChangeState(eLuxEnemyState_Search);
     }
@@ -503,7 +517,7 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     kLuxOnMessage(eLuxEnemyMessage_TimeOut)
     if(PlayerIsDetected())
     {
-        mpPathfinder->MoveTo(mvLastKnownPlayerPos);
+        HuntMoveToPlayer(0.3f);
     }
 
     SendMessage(eLuxEnemyMessage_TimeOut, 0.3f, true);

@@ -857,8 +857,8 @@ protected:
     void TurnToPlayerBeforeAttackHit();
 
     /**
-     * Hunting helpers. Call HuntMoveToPlayer() instead of mpPathfinder->MoveTo() on the last known
-     * player position. When the player can be seen but not walked to (on top of a closet, a ledge
+     * Hunting helpers, also used while alert. Call HuntMoveToPlayer() instead of
+     * mpPathfinder->MoveTo() on the last known player position. When the player can be seen but not walked to (on top of a closet, a ledge
      * or other enemies), the enemy goes straight at the spot below the player as far as it can and
      * waits there facing them, instead of walking off to whatever node is closest to them.
      * HuntStartDirect() switches to that right away (e.g. on end of path), HuntUpdateFacePlayer()

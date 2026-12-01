@@ -793,7 +793,8 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
         // Move towards player
         else
         {
-            mpPathfinder->MoveTo(mvLastKnownPlayerPos);
+            HuntResetDirect();
+            HuntMoveToPlayer(0);
             SetMoveSpeed(eLuxEnemyMoveSpeed_Walk);
             //mfForwardSpeed *= 1.2f;
             SendMessage(eLuxEnemyMessage_TimeOut, 0.3f, true); //To update path
@@ -819,6 +820,7 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
     }
 
     mfFOVMul = 1.0f;
+    HuntResetDirect();
     if(mNextState != eLuxEnemyState_BreakDoor)
     {
         SetMoveSpeed(eLuxEnemyMoveSpeed_Walk);
@@ -832,6 +834,8 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
     //Enter
     kLuxOnUpdate
     float fDistToPlayer = DistToPlayer();
+
+    HuntUpdateFacePlayer();
 
     //////////////////////////////
     //Turn towards player
@@ -959,8 +963,10 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
             {
                 fTerror *= 3;
             }
+            //Also hunt when the player is in sight but the piggie can't get any closer to them.
             if(    (fTerror >= 1 && (fDistToPlayer > mfAlertToHuntDistance || mfAlertRunTowardsCount > mfAlertRunTowardsToHuntLimit) ) ||
-                    fDistToPlayer < mfAlertToInstantHuntDistance)
+                    fDistToPlayer < mfAlertToInstantHuntDistance ||
+                    (IsHuntingDirectly() && mpPathfinder->IsMoving() == false && CanSeePlayer()))
             {
                 gpBase->mpPlayer->SetTerror(1.0f);
 
@@ -978,8 +984,13 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
     {
         float fDistToPlayer = DistToPlayer();
 
+        //No way to the player along the nodes, but they can be seen: go right at them.
+        if(apMessage->mlCustomValue == 1 && PlayerIsDetected() && CanSeePlayer())
+        {
+            HuntStartDirect();
+        }
         //Path ended and player is not seen or enemy is stuck (this should only happen when at a distance!
-        if(PlayerIsDetected() == false || (apMessage->mlCustomValue == 1 && fDistToPlayer > 5))
+        else if(PlayerIsDetected() == false || (apMessage->mlCustomValue == 1 && fDistToPlayer > 5))
         {
             if(mbIsTelsa == false)
             {
@@ -1003,7 +1014,7 @@ bool cLuxEnemy_ManPig::StateEventImplement(int alState, eLuxEnemyStateEvent aEve
     kLuxOnMessage(eLuxEnemyMessage_TimeOut)
     if(PlayerIsDetected())
     {
-        mpPathfinder->MoveTo(mvLastKnownPlayerPos);
+        HuntMoveToPlayer(0.3f);
     }
 
     SendMessage(eLuxEnemyMessage_TimeOut, 0.3f, true);
