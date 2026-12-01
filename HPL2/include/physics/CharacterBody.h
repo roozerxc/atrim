@@ -780,6 +780,7 @@ protected:
     float mfClimbHeightAdd;
     bool mbClimbing;
     bool mbAccurateClimbing;
+    bool mbMoveBlocked; //Held back by a collision while trying to move since the last step climb check.
 
     iCharacterBodyCallback *mpCallback;
 

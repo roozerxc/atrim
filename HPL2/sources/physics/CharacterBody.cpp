@@ -370,6 +370,7 @@ iCharacterBody::iCharacterBody(const tString &asName, iPhysicsWorld *apWorld, co
     mfClimbHeightAdd = 0.01f;
     mbClimbing = false;
     mbAccurateClimbing = false;
+    mbMoveBlocked = false;
 
     mfCheckStepClimbCount = 0;
     mfCheckStepClimbInterval = 1 / 20.0f;
@@ -768,6 +769,7 @@ float iCharacterBody::GetMaxNoSlideSlopeAngle()
 void iCharacterBody::ResetClimbing()
 {
     mbClimbing = false;
+    mbMoveBlocked = false;
 }
 
 //-----------------------------------------------------------------------
@@ -1666,6 +1668,18 @@ void iCharacterBody::CheckMoveCollision(const cVector3f &avPosAdd, double adFixe
     if(bCollide)
     {
         mvPosition += vPushBack;
+ 
+        //Note if the push back took away most of the sideways movement, for the step climbing.
+        cVector3f vWantedXZ(avPosAdd.x, 0, avPosAdd.z);
+        float fWanted = vWantedXZ.Length();
+        if(fWanted > 0.0001f)
+        {
+            cVector3f vMovedXZ(avPosAdd.x + vPushBack.x, 0, avPosAdd.z + vPushBack.z);
+            if(cMath::Vector3Dot(vMovedXZ, vWantedXZ) / fWanted < fWanted * 0.5f)
+            {
+                mbMoveBlocked = true;
+            }
+        }
 
         ////////////////////////
         //If the body is in the air, then deduct the speed when hitting an obstacle.
@@ -1738,6 +1752,7 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
     if(fMoveSpeed < 0.3f)
     {
         mfCheckStepClimbCount = mfCheckStepClimbInterval;
+        mbMoveBlocked = false;
         return;
     }
 #endif
@@ -1821,12 +1836,12 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
             continue;
         }
         bool bWalkableSlope = vNormal[i].y >= mfMaxNoSlideSlopeAngleCos;
-        if(vNormal[i].y < 0.95f && bWalkableSlope)
+        if(vNormal[i].y < 0.95f && bWalkableSlope && mbMoveBlocked == false)
         {
             continue;
         }
 
-        if(bWalkableSlope && vNormal[i].y < 0.9999f && cMath::Vector3Dot(vNormal[i], mvLastGroundNormal) > 0.998f)
+        if(bWalkableSlope && mbMoveBlocked == false && vNormal[i].y < 0.9999f && cMath::Vector3Dot(vNormal[i], mvLastGroundNormal) > 0.998f)
         {
             cVector3f vHitPos = vStart[i] - cVector3f(0, fMinDist[i], 0);
             float fPlaneHeightAtBody = vHitPos.y + (vNormal[i].x * (vHitPos.x - mvPosition.x) +
@@ -1860,6 +1875,7 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
     }
 
     mfCheckStepClimbCount = mfCheckStepClimbInterval;
+    mbMoveBlocked = false;
 }
 
 //-----------------------------------------------------------------------
