@@ -32,8 +32,10 @@ public:
     /**
      * Walks in a straight line to avPos (a spot on the floor), without nodes. Only starts if nothing
      * but characters is in the way, else returns false and leaves the current move as it is.
+     * alFreePathFlags says what may be in the way: eAIFreePathFlag_SkipDynamic lets it walk into
+     * doors, to break them.
      */
-    bool MoveStraightTo(const cVector3f& avPos);
+    bool MoveStraightTo(const cVector3f& avPos, tAIFreePathFlag alFreePathFlags = eAIFreePathFlag_SkipCharacters);
     void Stop();
 
     cAINode *GetNodeAtPos(    const cVector3f &avPos, float afMinDistance, float afMaxDistance, bool abGetClosest,

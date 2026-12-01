@@ -186,12 +186,12 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
 
 //-----------------------------------------------------------------------
 
-bool cLuxEnemyPathfinder::MoveStraightTo(const cVector3f& avPos)
+bool cLuxEnemyPathfinder::MoveStraightTo(const cVector3f& avPos, tAIFreePathFlag alFreePathFlags)
 {
     if(mpNodeContainer)
     {
         cVector3f vStart = GetFreePathStartPos();
-        if(mpNodeContainer->FreePath(vStart, avPos + cVector3f(0, 0.1f, 0), -1, eAIFreePathFlag_SkipCharacters) == false)
+        if(mpNodeContainer->FreePath(vStart, avPos + cVector3f(0, 0.1f, 0), -1, alFreePathFlags) == false)
         {
             return false;
         }
