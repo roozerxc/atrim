@@ -11,6 +11,8 @@ class cLuxProp_Lamp_SaveData : public iLuxProp_SaveData
 {
     kSerializableClassInit(cLuxProp_Lamp_SaveData)
 public:
+    cLuxProp_Lamp_SaveData() : mbConnectionLightMultiply(false) {} //Saves from before ConnectionType
+
     bool mbLit;
     bool mbLightConnectionSetup;
 
@@ -18,6 +20,7 @@ public:
     float mfConnectionLightAmount;
     bool mbConnectionLightUseOnColor;
     bool mbConnectionLightUseSpec;
+    bool mbConnectionLightMultiply;
     tString msConnectionLight2;
     float mfConnectionLight2Amount;
     bool mbConnectionLight2UseOnColor;
@@ -42,6 +45,7 @@ public:
     float mfAmount;
     bool mbUseLightOnColor;
     bool mbUseLightSpec;
+    bool mbMultiply; //ConnectionType "Mul" (Amnesia: Remodded 2.0)
 };
 
 typedef std::list<cLuxLampLightConnection_Lamp *> tLuxLampLightConnection_LampList;
@@ -59,7 +63,7 @@ public:
     {
         return mpLight;
     }
-    void AddLamp(cLuxProp_Lamp *apLamp, float afAmount, bool abUseOnColor, bool abUseSpec);
+    void AddLamp(cLuxProp_Lamp *apLamp, float afAmount, bool abUseOnColor, bool abUseSpec, bool abMultiply = false);
     void RemoveLamp(cLuxProp_Lamp *apLamp);
 
 private:
@@ -149,6 +153,7 @@ private:
     float mfConnectionLightAmount;
     bool mbConnectionLightUseOnColor;
     bool mbConnectionLightUseSpec;
+    bool mbConnectionLightMultiply;
     tString msConnectionLight2;
     float mfConnectionLight2Amount;
     bool mbConnectionLight2UseOnColor;

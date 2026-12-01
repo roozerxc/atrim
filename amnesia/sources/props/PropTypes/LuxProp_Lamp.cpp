@@ -72,6 +72,15 @@ void cLuxPropLoader_Lamp::LoadInstanceVariables(iLuxProp *apProp, cResourceVarsO
     pLamp->mbConnectionLightUseOnColor = apInstanceVars->GetVarBool("ConnectionLightUseOnColor", false);
     pLamp->mbConnectionLightUseSpec = apInstanceVars->GetVarBool("ConnectionLightUseSpec", false);
 
+    //Amnesia: Remodded 2.0: "Add" (default) adds the lamp's light to the
+    //connected light, "Mul" multiplies the connected light instead
+    tString sConnectionType = apInstanceVars->GetVarString("ConnectionType", "Add");
+    pLamp->mbConnectionLightMultiply = sConnectionType == "Mul";
+    if(sConnectionType != "Add" && sConnectionType != "Mul")
+    {
+        Error("Lamp '%s' has unknown ConnectionType '%s', using 'Add'!\n", pLamp->GetName().c_str(), sConnectionType.c_str());
+    }
+
     pLamp->msConnectionLight2 = apInstanceVars->GetVarString("ConnectedLight2","");
     pLamp->mfConnectionLight2Amount = apInstanceVars->GetVarFloat("ConnectionLight2Amount",0);
     pLamp->mbConnectionLight2UseOnColor = apInstanceVars->GetVarBool("ConnectionLight2UseOnColor",false);
@@ -129,7 +138,16 @@ void cLuxLampLightConnection::Update(double adFixedDelta)
             lightColor.a = 0;
         }
 
-        finalColor = finalColor + lightColor * pLampConnection->mfAmount * pLampConnection->mpLamp->GetEffectsAlpha();
+        //Same as Remodded: multiplies by the amount and how lit the lamp is,
+        //so the connected light goes dark when the lamp is out
+        if(pLampConnection->mbMultiply)
+        {
+            finalColor = finalColor * (pLampConnection->mfAmount * pLampConnection->mpLamp->GetEffectsAlpha());
+        }
+        else
+        {
+            finalColor = finalColor + lightColor * pLampConnection->mfAmount * pLampConnection->mpLamp->GetEffectsAlpha();
+        }
     }
 
     mpLight->SetDiffuseColor(finalColor);
@@ -137,13 +155,14 @@ void cLuxLampLightConnection::Update(double adFixedDelta)
 
 //-----------------------------------------------------------------------
 
-void cLuxLampLightConnection::AddLamp(cLuxProp_Lamp *apLamp, float afAmount, bool abUseOnColor, bool abUseSpec)
+void cLuxLampLightConnection::AddLamp(cLuxProp_Lamp *apLamp, float afAmount, bool abUseOnColor, bool abUseSpec, bool abMultiply)
 {
     cLuxLampLightConnection_Lamp *pLampConnection = hplNew( cLuxLampLightConnection_Lamp, () );
     pLampConnection->mpLamp = apLamp;
     pLampConnection->mfAmount = afAmount;
     pLampConnection->mbUseLightOnColor = abUseOnColor;
     pLampConnection->mbUseLightSpec = abUseSpec;
+    pLampConnection->mbMultiply = abMultiply;
 
     mlstLamps.push_back(pLampConnection);
 }
@@ -182,6 +201,7 @@ cLuxProp_Lamp::cLuxProp_Lamp(const tString &asName, int alID, cLuxMap *apMap) : 
     mpLightConnection1 = NULL;
     mpLightConnection2 = NULL;
     mbLightConnectionSetup = false;
+    mbConnectionLightMultiply = false;
 }
 
 //-----------------------------------------------------------------------
@@ -517,7 +537,7 @@ void cLuxProp_Lamp::SetupLampLightConnection()
 
         if(pConnectionLight)
         {
-            mpMap->AddLampLightConnection(this, pConnectionLight, mfConnectionLightAmount, mbConnectionLightUseOnColor, mbConnectionLightUseSpec);
+            mpMap->AddLampLightConnection(this, pConnectionLight, mfConnectionLightAmount, mbConnectionLightUseOnColor, mbConnectionLightUseSpec, mbConnectionLightMultiply);
         }
         else
         {
@@ -580,6 +600,7 @@ kSerializeVar(msConnectionLight,            eSerializeType_String)
 kSerializeVar(mfConnectionLightAmount,        eSerializeType_Float32)
 kSerializeVar(mbConnectionLightUseOnColor,    eSerializeType_Bool)
 kSerializeVar(mbConnectionLightUseSpec,        eSerializeType_Bool)
+kSerializeVar(mbConnectionLightMultiply,    eSerializeType_Bool)
 kSerializeVar(msConnectionLight2,			eSerializeType_String)
 kSerializeVar(mfConnectionLight2Amount,		eSerializeType_Float32)
 kSerializeVar(mbConnectionLight2UseOnColor,	eSerializeType_Bool)
@@ -616,6 +637,7 @@ void cLuxProp_Lamp::SaveToSaveData(iLuxEntity_SaveData* apSaveData)
     kCopyToVar(pData, mfConnectionLightAmount);
     kCopyToVar(pData, mbConnectionLightUseOnColor);
     kCopyToVar(pData, mbConnectionLightUseSpec);
+    kCopyToVar(pData, mbConnectionLightMultiply);
     kCopyToVar(pData,msConnectionLight2);
     kCopyToVar(pData,mfConnectionLight2Amount);
     kCopyToVar(pData,mbConnectionLight2UseOnColor);
@@ -645,6 +667,7 @@ void cLuxProp_Lamp::LoadFromSaveData(iLuxEntity_SaveData* apSaveData)
     kCopyFromVar(pData, mfConnectionLightAmount);
     kCopyFromVar(pData, mbConnectionLightUseOnColor);
     kCopyFromVar(pData, mbConnectionLightUseSpec);
+    kCopyFromVar(pData, mbConnectionLightMultiply);
     kCopyFromVar(pData,msConnectionLight2);
     kCopyFromVar(pData,mfConnectionLight2Amount);
     kCopyFromVar(pData,mbConnectionLight2UseOnColor);
