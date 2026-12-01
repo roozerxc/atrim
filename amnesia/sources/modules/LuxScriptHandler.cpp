@@ -628,7 +628,7 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void DisableDeathStartSound()", (void *)DisableDeathStartSound);
 
     AddFunc("void AddNote(string &in asNameAndTextEntry, string &in asImage)", (void *)AddNote);
-    AddFunc("void AddDiary(string &in asNameAndTextEntry, string &in asImage)", (void *)AddDiary);
+    AddFunc("int AddDiary(string &in asNameAndTextEntry, string &in asImage)", (void *)AddDiary);
     AddFunc("void ReturnOpenJournal(bool abOpenJournal)", (void *)ReturnOpenJournal);
 
     AddFunc("void StartPhoneRinging(string &in asName)",(void *)StartPhoneRinging);
@@ -875,6 +875,15 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void SetWorldGravity(float afX, float afY, float afZ)", (void *)SetWorldGravity);
     AddFunc("void ResetWorldGravity()", (void *)ResetWorldGravity);
     AddFunc("void StartDemoEnd()", (void *)StartDemoEnd);
+    AddFunc("void RemoveNote(string &in asNameAndTextEntry)", (void *)RemoveNote);
+    AddFunc("void RemoveAllNotes()", (void *)RemoveAllNotes);
+    AddFunc("void RemoveDiary(string &in asNameAndTextEntry, int alEntryIdx)", (void *)RemoveDiary);
+    AddFunc("void RemoveDiaries(string &in asNameAndTextEntry)", (void *)RemoveDiaries);
+    AddFunc("void RemoveAllDiaries()", (void *)RemoveAllDiaries);
+    AddFunc("int GetTinderboxes()", (void *)GetTinderboxes);
+    AddFunc("void SetTinderboxes(int alAmount)", (void *)SetTinderboxes);
+    AddFunc("void AddTinderboxes(int alAmount)", (void *)AddTinderboxes);
+    AddFunc("void RemoveTinderboxes(int alAmount)", (void *)RemoveTinderboxes);
 }
 //-----------------------------------------------------------------------
 
@@ -2341,10 +2350,13 @@ void __stdcall cLuxScriptHandler::AddNote(string& asNameAndTextEntry, string& as
 
 //-----------------------------------------------------------------------
 
-void __stdcall cLuxScriptHandler::AddDiary(string& asNameAndTextEntry, string& asImage)
+int __stdcall cLuxScriptHandler::AddDiary(string& asNameAndTextEntry, string& asImage)
 {
+    // Returns the entry number, as in Amnesia: Remodded 2.0 (scripts that
+    // ignore it still compile)
     int lReturnNum = 0;
     gpBase->mpJournal->AddDiary(asNameAndTextEntry, asImage, lReturnNum);
+    return lReturnNum;
 }
 
 //-----------------------------------------------------------------------
@@ -5390,4 +5402,54 @@ void __stdcall cLuxScriptHandler::StartDemoEnd()
 {
     // The demo end screen is gone in atrim. Registered so scripts that call
     // it (Remodded mods, old demo maps) still compile.
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::RemoveNote(string& asNameAndTextEntry)
+{
+    gpBase->mpJournal->RemoveNote(asNameAndTextEntry);
+}
+
+void __stdcall cLuxScriptHandler::RemoveAllNotes()
+{
+    gpBase->mpJournal->RemoveAllNotes();
+}
+
+void __stdcall cLuxScriptHandler::RemoveDiary(string& asNameAndTextEntry, int alEntryIdx)
+{
+    gpBase->mpJournal->RemoveDiary(asNameAndTextEntry, alEntryIdx);
+}
+
+void __stdcall cLuxScriptHandler::RemoveDiaries(string& asNameAndTextEntry)
+{
+    gpBase->mpJournal->RemoveDiaries(asNameAndTextEntry);
+}
+
+void __stdcall cLuxScriptHandler::RemoveAllDiaries()
+{
+    gpBase->mpJournal->RemoveAllDiaries();
+}
+
+//-----------------------------------------------------------------------
+
+int __stdcall cLuxScriptHandler::GetTinderboxes()
+{
+    return gpBase->mpPlayer->GetTinderboxes();
+}
+
+// The count never goes below 0, as in Remodded 1.2's RemoveTinderboxes.
+void __stdcall cLuxScriptHandler::SetTinderboxes(int alAmount)
+{
+    gpBase->mpPlayer->SetTinderboxes(cMath::Max(alAmount, 0));
+}
+
+void __stdcall cLuxScriptHandler::AddTinderboxes(int alAmount)
+{
+    SetTinderboxes(gpBase->mpPlayer->GetTinderboxes() + alAmount);
+}
+
+void __stdcall cLuxScriptHandler::RemoveTinderboxes(int alAmount)
+{
+    SetTinderboxes(gpBase->mpPlayer->GetTinderboxes() - alAmount);
 }

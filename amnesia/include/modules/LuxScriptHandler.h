@@ -347,7 +347,7 @@ private:
 
     // Journal
     static void __stdcall AddNote(string& asNameAndTextEntry, string& asImage);
-    static void __stdcall AddDiary(string& asNameAndTextEntry, string& asImage);
+    static int __stdcall AddDiary(string& asNameAndTextEntry, string& asImage);
     /**
      * Only called in the pickup diary callback! If true the journal displays the entry else not.
      */
@@ -685,6 +685,15 @@ private:
     static void __stdcall SetWorldGravity(float afX, float afY, float afZ);
     static void __stdcall ResetWorldGravity();
     static void __stdcall StartDemoEnd();
+    static void __stdcall RemoveNote(string& asNameAndTextEntry);
+    static void __stdcall RemoveAllNotes();
+    static void __stdcall RemoveDiary(string& asNameAndTextEntry, int alEntryIdx);
+    static void __stdcall RemoveDiaries(string& asNameAndTextEntry);
+    static void __stdcall RemoveAllDiaries();
+    static int __stdcall GetTinderboxes();
+    static void __stdcall SetTinderboxes(int alAmount);
+    static void __stdcall AddTinderboxes(int alAmount);
+    static void __stdcall RemoveTinderboxes(int alAmount);
 };
 
 //----------------------------------------------

@@ -752,6 +752,81 @@ cLuxDiary *cLuxJournal::AddDiary(const tString& asNameAndTextEntry, const tStrin
 
 //-----------------------------------------------------------------------
 
+void cLuxJournal::RemoveNote(const tString& asNameAndTextEntry)
+{
+    tString sNameEntry = "Note_" + asNameAndTextEntry + "_Name";
+    for(size_t i = 0; i < mvNotes.size(); ++i)
+    {
+        if(mvNotes[i]->msNameEntry != sNameEntry) continue;
+
+        hplDelete(mvNotes[i]);
+        mvNotes.erase(mvNotes.begin() + i);
+
+        // The last read index may now point at another note
+        if(mlLastReadTextType == 0) mlLastReadTextEntry = -1;
+        return;
+    }
+}
+
+void cLuxJournal::RemoveAllNotes()
+{
+    STLDeleteAll(mvNotes);
+    if(mlLastReadTextType == 0) mlLastReadTextEntry = -1;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxJournal::RemoveDiary(const tString& asNameAndTextEntry, int alEntryIdx)
+{
+    for(size_t i = 0; i < mvDiaryContainers.size(); ++i)
+    {
+        cLuxDiaryContainer *pContainer = mvDiaryContainers[i];
+        if(pContainer->msType != asNameAndTextEntry) continue;
+        if(pContainer->mvDiaries.empty()) return;
+
+        size_t lDiary = pContainer->mvDiaries.size() - 1; // latest entry
+        if(alEntryIdx >= 0)
+        {
+            tString sNameEntry = "Diary_" + asNameAndTextEntry + "_Name" + cString::ToString(alEntryIdx);
+            for(lDiary = 0; lDiary < pContainer->mvDiaries.size(); ++lDiary)
+            {
+                if(pContainer->mvDiaries[lDiary]->msNameEntry == sNameEntry) break;
+            }
+            if(lDiary == pContainer->mvDiaries.size()) return;
+        }
+
+        hplDelete(pContainer->mvDiaries[lDiary]);
+        pContainer->mvDiaries.erase(pContainer->mvDiaries.begin() + lDiary);
+        if(pContainer->mvDiaries.empty()) DestroyDiaryContainer(pContainer);
+
+        if(mlLastReadTextType == 1) mlLastReadTextCat = -1;
+        return;
+    }
+}
+
+void cLuxJournal::RemoveDiaries(const tString& asNameAndTextEntry)
+{
+    for(size_t i = 0; i < mvDiaryContainers.size(); ++i)
+    {
+        if(mvDiaryContainers[i]->msType != asNameAndTextEntry) continue;
+
+        DestroyDiaryContainer(mvDiaryContainers[i]);
+        if(mlLastReadTextType == 1) mlLastReadTextCat = -1;
+        return;
+    }
+}
+
+void cLuxJournal::RemoveAllDiaries()
+{
+    while(mvDiaryContainers.empty() == false)
+    {
+        DestroyDiaryContainer(mvDiaryContainers.back());
+    }
+    if(mlLastReadTextType == 1) mlLastReadTextCat = -1;
+}
+
+//-----------------------------------------------------------------------
+
 bool cLuxJournal::AddQuestNote(const tString& asName, const tString& asNameAndTextEntry)
 {
     for(size_t i = 0; i < mvQuestNotes.size(); ++i)
@@ -1010,6 +1085,15 @@ cLuxDiaryContainer *cLuxJournal::CreateDiaryContainer(const tString& asType)
     pCont->msType = asType;
     mvDiaryContainers.push_back(pCont);
     return pCont;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxJournal::DestroyDiaryContainer(cLuxDiaryContainer *apContainer)
+{
+    // The container's destructor deletes its diaries
+    STLFindAndRemove(mvDiaryContainers, apContainer);
+    hplDelete(apContainer);
 }
 
 //-----------------------------------------------------------------------

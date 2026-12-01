@@ -170,6 +170,14 @@ public:
     cLuxNote *AddNote(const tString& asNameAndTextEntry, const tString& asImage);
     cLuxDiary *AddDiary(const tString& asNameAndTextEntry, const tString& asImage, int &alCurrentEntryIdx);
 
+    // Amnesia: Remodded. alEntryIdx is the number AddDiary returned (1 = first
+    // entry); a negative value removes the latest entry of that diary.
+    void RemoveNote(const tString& asNameAndTextEntry);
+    void RemoveAllNotes();
+    void RemoveDiary(const tString& asNameAndTextEntry, int alEntryIdx);
+    void RemoveDiaries(const tString& asNameAndTextEntry);
+    void RemoveAllDiaries();
+
     bool AddQuestNote(const tString& asName, const tString& asNameAndTextEntry);
     bool DisableQuestNote(const tString& asName);
     cLuxQuestNote *GetQuestNote(const tString& asName);
@@ -198,6 +206,7 @@ public:
 
 private:
     cLuxDiaryContainer *CreateDiaryContainer(const tString& asType);
+    void DestroyDiaryContainer(cLuxDiaryContainer *apContainer);
 
     void SetupLabel(cWidgetLabel *apLabel, const cVector2f& avSize, int alIdx, eLuxJournalState aState, iFontData *apFont = NULL, eFontAlign aFontAlign = eFontAlign_Center);
     void SetupImage(cWidgetImage *apImage, int alIdx, eLuxJournalState aState);
