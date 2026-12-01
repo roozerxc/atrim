@@ -411,6 +411,7 @@ public:
 
     bool mbNoFallDamage;
 
+    tString msCurrentHands;
     tString msCurrentLantern;
     bool mbLanternOn;
     bool mbLanternDisabled;

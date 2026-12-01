@@ -99,6 +99,22 @@ public:
         return mpHandsEntity;
     }
 
+    // Which hands model the player has (Amnesia: Remodded 2.0):
+    // models/player/hands/<name>.ent, "hands" being the vanilla one.
+    // Returns false and keeps the current hands if the file doesn't exist.
+    // A held hand object is put away, the hands are swapped and it is drawn
+    // again.
+    bool SetCurrentHands(const tString& asName);
+    const tString& GetCurrentHands()
+    {
+        return msCurrentHands;
+    }
+
+    // Remodded 1.x numbering: 0 = "hands", N = "hands<N>".
+    // GetHandsIndex returns -1 for hands not named like that.
+    bool SetHandsIndex(int alIndex);
+    int GetHandsIndex();
+
 
 public://Only used by hand object
     float mfHandObjectChargeCount;
@@ -119,6 +135,8 @@ private:
 
     iLuxHandObject *LoadHandObject(const tString& asName);
     void ReleaseLoadedHandFiles();
+    void ReleaseKeptHandsMesh();
+    void SwapHandsEntity();
     iLuxHandObject *CreateObjectFromType(const tString& asName, eLuxHandObjectType aType);
     eLuxHandObjectType ToHandObjectType(const tString& asType);
 
@@ -128,6 +146,10 @@ private:
 
     iLuxHandObject *mpCurrentHandObject;
     std::vector<iLuxHandObject *> mvHandObjects;
+
+    tString msCurrentHands;    // hands the player should have
+    tString msLoadedHands;     // hands mpHandsEntity was made from
+    iLuxHandObject *mpRedrawHandObject; // drawn again after swapping hands
 
     //Root folder of the custom story the hands and hand objects above were loaded for ("" = none).
     //When another story (or none) is started, they are released so the new one's files are used.

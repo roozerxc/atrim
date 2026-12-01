@@ -709,6 +709,10 @@ private:
                                      float afLengthTileAmount, float afLengthTileSize,
                                      string& asSound, float afSoundStartSpeed, float afSoundStopSpeed,
                                      bool abAutoMove, float afAutoMoveAcc, float afAutoMoveMaxSpeed);
+    static void __stdcall SetCurrentHands(string& asHands);
+    static string& __stdcall GetCurrentHands();
+    static void __stdcall SetArm(int alArm);
+    static int __stdcall GetArm();
 };
 
 //----------------------------------------------

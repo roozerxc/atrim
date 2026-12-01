@@ -891,6 +891,10 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("int GetLantern()", (void *)GetLantern);
     AddFunc("void ForceSave(string &in asName)", (void *)ForceSave);
     AddFunc("void CreateRope(string &in asName, string &in asStartArea, string &in asEndArea, string &in asStartBody, string &in asEndBody, float afMinTotalLength, float afMaxTotalLength, float afSegmentLength, float afDamping, float afStrength, float afStiffness, string &in asMaterial, float afRadius, float afLengthTileAmount, float afLengthTileSize, string &in asSound, float afSoundStartSpeed, float afSoundStopSpeed, bool abAutoMove, float afAutoMoveAcc, float afAutoMoveMaxSpeed)", (void *)CreateRope);
+    AddFunc("void SetCurrentHands(string &in asHands)", (void *)SetCurrentHands);
+    AddFunc("string& GetCurrentHands()", (void *)GetCurrentHands);
+    AddFunc("void SetArm(int alArm)", (void *)SetArm);
+    AddFunc("int GetArm()", (void *)GetArm);
 }
 //-----------------------------------------------------------------------
 
@@ -5553,4 +5557,29 @@ void __stdcall cLuxScriptHandler::CreateRope(string& asName,
     pMap->AddEntity(pRope);
     pRope->SetFullGameSave(true);
     pRope->CreateFromScript();
+}
+
+//-----------------------------------------------------------------------
+
+// Remodded 2.0 picks hands by name, 1.x by number (0 = "hands",
+// N = "hands<N>"). Both use the same current hands.
+void __stdcall cLuxScriptHandler::SetCurrentHands(string& asHands)
+{
+    gpBase->mpPlayer->GetHands()->SetCurrentHands(asHands);
+}
+
+string& __stdcall cLuxScriptHandler::GetCurrentHands()
+{
+    gsGlobalTemp = gpBase->mpPlayer->GetHands()->GetCurrentHands();
+    return gsGlobalTemp;
+}
+
+void __stdcall cLuxScriptHandler::SetArm(int alArm)
+{
+    gpBase->mpPlayer->GetHands()->SetHandsIndex(alArm);
+}
+
+int __stdcall cLuxScriptHandler::GetArm()
+{
+    return gpBase->mpPlayer->GetHands()->GetHandsIndex();
 }

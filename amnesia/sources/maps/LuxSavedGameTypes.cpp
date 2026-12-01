@@ -1142,6 +1142,7 @@ cLuxPlayer_SaveData::cLuxPlayer_SaveData()
     mfScriptJumpForceMul = 1.0f;
     mbGlobalSanityDrainDisabled = false;
     mbTerrorSoundMuted = false;
+    msCurrentHands = "hands";
     msCurrentLantern = "lantern";
     mbLanternFlickering = false;
     mfLanternFlickeringSpeed = 1.0f;
@@ -1189,6 +1190,7 @@ void cLuxPlayer_SaveData::FromPlayer(cLuxPlayer *apPlayer)
 
     mvHeadSpinSpeed = apPlayer->mvHeadSpinSpeed;
 
+    msCurrentHands = apPlayer->GetHands()->GetCurrentHands();
     msCurrentLantern = apPlayer->GetHelperLantern()->GetCurrentLantern();
     mbLanternOn = apPlayer->GetHelperLantern()->IsActive();
     mbLanternDisabled = apPlayer->GetHelperLantern()->GetDisabled();
@@ -1409,7 +1411,8 @@ void cLuxPlayer_SaveData::ToPlayer(cLuxMap *apMap, cLuxPlayer *apPlayer)
 
     apPlayer->mvHeadSpinSpeed = mvHeadSpinSpeed;
 
-    // Before SetActive, so the right lantern is put in the player's hand
+    // Before SetActive, so the right hands and lantern are used
+    apPlayer->GetHands()->SetCurrentHands(msCurrentHands);
     apPlayer->GetHelperLantern()->SetCurrentLantern(msCurrentLantern);
     apPlayer->GetHelperLantern()->SetActive(mbLanternOn, false, false);
     apPlayer->GetHelperLantern()->SetDisabled(mbLanternDisabled);
@@ -1687,6 +1690,7 @@ kSerializeVar(mbNoFallDamage, eSerializeType_Bool)
 
 kSerializeVar(mbScriptShowFocusIconAndCrossHair, eSerializeType_Bool)
 
+kSerializeVar(msCurrentHands, eSerializeType_String)
 kSerializeVar(msCurrentLantern, eSerializeType_String)
 kSerializeVar(mbLanternOn, eSerializeType_Bool)
 kSerializeVar(mbLanternDisabled, eSerializeType_Bool)

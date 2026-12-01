@@ -86,6 +86,8 @@ cLuxPlayerHands::cLuxPlayerHands(cLuxPlayer *apPlayer) : iLuxPlayerHelper(apPlay
 
     mpHandsMesh = NULL;
 
+    msCurrentHands = "hands";
+    mpRedrawHandObject = NULL;
 }
 
 cLuxPlayerHands::~cLuxPlayerHands()
@@ -173,6 +175,9 @@ void cLuxPlayerHands::Reset()
     //Init variables
     mpCurrentHandObject = NULL;
     mpHandsEntity = NULL;
+    mpRedrawHandObject = NULL;
+    msCurrentHands = "hands";
+    msLoadedHands = "";
 
     mHandState = eLuxHandsState_Disabled;
     mfHandObjectAlpha = 0;
@@ -205,6 +210,20 @@ void cLuxPlayerHands::Reset()
 
 void cLuxPlayerHands::ReleaseLoadedHandFiles()
 {
+    ReleaseKeptHandsMesh();
+
+    //Reset() above already let go of their entities and meshes
+    STLDeleteAll(mvHandObjects);
+    mpCurrentHandObject = NULL;
+    mpRedrawHandObject = NULL;
+}
+
+//-----------------------------------------------------------------------
+
+//The hands mesh and animations are kept loaded between maps. Let go of them
+//so the next hands entity keeps its own.
+void cLuxPlayerHands::ReleaseKeptHandsMesh()
+{
     if(mpHandsMesh)
     {
         gpBase->mpEngine->GetResources()->GetMeshManager()->Destroy(mpHandsMesh);
@@ -216,10 +235,6 @@ void cLuxPlayerHands::ReleaseLoadedHandFiles()
         gpBase->mpEngine->GetResources()->GetAnimationManager()->Destroy(mvHandAnimations[i]);
     }
     mvHandAnimations.clear();
-
-    //Reset() above already let go of their entities and meshes
-    STLDeleteAll(mvHandObjects);
-    mpCurrentHandObject = NULL;
 }
 
 //-----------------------------------------------------------------------
@@ -235,6 +250,11 @@ void cLuxPlayerHands::Update(double adFixedDelta)
     // Disabled
     if(mHandState == eLuxHandsState_Disabled)
     {
+        //SetCurrentHands put the hand object away, swap the hands now
+        if(msLoadedHands != msCurrentHands)
+        {
+            SwapHandsEntity();
+        }
         return;
     }
     ////////////////////////////
@@ -551,6 +571,9 @@ iLuxHandObject *cLuxPlayerHands::GetHandObject(const tString& asName)
 
 void cLuxPlayerHands::SetCurrentHandObject(iLuxHandObject *apObject)
 {
+    //Any change of hand object cancels drawing one again after a hands swap
+    mpRedrawHandObject = NULL;
+
     if(mpCurrentHandObject == apObject)
     {
         return;
@@ -623,7 +646,13 @@ void cLuxPlayerHands::CreateHandEntity(cLuxMap *apMap)
 
     {
         cLuxCustomStoryHandFilesScope storyFilesFirst;
-        apMap->GetWorld()->CreateEntity("PlayerHands", cMatrixf::Identity, "models/player/hands/hands.ent");
+        apMap->GetWorld()->CreateEntity("PlayerHands", cMatrixf::Identity, "models/player/hands/" + msCurrentHands + ".ent");
+        if(mpHandsEntity == NULL && msCurrentHands != "hands")
+        {
+            Error("Could not load player hands 'models/player/hands/%s.ent', using the normal hands!\n", msCurrentHands.c_str());
+            msCurrentHands = "hands";
+            apMap->GetWorld()->CreateEntity("PlayerHands", cMatrixf::Identity, "models/player/hands/hands.ent");
+        }
     }
     if(mpHandsEntity == NULL)
     {
@@ -631,6 +660,7 @@ void cLuxPlayerHands::CreateHandEntity(cLuxMap *apMap)
         //and the hands code dereferences it everywhere, so stop with a readable message instead.
         FatalError("Could not load player hands entity 'models/player/hands/hands.ent'!\nCheck the log for the XML error.\n");
     }
+    msLoadedHands = msCurrentHands;
     mpHandsEntity->SetVisible(false);
     mpHandsEntity->Stop();
     mpHandsEntity->SetRenderFlagBit(eRenderableFlag_ShadowCaster, false);
@@ -640,6 +670,101 @@ void cLuxPlayerHands::CreateHandEntity(cLuxMap *apMap)
     //camera as it is rendered, so they follow per frame mouse look without lagging behind.
     mpHandsEntity->SetRenderInterpCamera(mpPlayer->GetCamera());
 }
+
+//Makes the hands entity again from msCurrentHands. Only done while the hands
+//are disabled (nothing held), then draws mpRedrawHandObject if it is set.
+void cLuxPlayerHands::SwapHandsEntity()
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap == NULL || mpHandsEntity == NULL)
+    {
+        return;
+    }
+
+    iLuxHandObject *pRedraw = mpRedrawHandObject;
+
+    DestroyWorldEntities(pMap); //hands and all hand object entities
+    ReleaseKeptHandsMesh();
+    CreateHandEntity(pMap);
+
+    mlstCamRotations.clear();
+    mbSwayValid = false;
+
+    if(pRedraw)
+    {
+        SetCurrentHandObject(pRedraw);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxPlayerHands::SetCurrentHands(const tString& asName)
+{
+    tString sName = asName == "" ? "hands" : asName;
+    if(sName == msCurrentHands)
+    {
+        return true;
+    }
+
+    ///////////////////////
+    //Check that the file exists
+    {
+        cLuxCustomStoryHandFilesScope storyFilesFirst;
+        tString sFile = "models/player/hands/" + sName + ".ent";
+        if(gpBase->mpEngine->GetResources()->GetFileSearcher()->GetFilePath(sFile) == _W(""))
+        {
+            Error("Can't find player hands '%s', keeping '%s'!\n", sFile.c_str(), msCurrentHands.c_str());
+            return false;
+        }
+    }
+
+    msCurrentHands = sName;
+
+    //Not in a map yet: CreateHandEntity uses msCurrentHands
+    if(mpHandsEntity == NULL)
+    {
+        return true;
+    }
+
+    ///////////////////////
+    //Swap now, or put away what is held and swap in Update
+    if(mHandState == eLuxHandsState_Disabled)
+    {
+        SwapHandsEntity();
+    }
+    else
+    {
+        iLuxHandObject *pHeld = mpCurrentHandObject;
+        SetCurrentHandObject(NULL);
+        mpRedrawHandObject = pHeld;
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxPlayerHands::SetHandsIndex(int alIndex)
+{
+    return SetCurrentHands(alIndex == 0 ? tString("hands") : "hands" + cString::ToString(alIndex));
+}
+
+int cLuxPlayerHands::GetHandsIndex()
+{
+    if(msCurrentHands == "hands")
+    {
+        return 0;
+    }
+
+    tString sNumber = cString::Sub(msCurrentHands, 5, -1);
+    if(cString::Sub(msCurrentHands, 0, 5) != "hands" || sNumber == "" ||
+       sNumber.find_first_not_of("0123456789") != tString::npos)
+    {
+        return -1;
+    }
+    return cString::ToInt(sNumber.c_str(), -1);
+}
+
+//-----------------------------------------------------------------------
 
 void cLuxPlayerHands::DestroyHandEntity(cLuxMap *apMap)
 {
