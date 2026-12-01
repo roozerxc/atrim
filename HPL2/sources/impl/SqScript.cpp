@@ -142,6 +142,9 @@ bool cSqScript::CreateFromFile(const tWString& asFileName, tString *apCompileMes
         return false;
     }
 
+    builder.DefineWord("ATRIM");
+    builder.DefineWord("REMODDED");
+
     std::string sFileName = cString::To8Char(asFileName);
     std::string sScriptData(pCharBuffer, lLength);
 
