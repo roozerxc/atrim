@@ -371,6 +371,8 @@ iCharacterBody::iCharacterBody(const tString &asName, iPhysicsWorld *apWorld, co
     mbClimbing = false;
     mbAccurateClimbing = false;
     mbMoveBlocked = false;
+    mbHitObstacle = false;
+    mvObstacleDir = 0;
 
     mfCheckStepClimbCount = 0;
     mfCheckStepClimbInterval = 1 / 20.0f;
@@ -770,6 +772,7 @@ void iCharacterBody::ResetClimbing()
 {
     mbClimbing = false;
     mbMoveBlocked = false;
+    mbHitObstacle = false;
 }
 
 //-----------------------------------------------------------------------
@@ -1679,6 +1682,16 @@ void iCharacterBody::CheckMoveCollision(const cVector3f &avPosAdd, double adFixe
             {
                 mbMoveBlocked = true;
             }
+
+            //Remember which way the thing pushing back is, so step climbing can look for a step there
+            //and not only straight ahead.
+            cVector3f vPushXZ(vPushBack.x, 0, vPushBack.z);
+            float fPush = vPushXZ.Length();
+            if(fPush > fWanted * 0.1f && cMath::Vector3Dot(vPushXZ, vWantedXZ) < 0)
+            {
+                mbHitObstacle = true;
+                mvObstacleDir = vPushXZ * (-1.0f / fPush);
+            }
         }
 
         ////////////////////////
@@ -1753,6 +1766,7 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
     {
         mfCheckStepClimbCount = mfCheckStepClimbInterval;
         mbMoveBlocked = false;
+        mbHitObstacle = false;
         return;
     }
 #endif
@@ -1765,26 +1779,43 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
     //The direction of the movement.
     cVector3f vMoveDir = cMath::Vector3Normalize(avPosAdd);
 
-    cVector3f vStepAdd[3];
-    cVector3f vStart[3];
-    cVector3f vEnd[3];
-    cVector3f vNormal[3];
-    bool bCollided[3];
-    float fMinDist[3];
+    cVector3f vStepAdd[4];
+    cVector3f vStepDir[4];
+    cVector3f vStart[4];
+    cVector3f vEnd[4];
+    cVector3f vNormal[4];
+    bool bCollided[4];
+    float fMinDist[4];
     int lNumRays = mbAccurateClimbing ? 3 : 1;
 
     /////////////////////////////////
     //Calculate the different movements
     vStepAdd[0] = vMoveDir * (fRadius + fForwadAdd);
+    vStepDir[0] = vMoveDir;
 
     if(mbAccurateClimbing)
     {
         cVector3f vRightDir = cMath::MatrixMul(cMath::MatrixRotateY(kPi4f), vMoveDir);
         vStepAdd[1] = (vRightDir * fRadius) + (vMoveDir * fForwadAdd);
+        vStepDir[1] = vMoveDir;
 
         cVector3f vLeftDir = cMath::MatrixMul(cMath::MatrixRotateY(-kPi4f), vMoveDir);
         vStepAdd[2] = (vLeftDir * fRadius) + (vMoveDir * fForwadAdd);
+        vStepDir[2] = vMoveDir;
     }
+
+#if !HPL_CHARACTERBODY_BROKEN
+    //Also look right at whatever pushed the body back. Only looking straight ahead missed any edge met
+    //at more than about 30 degrees: the point ahead was still in front of the edge, the ray hit the
+    //floor and the body slid along the edge instead of stepping onto it. E.g. the unhinged prison door
+    //lying at an angle across the corridor in The Great Work's 03_cells.
+    if(mbHitObstacle)
+    {
+        vStepAdd[lNumRays] = mvObstacleDir * (fRadius + fForwadAdd);
+        vStepDir[lNumRays] = mvObstacleDir;
+        ++lNumRays;
+    }
+#endif
 
     /////////////////////////////////
     //Shot the rays
@@ -1855,7 +1886,7 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
         if(fHeight <= fMaxHeight && fHeight > 0.01f)
         {
             //Check if there is any collision on the new pos
-            cVector3f vStepPos = mvPosition + cVector3f(0, fHeight + mfClimbHeightAdd, 0) + (vMoveDir * fForwadAdd * mfClimbForwardMul);
+            cVector3f vStepPos = mvPosition + cVector3f(0, fHeight + mfClimbHeightAdd, 0) + (vStepDir[i] * fForwadAdd * mfClimbForwardMul);
 
             if(CheckCharacterFits(vStepPos))
             {
@@ -1876,6 +1907,7 @@ void iCharacterBody::CheckStepClimbing(const cVector3f &avPosAdd, double adFixed
 
     mfCheckStepClimbCount = mfCheckStepClimbInterval;
     mbMoveBlocked = false;
+    mbHitObstacle = false;
 }
 
 //-----------------------------------------------------------------------

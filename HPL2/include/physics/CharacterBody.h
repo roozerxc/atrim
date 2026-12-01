@@ -781,6 +781,8 @@ protected:
     bool mbClimbing;
     bool mbAccurateClimbing;
     bool mbMoveBlocked; //Held back by a collision while trying to move since the last step climb check.
+    bool mbHitObstacle; //Pushed back against the movement since the last step climb check...
+    cVector3f mvObstacleDir; //...towards this (sideways) direction.
 
     iCharacterBodyCallback *mpCallback;
 
