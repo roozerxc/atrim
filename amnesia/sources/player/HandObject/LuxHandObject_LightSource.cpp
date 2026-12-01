@@ -90,12 +90,18 @@ void cLuxHandObject_LightSource::LoadImplementedVars(cXmlElement *apVarsElem)
 
     msSkipSwaySubMesh = apVarsElem->GetAttributeString("SkipSwaySubMesh", "");
 
-    // Lantern sounds and oil use. Attribute names as in Amnesia: Remodded 2.0.
+    // Lantern sounds and oil use, with the attribute names of Amnesia:
+    // Remodded 2.0 (OnSound), else of Remodded 1.x (LanternOnSound), else
+    // Player_Lantern in game.cfg.
     cConfigFile *pGameCfg = gpBase->mpGameCfg;
-    msTurnOnSound = apVarsElem->GetAttributeString("OnSound", pGameCfg->GetString("Player_Lantern", "TurnOnSound", ""));
-    msTurnOffSound = apVarsElem->GetAttributeString("OffSound", pGameCfg->GetString("Player_Lantern", "TurnOffSound", ""));
-    msOutOfOilSound = apVarsElem->GetAttributeString("NoOilSound", pGameCfg->GetString("Player_Lantern", "OutOfOilSound", ""));
-    mfFuelDrainSpeed = apVarsElem->GetAttributeFloat("FuelDrainSpeed", pGameCfg->GetFloat("Player_Lantern", "LowerOilSpeed", 0));
+    msTurnOnSound = apVarsElem->GetAttributeString("OnSound",
+                    apVarsElem->GetAttributeString("LanternOnSound", pGameCfg->GetString("Player_Lantern", "TurnOnSound", "")));
+    msTurnOffSound = apVarsElem->GetAttributeString("OffSound",
+                     apVarsElem->GetAttributeString("LanternOffSound", pGameCfg->GetString("Player_Lantern", "TurnOffSound", "")));
+    msOutOfOilSound = apVarsElem->GetAttributeString("NoOilSound",
+                      apVarsElem->GetAttributeString("LanternNoOilSound", pGameCfg->GetString("Player_Lantern", "OutOfOilSound", "")));
+    mfFuelDrainSpeed = apVarsElem->GetAttributeFloat("FuelDrainSpeed",
+                       apVarsElem->GetAttributeFloat("LanternOilDrainSpeed", pGameCfg->GetFloat("Player_Lantern", "LowerOilSpeed", 0)));
 }
 
 //-----------------------------------------------------------------------
