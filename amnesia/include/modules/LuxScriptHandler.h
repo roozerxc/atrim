@@ -694,6 +694,10 @@ private:
     static void __stdcall SetTinderboxes(int alAmount);
     static void __stdcall AddTinderboxes(int alAmount);
     static void __stdcall RemoveTinderboxes(int alAmount);
+    static void __stdcall SetCurrentLantern(string& asLantern);
+    static string& __stdcall GetCurrentLantern();
+    static void __stdcall SetLantern(int alLantern);
+    static int __stdcall GetLantern();
 };
 
 //----------------------------------------------

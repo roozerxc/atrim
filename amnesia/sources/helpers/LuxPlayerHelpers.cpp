@@ -17,6 +17,7 @@
 #include "LuxInputHandler.h"
 #include "LuxSaveHandler.h"
 #include "LuxPlayerHands.h"
+#include "LuxHandObject_LightSource.h"
 #include "LuxPostEffects.h"
 #include "LuxProgressLogHandler.h"
 #include "LuxDebugHandler.h"
@@ -1983,6 +1984,7 @@ void cLuxPlayerLantern::OnStart()
 }
 void cLuxPlayerLantern::Reset()
 {
+    msCurrentLantern = "lantern";
     mbDisabled = false;
     mbActive = false;
     mpLight = NULL;
@@ -2031,12 +2033,15 @@ void cLuxPlayerLantern::Update(double adFixedDelta)
     // Lower oil
     if(mbActive && gpBase->mpEffectHandler->GetEmotionFlash()->IsActive() == false)
     {
+        cLuxHandObject_LightSource *pLantern = GetLanternHandObject();
+        float fLowerOilSpeed = pLantern ? pLantern->GetFuelDrainSpeed() : mfLowerOilSpeed;
+
         float fOil = mpPlayer->GetLampOil();
-        fOil -= mfLowerOilSpeed * (float)adFixedDelta;
+        fOil -= fLowerOilSpeed * (float)adFixedDelta;
         if(fOil <= 0)
         {
             fOil = 0;
-            gpBase->mpHelpFuncs->PlayGuiSoundData(msOutOfOilSound, eSoundEntryType_Gui);
+            gpBase->mpHelpFuncs->PlayGuiSoundData(GetOutOfOilSound(), eSoundEntryType_Gui);
             SetActive(false, true);
         }
         mpPlayer->SetLampOil(fOil);
@@ -2136,7 +2141,7 @@ void cLuxPlayerLantern::SetActive(bool abX, bool abUseEffects, bool abCheckForOi
         if(abUseEffects)
         {
             gpBase->mpHintHandler->Add("LanternNoOil", kTranslate("Hints", "LanternNoOil"), 0);
-            gpBase->mpHelpFuncs->PlayGuiSoundData(msOutOfOilSound, eSoundEntryType_Gui);
+            gpBase->mpHelpFuncs->PlayGuiSoundData(GetOutOfOilSound(), eSoundEntryType_Gui);
         }
         return;
     }
@@ -2149,14 +2154,14 @@ void cLuxPlayerLantern::SetActive(bool abX, bool abUseEffects, bool abCheckForOi
     {
         if(abUseEffects)
         {
-            gpBase->mpHelpFuncs->PlayGuiSoundData(msTurnOnSound, eSoundEntryType_Gui);
+            gpBase->mpHelpFuncs->PlayGuiSoundData(GetTurnOnSound(), eSoundEntryType_Gui);
         }
     }
     else
     {
         if(abUseEffects)
         {
-            gpBase->mpHelpFuncs->PlayGuiSoundData(msTurnOffSound, eSoundEntryType_Gui);
+            gpBase->mpHelpFuncs->PlayGuiSoundData(GetTurnOffSound(), eSoundEntryType_Gui);
         }
     }
 
@@ -2164,7 +2169,7 @@ void cLuxPlayerLantern::SetActive(bool abX, bool abUseEffects, bool abCheckForOi
     // Hand
     if(mbActive)
     {
-        mpPlayer->GetHands()->SetActiveHandObject("lantern");
+        mpPlayer->GetHands()->SetActiveHandObject(msCurrentLantern);
     }
     else
     {
@@ -2191,6 +2196,92 @@ void cLuxPlayerLantern::SetDisabled(bool abX)
     {
         SetActive(false, true);
     }
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxPlayerLantern::SetCurrentLantern(const tString& asName)
+{
+    tString sName = asName == "" ? "lantern" : asName;
+    if(sName == msCurrentLantern)
+    {
+        return true;
+    }
+
+    iLuxHandObject *pObject = mpPlayer->GetHands()->GetHandObject(sName);
+    if(pObject == NULL || pObject->GetType() != eLuxHandObjectType_LightSource)
+    {
+        Error("Can't use '%s' as the lantern, it is not a LightSource hand object! Keeping '%s'.\n",
+              sName.c_str(), msCurrentLantern.c_str());
+        return false;
+    }
+
+    msCurrentLantern = sName;
+
+    // Swap the lantern in the player's hand right away if it is lit.
+    // (Remodded waited until the lantern was put away.)
+    if(mbActive)
+    {
+        mpPlayer->GetHands()->SetActiveHandObject(msCurrentLantern);
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxPlayerLantern::SetLanternIndex(int alIndex)
+{
+    return SetCurrentLantern(alIndex == 0 ? tString("lantern") : "lantern" + cString::ToString(alIndex));
+}
+
+int cLuxPlayerLantern::GetLanternIndex()
+{
+    if(msCurrentLantern == "lantern")
+    {
+        return 0;
+    }
+
+    tString sNumber = cString::Sub(msCurrentLantern, 7, -1);
+    if(cString::Sub(msCurrentLantern, 0, 7) != "lantern" || sNumber == "" ||
+       sNumber.find_first_not_of("0123456789") != tString::npos)
+    {
+        return -1;
+    }
+    return cString::ToInt(sNumber.c_str(), -1);
+}
+
+//-----------------------------------------------------------------------
+
+cLuxHandObject_LightSource *cLuxPlayerLantern::GetLanternHandObject()
+{
+    iLuxHandObject *pObject = mpPlayer->GetHands()->GetHandObject(msCurrentLantern);
+    if(pObject == NULL || pObject->GetType() != eLuxHandObjectType_LightSource)
+    {
+        return NULL;
+    }
+    return static_cast<cLuxHandObject_LightSource *>(pObject);
+}
+
+//-----------------------------------------------------------------------
+
+// Sounds of the current lantern, or the game.cfg ones if it can't be loaded
+
+const tString& cLuxPlayerLantern::GetTurnOnSound()
+{
+    cLuxHandObject_LightSource *pLantern = GetLanternHandObject();
+    return pLantern ? pLantern->GetTurnOnSound() : msTurnOnSound;
+}
+
+const tString& cLuxPlayerLantern::GetTurnOffSound()
+{
+    cLuxHandObject_LightSource *pLantern = GetLanternHandObject();
+    return pLantern ? pLantern->GetTurnOffSound() : msTurnOffSound;
+}
+
+const tString& cLuxPlayerLantern::GetOutOfOilSound()
+{
+    cLuxHandObject_LightSource *pLantern = GetLanternHandObject();
+    return pLantern ? pLantern->GetOutOfOilSound() : msOutOfOilSound;
 }
 
 //-----------------------------------------------------------------------

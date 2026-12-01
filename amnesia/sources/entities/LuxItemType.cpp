@@ -259,6 +259,18 @@ bool cLuxItemType_Lantern::BeforeAddItem(cLuxInventory_Item *apItem)
 void cLuxItemType_Lantern::OnUse(cLuxInventory_Item *apItem, int alSlotIndex)
 {
     cLuxPlayerLantern *pLantern = gpBase->mpPlayer->GetHelperLantern();
+
+    // Lantern items with LanternUseHandObject switch to their own lantern.
+    // Using a different lantern while one is lit swaps it and keeps it lit.
+    if(apItem->GetStringVal() == "true" && apItem->GetExtraStringVal() != pLantern->GetCurrentLantern())
+    {
+        bool bWasActive = pLantern->IsActive();
+        if(pLantern->SetCurrentLantern(apItem->GetExtraStringVal()) && bWasActive)
+        {
+            return;
+        }
+    }
+
     pLantern->SetActive(!pLantern->IsActive(), true);
 }
 

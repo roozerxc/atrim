@@ -89,6 +89,13 @@ void cLuxHandObject_LightSource::LoadImplementedVars(cXmlElement *apVarsElem)
     mfSwayCameraRollMul = apVarsElem->GetAttributeFloat("SwayCameraRollMul", 0);
 
     msSkipSwaySubMesh = apVarsElem->GetAttributeString("SkipSwaySubMesh", "");
+
+    // Lantern sounds and oil use. Attribute names as in Amnesia: Remodded 2.0.
+    cConfigFile *pGameCfg = gpBase->mpGameCfg;
+    msTurnOnSound = apVarsElem->GetAttributeString("OnSound", pGameCfg->GetString("Player_Lantern", "TurnOnSound", ""));
+    msTurnOffSound = apVarsElem->GetAttributeString("OffSound", pGameCfg->GetString("Player_Lantern", "TurnOffSound", ""));
+    msOutOfOilSound = apVarsElem->GetAttributeString("NoOilSound", pGameCfg->GetString("Player_Lantern", "OutOfOilSound", ""));
+    mfFuelDrainSpeed = apVarsElem->GetAttributeFloat("FuelDrainSpeed", pGameCfg->GetFloat("Player_Lantern", "LowerOilSpeed", 0));
 }
 
 //-----------------------------------------------------------------------

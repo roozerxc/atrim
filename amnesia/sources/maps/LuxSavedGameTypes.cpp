@@ -1142,6 +1142,9 @@ cLuxPlayer_SaveData::cLuxPlayer_SaveData()
     mfScriptJumpForceMul = 1.0f;
     mbGlobalSanityDrainDisabled = false;
     mbTerrorSoundMuted = false;
+    msCurrentLantern = "lantern";
+    mbLanternFlickering = false;
+    mfLanternFlickeringSpeed = 1.0f;
 }
 
 cLuxPlayer_SaveData::~cLuxPlayer_SaveData()
@@ -1186,14 +1189,13 @@ void cLuxPlayer_SaveData::FromPlayer(cLuxPlayer *apPlayer)
 
     mvHeadSpinSpeed = apPlayer->mvHeadSpinSpeed;
 
+    msCurrentLantern = apPlayer->GetHelperLantern()->GetCurrentLantern();
     mbLanternOn = apPlayer->GetHelperLantern()->IsActive();
     mbLanternDisabled = apPlayer->GetHelperLantern()->GetDisabled();
 
-    iLuxHandObject * handObject = apPlayer->GetHands()->GetHandObject("lantern");
-
-    if(handObject)
+    cLuxHandObject_LightSource *lantern = apPlayer->GetHelperLantern()->GetLanternHandObject();
+    if(lantern)
     {
-        cLuxHandObject_LightSource * lantern = (cLuxHandObject_LightSource *) handObject;
         mbLanternFlickering = lantern->GetFlickering();
         mfLanternFlickeringSpeed = lantern->GetFlickeringSpeed();
     }
@@ -1407,14 +1409,14 @@ void cLuxPlayer_SaveData::ToPlayer(cLuxMap *apMap, cLuxPlayer *apPlayer)
 
     apPlayer->mvHeadSpinSpeed = mvHeadSpinSpeed;
 
+    // Before SetActive, so the right lantern is put in the player's hand
+    apPlayer->GetHelperLantern()->SetCurrentLantern(msCurrentLantern);
     apPlayer->GetHelperLantern()->SetActive(mbLanternOn, false, false);
     apPlayer->GetHelperLantern()->SetDisabled(mbLanternDisabled);
 
-    iLuxHandObject * handObject = apPlayer->GetHands()->GetHandObject("lantern");
-
-    if(handObject)
+    cLuxHandObject_LightSource *lantern = apPlayer->GetHelperLantern()->GetLanternHandObject();
+    if(lantern)
     {
-        cLuxHandObject_LightSource * lantern = (cLuxHandObject_LightSource *) handObject;
         lantern->SetFlickering(mbLanternFlickering);
         lantern->SetFlickeringSpeed(mfLanternFlickeringSpeed);
     }
@@ -1685,6 +1687,7 @@ kSerializeVar(mbNoFallDamage, eSerializeType_Bool)
 
 kSerializeVar(mbScriptShowFocusIconAndCrossHair, eSerializeType_Bool)
 
+kSerializeVar(msCurrentLantern, eSerializeType_String)
 kSerializeVar(mbLanternOn, eSerializeType_Bool)
 kSerializeVar(mbLanternDisabled, eSerializeType_Bool)
 

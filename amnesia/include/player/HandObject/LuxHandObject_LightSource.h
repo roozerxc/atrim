@@ -49,10 +49,34 @@ public:
         return mfFlickeringSpeed;
     }
 
+    // Per-lantern settings (Amnesia: Remodded 2.0). Read from the .ho file's
+    // Settings, defaulting to Player_Lantern in game.cfg.
+    const tString& GetTurnOnSound()
+    {
+        return msTurnOnSound;
+    }
+    const tString& GetTurnOffSound()
+    {
+        return msTurnOffSound;
+    }
+    const tString& GetOutOfOilSound()
+    {
+        return msOutOfOilSound;
+    }
+    float GetFuelDrainSpeed()
+    {
+        return mfFuelDrainSpeed;
+    }
+
 private:
     void UpdateSwayPhysics(double adFixedDelta);
     float UpdateFlickering(double adFixedDelta);
     void StopDroneSound();
+
+    tString msTurnOnSound;
+    tString msTurnOffSound;
+    tString msOutOfOilSound;
+    float mfFuelDrainSpeed;
 
     bool mbFlickering;
     float mfFlickeringSpeed;

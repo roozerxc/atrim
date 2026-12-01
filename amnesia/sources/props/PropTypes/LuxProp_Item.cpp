@@ -65,6 +65,14 @@ void cLuxPropLoader_Item::LoadVariables(iLuxProp *apProp, cXmlElement *apRootEle
     {
         pItem->mfAmount = GetVarFloat("OilAmount", 0);
     }
+    ///////////////////////////
+    // Lantern (Amnesia: Remodded 2.0): the item can pick which lantern
+    // hand object the player uses
+    else if(pItem->mItemType == eLuxItemType_Lantern)
+    {
+        pItem->msVal = GetVarBool("LanternUseHandObject", false) ? "true" : "false";
+        pItem->msExtraVal = GetVarString("LanternHandObject", "lantern");
+    }
 }
 
 //-----------------------------------------------------------------------

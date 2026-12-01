@@ -411,6 +411,7 @@ public:
 
     bool mbNoFallDamage;
 
+    tString msCurrentLantern;
     bool mbLanternOn;
     bool mbLanternDisabled;
     bool mbLanternFlickering;

@@ -884,6 +884,10 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void SetTinderboxes(int alAmount)", (void *)SetTinderboxes);
     AddFunc("void AddTinderboxes(int alAmount)", (void *)AddTinderboxes);
     AddFunc("void RemoveTinderboxes(int alAmount)", (void *)RemoveTinderboxes);
+    AddFunc("void SetCurrentLantern(string &in asLantern)", (void *)SetCurrentLantern);
+    AddFunc("string& GetCurrentLantern()", (void *)GetCurrentLantern);
+    AddFunc("void SetLantern(int alLantern)", (void *)SetLantern);
+    AddFunc("int GetLantern()", (void *)GetLantern);
 }
 //-----------------------------------------------------------------------
 
@@ -2310,13 +2314,10 @@ void __stdcall cLuxScriptHandler::SetLanternLitCallback(string &asCallback)
 
 void __stdcall cLuxScriptHandler::SetLanternFlickerActive(bool abX)
 {
-    iLuxHandObject * object = gpBase->mpPlayer->GetHands()->GetHandObject("lantern");
-
-    if ( object )
+    cLuxHandObject_LightSource *lantern = gpBase->mpPlayer->GetHelperLantern()->GetLanternHandObject();
+    if(lantern)
     {
-        cLuxHandObject_LightSource * lantern = (cLuxHandObject_LightSource *)object;
-
-        lantern->SetFlickering( abX );
+        lantern->SetFlickering(abX);
     }
 }
 
@@ -5462,4 +5463,29 @@ void __stdcall cLuxScriptHandler::AddTinderboxes(int alAmount)
 void __stdcall cLuxScriptHandler::RemoveTinderboxes(int alAmount)
 {
     SetTinderboxes(gpBase->mpPlayer->GetTinderboxes() - alAmount);
+}
+
+//-----------------------------------------------------------------------
+
+// Remodded 2.0 picks lanterns by hand object name, 1.x by number
+// (0 = "lantern", N = "lantern<N>"). Both use the same current lantern.
+void __stdcall cLuxScriptHandler::SetCurrentLantern(string& asLantern)
+{
+    gpBase->mpPlayer->GetHelperLantern()->SetCurrentLantern(asLantern);
+}
+
+string& __stdcall cLuxScriptHandler::GetCurrentLantern()
+{
+    gsGlobalTemp = gpBase->mpPlayer->GetHelperLantern()->GetCurrentLantern();
+    return gsGlobalTemp;
+}
+
+void __stdcall cLuxScriptHandler::SetLantern(int alLantern)
+{
+    gpBase->mpPlayer->GetHelperLantern()->SetLanternIndex(alLantern);
+}
+
+int __stdcall cLuxScriptHandler::GetLantern()
+{
+    return gpBase->mpPlayer->GetHelperLantern()->GetLanternIndex();
 }

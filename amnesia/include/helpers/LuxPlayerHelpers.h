@@ -8,6 +8,7 @@
 //----------------------------------------------
 
 class cLuxPlayer;
+class cLuxHandObject_LightSource;
 
 //----------------------------------------------
 
@@ -481,7 +482,28 @@ public:
         return mpLight;
     }
 
+    // Which lantern hand object the player uses (Amnesia: Remodded 2.0).
+    // "lantern" is the vanilla one. Returns false and keeps the current
+    // lantern if asName is not a LightSource hand object.
+    bool SetCurrentLantern(const tString& asName);
+    const tString& GetCurrentLantern()
+    {
+        return msCurrentLantern;
+    }
+
+    // Remodded 1.x numbering: 0 = "lantern", N = "lantern<N>".
+    // GetLanternIndex returns -1 for lanterns not named like that.
+    bool SetLanternIndex(int alIndex);
+    int GetLanternIndex();
+
+    // The current lantern's hand object, or NULL if it can't be loaded.
+    cLuxHandObject_LightSource *GetLanternHandObject();
+
 private:
+    const tString& GetTurnOnSound();
+    const tString& GetTurnOffSound();
+    const tString& GetOutOfOilSound();
+
     cColor mDefaultColor;
     float mfRadius;
     tString msGobo;
@@ -493,6 +515,8 @@ private:
     tString msDisabledSound;
     float mfLowerOilSpeed;
     float mfFadeLightOilAmount;
+
+    tString msCurrentLantern;
 
     bool mbDisabled;
     bool mbActive;
