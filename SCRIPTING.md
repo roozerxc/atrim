@@ -28,6 +28,7 @@ Anything that's not listed here works exactly as described on the [Frictional Ga
   - [Buttons](#buttons)
   - [Phones](#phones)
   - [Enemies](#enemies)
+- [Amnesia: Remodded functions](#amnesia-remodded-functions)
 - [Changed and fixed functions](#changed-and-fixed-functions)
 - [Removed and no-op functions](#removed-and-no-op-functions)
 - [Quick reference](#quick-reference)
@@ -45,6 +46,23 @@ Map scripts can include other script files, like in *Amnesia: The Dark Descent* 
 ```
 
 A relative path is resolved from the folder of the script that contains the `#include`. Each file is only included once, even if several scripts include it.
+
+### `#if` blocks
+
+Code between `#if WORD` and `#endif` is only compiled when the client defines `WORD`. atrim defines two words:
+
+| Word | Defined since | Meaning |
+|---|---|---|
+| `ATRIM` | v1.4.666+ | The script runs on atrim. |
+| `REMODDED` | v1.4.666+ | The client supports the *Amnesia: Remodded* script API. atrim defines it so scripts made for Remodded compile with their Remodded-only code. |
+
+```cpp
+#if ATRIM
+    // atrim-only calls
+#endif
+```
+
+There is no `#else`, and `#if` takes a single word. To run different code on other clients, wrap only the extra calls in `#if`.
 
 ### `OnUpdate(float afStep)`
 
@@ -608,9 +626,267 @@ void AddEnemyPatrolNode(string &in asEnemyName, string &in asNodeName, float afW
 A new overload of `AddEnemyPatrolNode` that sets whether the animation at the node loops. The 4-parameter version still works and loops, as in vanilla.
 
 ---
+ 
+## Amnesia: Remodded functions
+
+atrim supports the script functions that *Amnesia: Remodded* (1.0, 1.2 and 2.0) adds, so that mods made for Remodded can also run on atrim. They are listed here, so atrim modders can use them too. Angles are in radians unless stated otherwise.
+
+### Transforms
+
+```cpp
+float GetEntityRotationX(string &in asName, int alBody);
+float GetEntityRotationY(string &in asName, int alBody);
+float GetEntityRotationZ(string &in asName, int alBody);
+```
+
+Returns the rotation (XYZ euler angles) of one of the entity's physics bodies, relative to its parent.
+
+1. *asName* - the entity's name
+2. *alBody* - index of the body (0 for the main body)
+
+```cpp
+void SetEntityRotation(string &in asName, float afRotX, float afRotY, float afRotZ, int alBody);
+```
+
+Sets the world rotation (XYZ euler angles) of one of the entity's physics bodies, keeping its position.
+
+```cpp
+void SetEntityRotationAndPosition(string &in asName, float afRotX, float afRotY, float afRotZ,
+                                  float afPosX, float afPosY, float afPosZ, int alBody);
+```
+
+Sets the world rotation and position of one of the entity's physics bodies. Unlike in Remodded, where *afRotZ* was also used as the Z position, rotation and position are independent, so this bug has been fixed, thus this script function can finally be used properly here.
+
+```cpp
+float GetBonePosX(string &in asEntity, string &in asBone);
+float GetBonePosY(string &in asEntity, string &in asBone);
+float GetBonePosZ(string &in asEntity, string &in asBone);
+float GetBoneRotX(string &in asEntity, string &in asBone);
+float GetBoneRotY(string &in asEntity, string &in asBone);
+float GetBoneRotZ(string &in asEntity, string &in asBone);
+```
+
+Returns the world position or rotation (XYZ euler angles) of a bone in an animated entity, such as an enemy.
+
+```cpp
+float GetCameraRotationX();
+float GetCameraRotationY();
+float GetCameraRotationZ();
+```
+
+Returns the player camera's pitch, yaw and roll.
+
+```cpp
+float fLerp(float a, float b, float t);
+```
+
+Linear interpolation from *a* to *b*: returns *a* when *t* is 0 and *b* when *t* is 1.
+
+### Queries
+
+```cpp
+bool CheckEntityLineOfSight(string &in asEntity1, string &in asEntity2);
+bool CheckEntityLineOfSight(string &in asEntity1, string &in asEntity2, bool abCheckShadows);
+```
+
+Returns true if nothing blocks a straight line between the two entities' main bodies. Use `"Player"` for the player. The 2-parameter version (Remodded 1.x) doesn't count shadow-casting geometry, same as passing `false`.
+
+```cpp
+bool CheckIfEnemyDetectsPlayer(string &in asEnemy);
+```
+
+Returns true if the enemy currently detects the player.
+
+```cpp
+float GetLightLevelAtPos(float afX, float afY, float afZ, float afRadius);
+```
+
+Returns how lit a point is, the same measure the player's sanity uses for darkness. *afRadius* is added to each light's radius.
+
+```cpp
+bool GetLampLit(string &in asName);
+```
+
+Returns true if the lamp is lit.
+
+```cpp
+bool GetPropAwake(string &in asName);
+void SetPropAwake(string &in asName, bool abAwake);
+```
+
+Gets or wakes up a prop's physics bodies. `SetPropAwake` with `false` does nothing; bodies go to sleep on their own when they stop moving.
+
+```cpp
+void DeleteEntity(string &in asName);
+```
+
+Removes the entity from the map. Supports wildcards. It's safe for an entity's own callback to delete it; the entity is removed after the script returns.
+
+```cpp
+bool IsHardMode();
+bool GetHardmodeEnabled();
+```
+
+Return true if the game runs in hard mode. `IsHardMode` is the Remodded 1.x name, `GetHardmodeEnabled` the Remodded 2.0 name.
+
+### Gravity
+
+```cpp
+void SetPlayerGravity(float afX, float afY, float afZ);
+void ResetPlayerGravity();
+void SetWorldGravity(float afX, float afY, float afZ);
+void ResetWorldGravity();
+```
+
+Set the gravity of the player or of every other physics body in the map, in m/s². The reset functions go back to `GravityForce` in `game.cfg` for the player and to 9.81 m/s² down for the world.
+
+The gravity belongs to the map it was set in. It's kept in save games and when the player comes back to that map later; in other maps the player and world have normal gravity. (In Remodded, it was lost when loading a save.)
+
+### Journal and tinderboxes
+
+```cpp
+int AddDiary(string &in asNameAndTextEntry, string &in asImage);
+```
+
+Same as vanilla, but returns the number of the entry that was added (1 for the first entry of that diary), as in Remodded 2.0. Scripts that ignore the result still work.
+
+```cpp
+void RemoveNote(string &in asNameAndTextEntry);
+void RemoveAllNotes();
+```
+
+Removes a note (the same name you passed to `AddNote`), or every note, from the journal.
+
+```cpp
+void RemoveDiary(string &in asNameAndTextEntry, int alEntryIdx);
+void RemoveDiaries(string &in asNameAndTextEntry);
+void RemoveAllDiaries();
+```
+
+Removes one entry of a diary, every entry of a diary, or every diary from the journal.
+
+1. *asNameAndTextEntry* - the diary's name, as passed to `AddDiary`
+2. *alEntryIdx* - the entry number `AddDiary` returned; a negative number removes the latest entry
+
+The next `AddDiary` for that diary continues from the number of entries left, as when the entries were picked up.
+
+```cpp
+int GetTinderboxes();
+void SetTinderboxes(int alAmount);
+void AddTinderboxes(int alAmount);
+void RemoveTinderboxes(int alAmount);
+```
+
+Gets or changes how many tinderboxes the player carries. The count never goes below 0.
+
+### Lanterns
+
+```cpp
+void SetCurrentLantern(string &in asLantern);
+string& GetCurrentLantern();
+```
+
+Sets or gets which lantern hand object the player uses (Remodded 2.0). `"lantern"` is the vanilla one and the default. The name is the folder and `.ho` file in `models/hand_objects`. If the lantern is lit, it's swapped in the player's hand right away. A name that isn't a `LightSource` hand object logs an error and keeps the current lantern. The current lantern is kept in save games.
+
+```cpp
+void SetLantern(int alLantern);
+int GetLantern();
+```
+
+The Remodded 1.x way to pick a lantern, by number: 0 is `"lantern"` (the vanilla lantern, or the one a full conversion replaces it with), and any other number N is `"lantern<N>"`. `GetLantern` returns -1 if the current lantern isn't named like that.
+
+Lantern items can pick their own lantern, with these variables in the item's `.ent` file:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LanternUseHandObject` | `false` | Using the item switches to the lantern in `LanternHandObject`. |
+| `LanternHandObject` | `lantern` | The lantern hand object to use. |
+
+Using another lantern item while a lantern is lit swaps it and keeps it lit.
+
+A lantern's `.ho` file can set these in its `Settings` element. Each one falls back to `Player_Lantern` in `game.cfg`:
+
+| Attribute | `game.cfg` fallback | Meaning |
+|---|---|---|
+| `OnSound` | `TurnOnSound` | Sound when the lantern is lit. |
+| `OffSound` | `TurnOffSound` | Sound when the lantern is put away. |
+| `NoOilSound` | `OutOfOilSound` | Sound when it runs out of oil. |
+| `FuelDrainSpeed` | `LowerOilSpeed` | How fast it uses oil. |
+
+`SetLanternFlickerActive` affects the current lantern.
+
+### Saving
+
+```cpp
+void ForceSave(string &in asName);
+```
+
+Saves the game right away. *asName* goes at the start of the save file name and is shown in the load menu; only letters, digits and dashes are kept (an empty name becomes `Save`). In hard mode it makes a hard mode save instead, so Continue still works. Forced saves count towards the autosave limit, so the oldest saves are deleted as with autosaves.
+
+### Ropes
+
+```cpp
+void CreateRope(string &in asName, string &in asStartArea, string &in asEndArea,
+                string &in asStartBody, string &in asEndBody,
+                float afMinTotalLength, float afMaxTotalLength,
+                float afSegmentLength, float afDamping, float afStrength, float afStiffness,
+                string &in asMaterial, float afRadius, float afLengthTileAmount, float afLengthTileSize,
+                string &in asSound, float afSoundStartSpeed, float afSoundStopSpeed,
+                bool abAutoMove, float afAutoMoveAcc, float afAutoMoveMaxSpeed);
+```
+
+Creates a rope from one area to another, like a rope area placed in the level editor. The rope is kept in save games and when the player comes back to the map. (In Remodded 1.2, script ropes got lost or mixed up with map ropes.)
+
+1. *asName* - the rope's name
+2. *asStartArea*, *asEndArea* - areas at the two ends
+3. *asStartBody*, *asEndBody* - a body or prop to attach each end to, or ""
+4. *afMinTotalLength*, *afMaxTotalLength* - length limits
+5. *afSegmentLength* - length of each segment (must be above 0)
+6. *afDamping*, *afStrength*, *afStiffness* - rope physics
+7. *asMaterial* - the rope's material file
+8. *afRadius* - the rope's thickness
+9. *afLengthTileAmount*, *afLengthTileSize* - texture tiling along the rope
+10. *asSound*, *afSoundStartSpeed*, *afSoundStopSpeed* - motor sound, and the speeds where it starts and stops
+11. *abAutoMove*, *afAutoMoveAcc*, *afAutoMoveMaxSpeed* - make the rope move on its own
+
+### Hands
+
+```cpp
+void SetCurrentHands(string &in asHands);
+string& GetCurrentHands();
+```
+
+Sets or gets which hands model the player has (Remodded 2.0): `models/player/hands/<asHands>.ent`. `"hands"` is the vanilla one and the default. If the player holds something (e.g. the lantern), it's put away, the hands are swapped and it's drawn again. A file that can't be found logs an error and keeps the current hands. The current hands are kept in save games and between maps.
+
+```cpp
+void SetArm(int alArm);
+int GetArm();
+```
+
+The Remodded 1.x way to pick hands, by number: 0 is `"hands"` (the vanilla hands, or the ones a full conversion replaces them with), and any other number N is `"hands<N>"`. `GetArm` returns -1 if the current hands aren't named like that.
+
+The hands model needs the bones and animations the hand objects use (e.g. the lantern's attach bone and its draw, idle and holster animations).
+
+### Camera
+
+```cpp
+void AttachPlayerCameraToEntity(string &in asEntity);
+void DetachPlayerCamera();
+```
+
+Moves the player's view to an entity (Remodded 2.0), e.g. for a cutscene or a security camera. Every update the camera takes the position and rotation of the entity's main body, or of its mesh if it has no body. The camera looks down the entity's -Z axis, with +Y up. `DetachPlayerCamera` gives back the view the player had.
+
+- The player can't look around while the camera is attached, but can still move. Use `SetPlayerActive(false)` to stop that too.
+- The attachment is kept in save games. Leaving the map or dying detaches the camera, so the death and the respawn play out from the player's view.
+- If the entity is removed, the camera detaches and a warning is logged.
+
+> [!IMPORTANT]
+> Remodded took the camera's pitch from the entity's Z rotation and its roll from its X rotation. atrim uses the entity's real rotation. Entities that are only turned around Y look the same on both.
+
+---
 
 ## Changed and fixed functions
-
+ 
 These functions keep their vanilla signature, but behave differently or have been fixed:
 
 | Function | What changed |
@@ -622,6 +898,8 @@ These functions keep their vanilla signature, but behave differently or have bee
 | `PlaceEntityAtEntity` | Fixed: a missing target entity now aborts cleanly instead of being used anyway. |
 | `InsanityEventIsActive` | Now actually returns a `bool` (vanilla registered it as `void`). |
 | `AddEffectVoice` | Lines with equal priority are always queued. A line no longer cuts off the one before it. |
+| `AddDiary` | Returns the number of the added entry (`int`), as in Amnesia: Remodded 2.0. |
+| `SetLanternFlickerActive` | Affects the current lantern (see `SetCurrentLantern`), not always the vanilla one. |
 | `StopPlayerSpawnPS` | Now fully resets the spawned particle effect. |
 | `GetPlayerSpeed`, `GetPlayerYSpeed` | Use the engine's real logic step instead of a hard-coded 1/60. |
 | `CheckPoint`, `CreateEntityAtArea`, `AddEnemyPatrolNode`, `AddEffectVoice` | Have new overloads (see above). The vanilla versions are unchanged. |
@@ -637,7 +915,7 @@ Kept on purpose, for compatibility with existing mods (vanilla bugs):
 
 | Function | Status |
 |---|---|
-| `StartDemoEnd()` | **Removed** (demo code is gone). Scripts that call it will fail to compile. |
+| `StartDemoEnd()` | No-op, since the demo code is gone. Registered again even though nothing uses it anyway. |
 | `FadeImageTrailTo` | No-op. The image trail was replaced by motion blur from the options menu. |
 | `UnlockAchievement` | No-op. Steam/Console achievement code was removed in atrim v1.4.6. |
 | `SetEnemyMoveType` | Registered but does nothing yet. |
@@ -667,3 +945,4 @@ All script functions added in atrim (✱ = written for atrim, the rest come from
 | Buttons | `SetButtonCanBeSwitchedOn`, `SetButtonCanBeSwitchedOff` |
 | Phones | `StartPhoneRinging`, `StopPhoneRinging`, `HangUpPhone` |
 | Enemies | `GetEnemyState`, `GetEnemyPlayerDistance`, `GetPlayerCanSeeEnemy`, `SetEnemyBlind`, `SetEnemyDeaf`, `SetEnemyRunning`✱, `SetEnemyActivationDistance`, `ForceEnemyWaitState`, `SendEnemyTimeOut`, `PlayEnemyAnimation`, `PlayScriptedAnimation`, `ChangeEnemyPose`, `AddEnemyPatrolNode` (loop overload), `SetEnemyMoveType`, `SetManPigType`, `StopAnimationAndContinue` |
+| Remodded | `GetEntityRotationX/Y/Z`, `SetEntityRotation`, `SetEntityRotationAndPosition`, `GetBonePosX/Y/Z`, `GetBoneRotX/Y/Z`, `GetCameraRotationX/Y/Z`, `fLerp`, `CheckEntityLineOfSight`, `CheckIfEnemyDetectsPlayer`, `GetLightLevelAtPos`, `GetLampLit`, `GetPropAwake`, `SetPropAwake`, `DeleteEntity`, `IsHardMode`, `GetHardmodeEnabled`, `SetPlayerGravity`, `ResetPlayerGravity`, `SetWorldGravity`, `ResetWorldGravity`, `RemoveNote`, `RemoveAllNotes`, `RemoveDiary`, `RemoveDiaries`, `RemoveAllDiaries`, `GetTinderboxes`, `SetTinderboxes`, `AddTinderboxes`, `RemoveTinderboxes`, `SetCurrentLantern`, `GetCurrentLantern`, `SetLantern`, `GetLantern`, `ForceSave`, `CreateRope`, `SetCurrentHands`, `GetCurrentHands`, `SetArm`, `GetArm`, `AttachPlayerCameraToEntity`, `DetachPlayerCamera` |
