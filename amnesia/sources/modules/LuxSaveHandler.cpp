@@ -266,6 +266,43 @@ bool cLuxSaveHandler::AutoSave()
     return true;
 }
 
+//-----------------------------------------------------------------------
+
+// ForceSave script function (Amnesia: Remodded 2.0): saves right away,
+// with the script's name in front of the save file name.
+bool cLuxSaveHandler::ForceSave(const tString& asName)
+{
+    // In hard mode, Continue only loads files named HardMode, so save it as
+    // a hard mode save (Remodded's name would make Continue fail).
+    if(gpBase->mbHardMode)
+    {
+        return HardModeSave();
+    }
+
+    // The name is the first of the '_' separated fields in the file name, so
+    // keep only letters, digits and dashes, or the save shows as invalid.
+    tString sName;
+    for(size_t i = 0; i < asName.size(); ++i)
+    {
+        char c = asName[i];
+        if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-')
+        {
+            sName += c;
+        }
+    }
+    if(sName == "")
+    {
+        sName = "Save";
+    }
+
+    // Same limit as autosaves, so a script saving often can't fill the folder
+    DeleteOldestSaveFiles(gpBase->msProfileSavePath, mlMaxAutoSaves);
+
+    SaveGameToFile(gpBase->msProfileSavePath + GetSaveName(cString::To16Char(sName)));
+
+    return true;
+}
+
 
 //-----------------------------------------------------------------------
 

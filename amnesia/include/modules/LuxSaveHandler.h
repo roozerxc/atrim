@@ -49,6 +49,7 @@ public:
     bool LoadGameFromFile(const tWString& asFile);
 
     bool AutoSave();
+    bool ForceSave(const tString& asName);
     bool AutoLoad(bool abResetProgressLogger);
 
     bool SaveFileExists();

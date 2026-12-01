@@ -698,6 +698,7 @@ private:
     static string& __stdcall GetCurrentLantern();
     static void __stdcall SetLantern(int alLantern);
     static int __stdcall GetLantern();
+    static void __stdcall ForceSave(string& asName);
 };
 
 //----------------------------------------------

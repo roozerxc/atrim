@@ -888,6 +888,7 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("string& GetCurrentLantern()", (void *)GetCurrentLantern);
     AddFunc("void SetLantern(int alLantern)", (void *)SetLantern);
     AddFunc("int GetLantern()", (void *)GetLantern);
+    AddFunc("void ForceSave(string &in asName)", (void *)ForceSave);
 }
 //-----------------------------------------------------------------------
 
@@ -5488,4 +5489,11 @@ void __stdcall cLuxScriptHandler::SetLantern(int alLantern)
 int __stdcall cLuxScriptHandler::GetLantern()
 {
     return gpBase->mpPlayer->GetHelperLantern()->GetLanternIndex();
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::ForceSave(string& asName)
+{
+    gpBase->mpSaveHandler->ForceSave(asName);
 }
