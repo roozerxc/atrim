@@ -28,6 +28,7 @@
 - Allowed `B` to be bound in the gamepad input settings (`Start` cancels instead)
 - Enabled the lite G-buffer by default, which drops the normals target when the lite light shader is used
 - Fixed A* path finding ignoring shorter paths it found later, which made enemies take roundabout routes
+- Fixed alert enemies looping between alert and search, or standing still, when the player is in sight but off the path nodes, they now go straight for the player and start hunting when they can't get closer
 - Fixed and restored broken gamepad support from version 1.3, making DirectInput controllers work again
 - Fixed billboards and lamp halos popping in and out or shining through walls
 - Fixed billboards and halos of inactive lamps being visible before the lamp was activated
@@ -36,6 +37,7 @@
 - Fixed camera and hand sway jitter at high frame rates
 - Fixed characters and props sinking into or falling through static meshes while touching a wall (e.g. the bridges in `22_torture_chancel`)
 - Fixed characters bobbing up gentle slopes instead of walking, which slowed enemies down and got them counted as stuck
+- Fixed characters getting caught on the edges between stair slabs (mansionbase, cellarbase stone, castlebase worn stairs) and only getting up them when pushed
 - Fixed characters sliding back down stairs built as one steep ramp without `HPL_CHARACTERBODY_BROKEN`, so enemies only got up them when pushed (e.g. MS_menson in Tales of Survivalists)
 - Fixed checkboxes only toggling when the gamepad or keyboard button was released
 - Fixed color banding and crushing in the gamma shader
