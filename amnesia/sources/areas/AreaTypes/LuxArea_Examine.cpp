@@ -67,7 +67,13 @@ void cLuxAreaLoader_Examine::SetupArea(iLuxArea *apArea, cWorld *apWorld)
 cLuxArea_Examine::cLuxArea_Examine(const tString &asName, int alID, cLuxMap *apMap)  : iLuxArea(asName, alID, apMap, eLuxAreaType_Examine)
 {
     mfMaxFocusDistance = gpBase->mpGameCfg->GetFloat("Player_Interaction", "Examine_MaxFocusDist", 0);
-    mfInsaneLimit = gpBase->mpGameCfg->GetFloat("Insanity", "MaxExamineSanity", 0);
+    //game.cfg has it in [Insanity], but vanilla and Amnesia: Remodded read it from
+    //[Player_Interaction], so full conversions may have put it there
+    mfInsaneLimit = gpBase->mpGameCfg->GetFloat("Insanity", "MaxExamineSanity", -1);
+    if(mfInsaneLimit < 0)
+    {
+        mfInsaneLimit = gpBase->mpGameCfg->GetFloat("Player_Interaction", "MaxExamineSanity", 0);
+    }
 
     mfPlaySoundCount = 0;
 
