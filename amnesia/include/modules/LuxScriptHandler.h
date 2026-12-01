@@ -684,6 +684,7 @@ private:
     static void __stdcall ResetPlayerGravity();
     static void __stdcall SetWorldGravity(float afX, float afY, float afZ);
     static void __stdcall ResetWorldGravity();
+    static void __stdcall StartDemoEnd();
 };
 
 //----------------------------------------------

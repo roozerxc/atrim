@@ -874,6 +874,7 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void ResetPlayerGravity()", (void *)ResetPlayerGravity);
     AddFunc("void SetWorldGravity(float afX, float afY, float afZ)", (void *)SetWorldGravity);
     AddFunc("void ResetWorldGravity()", (void *)ResetWorldGravity);
+    AddFunc("void StartDemoEnd()", (void *)StartDemoEnd);
 }
 //-----------------------------------------------------------------------
 
@@ -5381,4 +5382,12 @@ void __stdcall cLuxScriptHandler::ResetWorldGravity()
 {
     cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
     if(pMap) pMap->GetPhysicsWorld()->SetGravity(cVector3f(0, -9.81f, 0));
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::StartDemoEnd()
+{
+    // The demo end screen is gone in atrim. Registered so scripts that call
+    // it (Remodded mods, old demo maps) still compile.
 }
