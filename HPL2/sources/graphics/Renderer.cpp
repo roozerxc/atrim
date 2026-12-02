@@ -1116,10 +1116,18 @@ void iRenderer::CheckNodesAndAddToListIterative(iRenderableContainerNode *apNode
     {
         if(    frustumCollision == eCollision_Outside)
         {
+            if(mbLog)
+            {
+                LogSkippedNode(apNode, "outside frustum");
+            }
             return;
         }
         if(CheckNodeIsVisible(apNode) == false)
         {
+            if(mbLog)
+            {
+                LogSkippedNode(apNode, "behind occlusion plane");
+            }
             return;
         }
     }
@@ -1147,6 +1155,12 @@ void iRenderer::CheckNodesAndAddToListIterative(iRenderableContainerNode *apNode
             if(CheckObjectIsVisible(pObject, alNeededFlags) == false ||
                     (mbDebugDisableCulling == false && CheckObjectIsTooSmall(pObject)))
             {
+                if(mbLog)
+                {
+                    Log("  Skipped '%s': visible %d coverage %f flags %d/%d too small %d\n", pObject->GetName().c_str(),
+                        pObject->IsVisible() ? 1 : 0, pObject->GetCoverageAmount(), (int)pObject->GetRenderFlags(),
+                        (int)alNeededFlags, CheckObjectIsTooSmall(pObject) ? 1 : 0);
+                }
                 continue;
             }
 
@@ -1155,8 +1169,58 @@ void iRenderer::CheckNodesAndAddToListIterative(iRenderableContainerNode *apNode
             {
                 mpCurrentRenderList->AddObject(pObject);
             }
+            else if(mbLog)
+            {
+                cBoundingVolume *pBV = pObject->GetBoundingVolume();
+                Log("  Skipped '%s': outside frustum, BV %s - %s\n", pObject->GetName().c_str(),
+                    pBV->GetMin().ToString().c_str(), pBV->GetMax().ToString().c_str());
+            }
         }
     }
+}
+
+//-----------------------------------------------------------------------
+
+void iRenderer::LogSkippedNode(iRenderableContainerNode *apNode, const char *asReason)
+{
+    int lObjects = 0;
+    tStringVec vNames;
+    std::vector<iRenderableContainerNode *> vStack;
+    vStack.push_back(apNode);
+    while(vStack.empty() == false)
+    {
+        iRenderableContainerNode *pNode = vStack.back();
+        vStack.pop_back();
+        if(pNode->HasObjects())
+        {
+            tRenderableListIt it = pNode->GetObjectList()->begin();
+            for(; it != pNode->GetObjectList()->end(); ++it)
+            {
+                ++lObjects;
+                if(vNames.size() < 12)
+                {
+                    vNames.push_back((*it)->GetName());
+                }
+            }
+        }
+        if(pNode->HasChildNodes())
+        {
+            tRenderableContainerNodeListIt childIt = pNode->GetChildNodeList()->begin();
+            for(; childIt != pNode->GetChildNodeList()->end(); ++childIt)
+            {
+                vStack.push_back(*childIt);
+            }
+        }
+    }
+
+    tString sNames;
+    for(size_t i = 0; i < vNames.size(); ++i)
+    {
+        sNames += (i > 0 ? ", " : "") + vNames[i];
+    }
+    Log("  Skipped node %d (%s): AABB %s - %s, %d objects: %s%s\n", apNode, asReason,
+        apNode->GetMin().ToString().c_str(), apNode->GetMax().ToString().c_str(), lObjects,
+        sNames.c_str(), lObjects > (int)vNames.size() ? ", ..." : "");
 }
 
 //-----------------------------------------------------------------------

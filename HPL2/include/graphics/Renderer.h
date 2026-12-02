@@ -416,6 +416,9 @@ public:
         mbFrameLogRequested = true;
     }
 
+    //Frame log: a container node that was culled, with the objects in it
+    void LogSkippedNode(iRenderableContainerNode *apNode, const char *asReason);
+
     static void SetSmallObjectCullPixels(float afX)
     {
         mfSmallObjectCullPixels = afX;
