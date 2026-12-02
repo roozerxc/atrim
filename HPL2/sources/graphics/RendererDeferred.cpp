@@ -1400,6 +1400,13 @@ void cRendererDeferred::RenderGbuffer()
         iRenderable *pObject = diffuseIt.Next();
         cMaterial *pMaterial = pObject->GetMaterial();
 
+        if(mbLog)
+        {
+            Log("  G-buffer object '%s' mat: '%s' vtx: %d matrix: %d viewmodel: %d\n", pObject->GetName().c_str(),
+                pMaterial->GetName().c_str(), pObject->GetVertexBuffer(), pObject->GetModelMatrixPtr(),
+                IsViewModelObject(pObject) ? 1 : 0);
+        }
+
         if(mbDebugGBufferDepthLessEqual == false &&
                 (pObject->GetCoverageAmount() <= 1.0f || pMaterial->GetTexture(eMaterialTexture_Alpha)))
         {

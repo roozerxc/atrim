@@ -239,6 +239,11 @@ void cVertexBufferOGL_VBO::Draw(eVertexBufferDrawType aDrawType)
 
     BindElementBuffer(mlElementHandle);
 
+    if(DebugVerifyState())
+    {
+        VerifyState();
+    }
+
     GLenum indexType = mbUse16BitIndices ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
 
     glDrawElements(mode, lSize, indexType, (char*)NULL);
@@ -309,6 +314,54 @@ static void SetClientArrayEnabled(int alKey, bool abEnabled)
         glDisableClientState(glArray);
     }
 }
+
+//Debug: the renderer skips binding a buffer that it thinks is already bound, and this file
+//caches the bound index buffer and enabled arrays. If anything changed the real GL state behind
+//their back, a draw would use another mesh's data and the object would vanish or be garbled.
+void cVertexBufferOGL_VBO::VerifyState()
+{
+    GLint lElementBinding = 0;
+    glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING_ARB, &lElementBinding);
+
+    GLint lVertexBinding = 0;
+    glGetIntegerv(GL_VERTEX_ARRAY_BUFFER_BINDING_ARB, &lVertexBinding);
+
+    bool bVertexArrayOn = glIsEnabled(GL_VERTEX_ARRAY) == GL_TRUE;
+
+    bool bElementOk = (GLuint)lElementBinding == (GLuint)mlElementHandle;
+    bool bVertexOk = (GLuint)lVertexBinding == mlInterleavedHandle && bVertexArrayOn;
+    if(bElementOk && bVertexOk)
+    {
+        return;
+    }
+
+    static int lMismatchCount = 0;
+    ++lMismatchCount;
+    bool bReport = lMismatchCount <= 30 || (lMismatchCount % 1000) == 0;
+    if(bReport && lMismatchCount > 30)
+    {
+        Error("Vertex state: %d mismatches so far\n", lMismatchCount);
+    }
+
+    if(bReport && bElementOk == false)
+    {
+        Error("Vertex state: index buffer %d bound instead of %d (cached %d)\n",
+              (int)lElementBinding, (int)mlElementHandle, (int)gBoundElementBuffer);
+    }
+    if(bReport && bVertexOk == false)
+    {
+        Error("Vertex state: positions read from buffer %d (array %s) instead of %d\n",
+              (int)lVertexBinding, bVertexArrayOn ? "on" : "off", (int)mlInterleavedHandle);
+    }
+
+    //Repair, so the result shows whether this is what makes objects vanish
+    gClientArrayMaskKnown = false;
+    SetVertexStates();
+    gBoundElementBuffer = (GLuint)lElementBinding;
+    BindElementBuffer(mlElementHandle);
+}
+
+//-----------------------------------------------------------------------
 
 void cVertexBufferOGL_VBO::InvalidateClientStateCache()
 {

@@ -409,6 +409,13 @@ public:
         return mbDebugGBufferDepthLessEqual;
     }
 
+    //Debug: log every step of the next rendered frame (render list contents, each object
+    //drawn, state changes). Used with the screenshot key to catch a frame where objects vanish.
+    static void RequestFrameLog()
+    {
+        mbFrameLogRequested = true;
+    }
+
     static void SetSmallObjectCullPixels(float afX)
     {
         mfSmallObjectCullPixels = afX;
@@ -649,6 +656,7 @@ protected:
     static bool mbParallaxEnabled;
     static bool mbOcclusionCullingLatency;
     static bool mbDebugDisableCulling;
+    static bool mbFrameLogRequested;
     static bool mbDebugGBufferDepthLessEqual;
     static int mlReflectionSizeDiv;
     static bool mbRefractionEnabled;

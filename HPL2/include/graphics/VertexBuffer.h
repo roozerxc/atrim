@@ -29,6 +29,16 @@ public:
 
     virtual ~iVertexBuffer() {}
 
+    /**
+     * Debug (GraphicsAdvanced DebugVerifyVertexState): before each draw, check that the graphics
+     * API state really is this buffer's (arrays and index buffer). A mismatch is logged and fixed.
+     */
+    static bool& DebugVerifyState()
+    {
+        static bool bVerify = false;
+        return bVerify;
+    }
+
     inline eVertexBufferType GetType() const
     {
         return mType;

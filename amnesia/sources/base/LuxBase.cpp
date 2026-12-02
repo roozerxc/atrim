@@ -1471,6 +1471,11 @@ bool cLuxBase::InitEngine()
     cLuxProp_MoveObject::mbLogMoveObjects = mpConfigHandler->mbLogMoveObjects;
     iRenderer::SetSmallObjectCullPixels(mpMainConfig->GetFloat("GraphicsAdvanced", "SmallObjectCullPixels", 0.0f));
     iRenderer::SetDebugDisableCulling(mpMainConfig->GetBool("GraphicsAdvanced", "DebugDisableCulling", false));
+    iVertexBuffer::DebugVerifyState() = mpMainConfig->GetBool("GraphicsAdvanced", "DebugVerifyVertexState", false);
+    if(iVertexBuffer::DebugVerifyState())
+    {
+        Log("DebugVerifyVertexState is on: vertex and index buffer bindings are checked before each draw\n");
+    }
     iRenderer::SetDebugGBufferDepthLessEqual(mpMainConfig->GetBool("GraphicsAdvanced", "DebugGBufferDepthLessEqual", false));
     if(iRenderer::GetDebugDisableCulling())
     {

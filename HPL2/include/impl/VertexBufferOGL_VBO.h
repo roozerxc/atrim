@@ -25,6 +25,7 @@ public:
     void UnBind();
 
     static void InvalidateClientStateCache();
+    void VerifyState();
 
 private:
     void CompileSpecific();

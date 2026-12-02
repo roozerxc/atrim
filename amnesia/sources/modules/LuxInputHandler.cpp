@@ -909,6 +909,12 @@ void cLuxInputHandler::UpdateGlobalInput()
             }
             hplDelete(pBmp);
         }
+
+        //Debug: log how the next frame is rendered, to catch frames where objects vanish
+        if(gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "DebugLogFrameOnScreenshot", false))
+        {
+            iRenderer::RequestFrameLog();
+        }
     }
 
     /////////////////

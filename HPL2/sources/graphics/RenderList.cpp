@@ -279,6 +279,23 @@ void cRenderList::PrintAllObjects()
         Log(" '%s' Mat: '%s' RenderCount: %d\n", mvIllumObjects[i]->GetName().c_str(), mvIllumObjects[i]->GetMaterial()->GetName().c_str(), mvIllumObjects[i]->GetRenderFrameCount());
     }
 
+    //The sorted arrays the passes actually draw
+    const char *vArrayNames[] = {"Z", "Diffuse", "Translucent", "Decal", "Illumination", "Z_Dissolve"};
+    eRenderListType vArrays[] = {eRenderListType_Z, eRenderListType_Z_Dissolve, eRenderListType_Diffuse};
+    for(int a = 0; a < 3; ++a)
+    {
+        tRenderableVec &vObjects = mvSortedArrays[vArrays[a]];
+        Log("Sorted %s array (%d):\n", vArrayNames[vArrays[a]], (int)vObjects.size());
+        for(size_t i = 0; i < vObjects.size(); ++i)
+        {
+            iRenderable *pObject = vObjects[i];
+            cBoundingVolume *pBV = pObject->GetBoundingVolume();
+            Log(" '%s' ViewspaceZ: %f Occluder: %d Coverage: %f Visible: %d BV: %s - %s\n", pObject->GetName().c_str(),
+                pObject->GetViewSpaceZ(), pObject->IsOccluder() ? 1 : 0, pObject->GetCoverageAmount(),
+                pObject->IsVisible() ? 1 : 0, pBV->GetMin().ToString().c_str(), pBV->GetMax().ToString().c_str());
+        }
+    }
+
 
     Log("---------------------------------\n");
 }

@@ -56,6 +56,7 @@ eParallaxQuality iRenderer::mParallaxQuality = eParallaxQuality_Simple;
 bool iRenderer::mbParallaxEnabled = true;
 bool iRenderer::mbOcclusionCullingLatency = false;
 bool iRenderer::mbDebugDisableCulling = false;
+bool iRenderer::mbFrameLogRequested = false;
 bool iRenderer::mbDebugGBufferDepthLessEqual = false;
 static const float kOcclusionLatencyMinDist = 6.0f;
 int iRenderer::mlReflectionSizeDiv = 2;
@@ -576,12 +577,28 @@ iRenderer::~iRenderer()
 void iRenderer::Render(double adFrameTime, cFrustum *apFrustum, cWorld *apWorld, cRenderSettings *apSettings, cRenderTarget *apRenderTarget,
                        bool abSendFrameBufferToPostEffects, tRendererCallbackList *apCallbackList)
 {
+    bool bFrameLog = false;
+    if(mbFrameLogRequested && apSettings->mbLog == false)
+    {
+        mbFrameLogRequested = false;
+        bFrameLog = true;
+        apSettings->mbLog = true;
+        Log("================ RENDER LOG: one frame ================\n");
+        Log(" Camera: %s\n", apFrustum->GetOrigin().ToString().c_str());
+    }
+
     BeginRendering(adFrameTime, apFrustum, apWorld, apSettings, apRenderTarget, abSendFrameBufferToPostEffects, apCallbackList);
 
     SetupRenderList();
     RenderObjects();
 
     EndRendering();
+
+    if(bFrameLog)
+    {
+        apSettings->mbLog = false;
+        Log("================ RENDER LOG END ================\n");
+    }
 }
 
 //-----------------------------------------------------------------------
@@ -1036,6 +1053,12 @@ void iRenderer::DestroyShadowMaps()
 void iRenderer::RenderZObject(iRenderable *apObject, cFrustum *apCustomFrustum)
 {
     cMaterial *pMaterial = apObject->GetMaterial();
+
+    if(mbLog)
+    {
+        Log("  Z object '%s' mat: '%s' vtx: %d matrix: %d\n", apObject->GetName().c_str(),
+            pMaterial->GetName().c_str(), apObject->GetVertexBuffer(), apObject->GetModelMatrixPtr());
+    }
 
     eMaterialRenderMode renderMode = apObject->GetCoverageAmount() >= 1 ? eMaterialRenderMode_Z : eMaterialRenderMode_Z_Dissolve;
 
