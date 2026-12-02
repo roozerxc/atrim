@@ -47,6 +47,7 @@ cLightSpot::cLightSpot(tString asName, cResources *apResources) : iLight(asName,
     mfAspect = 1.0f;
     mfNearClipPlane = 0.1f;
     mfRadius = 100.0f;
+    mfProjectionRadius = -1.0f;
 
     mfTanHalfFOV = tan(mfFOV * 0.5f);
     mfCosHalfFOV = cos(mfFOV * 0.5f);
@@ -120,14 +121,17 @@ const cMatrixf &cLightSpot::GetViewMatrix()
 
 const cMatrixf &cLightSpot::GetProjectionMatrix()
 {
-    if(mbProjectionUpdated)
+    //The radius can also be changed without SetRadius (fades and render interpolation),
+    //so check it here too or the far plane lags behind the light volume.
+    if(mbProjectionUpdated || mfProjectionRadius != mfRadius)
     {
-        float fFar = mfRadius;
-        float fNear = mfNearClipPlane;
-        float fTop = tan(mfFOV * 0.5f) * fNear;
+        float fFar, fNear, fFOV, fAspect;
+        GetSafeProjectionParams(fFar, fNear, fFOV, fAspect);
+
+        float fTop = tan(fFOV * 0.5f) * fNear;
         float fBottom = -fTop;
-        float fRight = mfAspect * fTop;
-        float fLeft = mfAspect * fBottom;
+        float fRight = fAspect * fTop;
+        float fLeft = fAspect * fBottom;
 
         float A = (2.0f * fNear) / (fRight - fLeft);
         float B = (2.0f * fNear) / (fTop - fBottom);
@@ -147,9 +151,48 @@ const cMatrixf &cLightSpot::GetProjectionMatrix()
         mbProjectionUpdated = false;
         mbViewProjUpdated = true;
         mbFrustumUpdated = true;
+        mfProjectionRadius = mfRadius;
     }
 
     return m_mtxProjection;
+}
+
+//-----------------------------------------------------------------------
+
+void cLightSpot::GetSafeProjectionParams(float &afFar, float &afNear, float &afFOV, float &afAspect)
+{
+    //A radius at or below the near plane (a light faded or set to radius 0) makes the
+    //projection divide by zero. The near plane then comes out as NaN, and so do the
+    //frustum corners and the bounding volume built from them. Keep the values usable.
+    //The comparisons are written so that NaN fails them.
+    afNear = mfNearClipPlane;
+    if(cMath::IsFinite(afNear) == false || !(afNear > 0.0001f))
+    {
+        afNear = 0.0001f;
+    }
+
+    float fMinFar = afNear + cMath::Max(afNear * 0.01f, 0.001f);
+    afFar = mfRadius;
+    if(cMath::IsFinite(afFar) == false || !(afFar >= fMinFar))
+    {
+        afFar = fMinFar;
+    }
+
+    afFOV = mfFOV;
+    if(cMath::IsFinite(afFOV) == false || !(afFOV > cMath::ToRad(0.01f)))
+    {
+        afFOV = cMath::ToRad(0.01f);
+    }
+    else if(!(afFOV < cMath::ToRad(179.0f)))
+    {
+        afFOV = cMath::ToRad(179.0f);
+    }
+
+    afAspect = mfAspect;
+    if(cMath::IsFinite(afAspect) == false || !(afAspect > 0.001f))
+    {
+        afAspect = 0.001f;
+    }
 }
 
 //-----------------------------------------------------------------------
@@ -172,12 +215,18 @@ const cMatrixf &cLightSpot::GetViewProjMatrix()
 
 cFrustum *cLightSpot::GetFrustum()
 {
-    if(mlFrustumMatrixCount != GetTransformUpdateCount() || mbFrustumUpdated || mbProjectionUpdated)
+    if(mlFrustumMatrixCount != GetTransformUpdateCount() || mbFrustumUpdated || mbProjectionUpdated ||
+            mfProjectionRadius != mfRadius)
     {
-        mpFrustum->SetupPerspectiveProj(GetProjectionMatrix(),
+        const cMatrixf &mtxProj = GetProjectionMatrix();
+
+        float fFar, fNear, fFOV, fAspect;
+        GetSafeProjectionParams(fFar, fNear, fFOV, fAspect);
+
+        mpFrustum->SetupPerspectiveProj(mtxProj,
                                         GetViewMatrix(),
-                                        mfRadius, mfNearClipPlane,
-                                        mfFOV, mfAspect, GetWorldPosition(), false);
+                                        fFar, fNear,
+                                        fFOV, fAspect, GetWorldPosition(), false);
         mbFrustumUpdated = false;
         mlFrustumMatrixCount = GetTransformUpdateCount();
     }
@@ -292,6 +341,31 @@ void cLightSpot::ExtraXMLProperties(const pugi::xml_node &apMainElem)
 void cLightSpot::UpdateBoundingVolume()
 {
     mBoundingVolume = GetFrustum()->GetBoundingVolume();
+
+    //Last line of defence: a NaN here ends up in the render container node bounds and
+    //everything sharing the node gets culled. Use a box around the light instead.
+    if(cMath::IsFinite(mBoundingVolume.GetMin()) && cMath::IsFinite(mBoundingVolume.GetMax()))
+    {
+        return;
+    }
+
+    static int lReportCount = 0;
+    if(lReportCount < 20)
+    {
+        ++lReportCount;
+        Warning("Spot light '%s' got a non-finite bounding volume (radius %f, fov %f, aspect %f, near %f, world matrix %s), using a box around the light\n",
+                msName.c_str(), mfRadius, cMath::ToDeg(mfFOV), mfAspect, mfNearClipPlane,
+                cMath::IsFinite(GetWorldMatrix()) ? "finite" : "NOT finite");
+    }
+
+    cVector3f vPos = GetWorldPosition();
+    if(cMath::IsFinite(vPos) == false)
+    {
+        vPos = cVector3f(0);
+    }
+    float fSize = cMath::IsFinite(mfRadius) ? cMath::Max(mfRadius, 0.01f) : 0.01f;
+    mBoundingVolume.SetTransform(cMatrixf::Identity);
+    mBoundingVolume.SetLocalMinMax(vPos - fSize, vPos + fSize);
 }
 
 //-----------------------------------------------------------------------

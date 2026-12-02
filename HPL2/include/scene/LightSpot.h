@@ -73,6 +73,7 @@ public:
 private:
     void ExtraXMLProperties(const pugi::xml_node &apMainElem);
     void UpdateBoundingVolume();
+    void GetSafeProjectionParams(float &afFar, float &afNear, float &afFOV, float &afAspect);
 
 
     cMatrixf m_mtxProjection;
@@ -86,6 +87,7 @@ private:
     float mfFOV;
     float mfAspect;
     float mfNearClipPlane;
+    float mfProjectionRadius;
 
     bool mbFovUpdated;
     float mfTanHalfFOV;
