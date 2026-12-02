@@ -96,6 +96,8 @@ private:
     std::vector<cFogArea *> mvFogAreas;
 
     tRenderableVec mvSortedArrays[eRenderListType_LastEnum];
+    tRenderableVec mvSortCheck;
+    tRenderableVec mvSortCheckAfter;
 };
 
 //---------------------------------------------

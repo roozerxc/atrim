@@ -121,6 +121,15 @@ void cRenderList::AddObject(iRenderable *apObject)
         apObject->SetViewSpaceZ(vCameraPos.z);
     }
 
+    //A NaN depth breaks the depth sort (no strict ordering), and std::sort can then drop
+    //or duplicate other objects in the list. Sort such an object as if it were at the camera.
+    if(cMath::IsFinite(apObject->GetViewSpaceZ()) == false)
+    {
+        Warning("Render list: '%s' has a non-finite bounding volume, it is sorted as if at the camera\n",
+                apObject->GetName().c_str());
+        apObject->SetViewSpaceZ(0);
+    }
+
 
 
     //////////////////////////////
@@ -261,13 +270,13 @@ void cRenderList::PrintAllObjects()
     Log("Decal Objects:\n");
     for(size_t i = 0; i < mvDecalObjects.size(); ++i)
     {
-        Log(" '%s' Mat: '%s' RenderCount: %d\n", mvDecalObjects[i]->GetName().c_str(), mvDecalObjects[i]->GetMaterial()->GetName().c_str(), mvSolidObjects[i]->GetRenderFrameCount());
+        Log(" '%s' Mat: '%s' RenderCount: %d\n", mvDecalObjects[i]->GetName().c_str(), mvDecalObjects[i]->GetMaterial()->GetName().c_str(), mvDecalObjects[i]->GetRenderFrameCount());
     }
 
     Log("Illum Objects:\n");
     for(size_t i = 0; i < mvIllumObjects.size(); ++i)
     {
-        Log(" '%s' Mat: '%s' RenderCount: %d\n", mvIllumObjects[i]->GetName().c_str(), mvIllumObjects[i]->GetMaterial()->GetName().c_str(), mvSolidObjects[i]->GetRenderFrameCount());
+        Log(" '%s' Mat: '%s' RenderCount: %d\n", mvIllumObjects[i]->GetName().c_str(), mvIllumObjects[i]->GetMaterial()->GetName().c_str(), mvIllumObjects[i]->GetRenderFrameCount());
     }
 
 
@@ -527,7 +536,47 @@ void cRenderList::CompileArray(eRenderListType aType)
         //roozy: Thomas, do not use memcopy, i swear to god
     }
 
-    std::sort(mvSortedArrays[aType].begin(), mvSortedArrays[aType].end(), vSortFunctions[aType]);
+    tRenderableVec &vSorted = mvSortedArrays[aType];
+    mvSortCheck = vSorted;
+
+    std::sort(vSorted.begin(), vSorted.end(), vSortFunctions[aType]);
+
+    //////////////
+    // The sorted array must hold exactly the same objects. If the sort lost or duplicated any,
+    // objects would vanish for this frame, so report it and draw the unsorted array instead.
+    mvSortCheckAfter = vSorted;
+    std::sort(mvSortCheck.begin(), mvSortCheck.end());
+    std::sort(mvSortCheckAfter.begin(), mvSortCheckAfter.end());
+    if(mvSortCheck != mvSortCheckAfter)
+    {
+        size_t lLost = 0;
+        for(size_t i = 0; i < mvSortCheck.size(); ++i)
+        {
+            if(std::binary_search(mvSortCheckAfter.begin(), mvSortCheckAfter.end(), mvSortCheck[i]) == false)
+            {
+                ++lLost;
+            }
+        }
+        Error("Render list: sorting list %d lost %d objects, drawing it unsorted\n", (int)aType, (int)lLost);
+
+        if(aType == eRenderListType_Z_Dissolve || aType == eRenderListType_Z)
+        {
+            //Rebuild the unsorted z array (mvSortCheck is in pointer order, not the source order)
+            vSorted.clear();
+            for(size_t i = 0; i < pSourceVec->size(); ++i)
+            {
+                iRenderable *pObject = (*pSourceVec)[i];
+                if(std::binary_search(mvSortCheck.begin(), mvSortCheck.end(), pObject))
+                {
+                    vSorted.push_back(pObject);
+                }
+            }
+        }
+        else
+        {
+            vSorted = *pSourceVec;
+        }
+    }
 }
 
 //-----------------------------------------------------------------------
