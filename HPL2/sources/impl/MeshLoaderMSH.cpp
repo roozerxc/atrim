@@ -257,6 +257,14 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
                 Log(" VertexBuffers num: %d typenum: %d\n", lVtxNum, lVtxTypeNum);
             }
 
+            //Some exporters write sub meshes without geometry (empty nodes). Vanilla loads
+            //them the same way and they draw nothing, so this is a note, not an error.
+            if(lVtxNum <= 0)
+            {
+                Log("  Sub mesh '%s' in '%s' has no vertices, it draws nothing\n",
+                    sName.c_str(), cString::GetFileName(cString::To8Char(asFile)).c_str());
+            }
+
             ////////////////////
             // Get vertex arrays
             for(int i = 0; i < lVtxTypeNum; ++i)
@@ -279,7 +287,11 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
                 //Get and fill the array data
                 void *pData = GetVertexBufferWithFormat(pVtxBuff, arrayType, elementFormat);
                 size_t lDataCount = (size_t)(lVtxNum * lElementNum);
-                if(pData == NULL || lDataCount == 0)
+                if(lDataCount == 0)
+                {
+                    //Empty sub mesh (no vertices): nothing to read, noted once above
+                }
+                else if(pData == NULL)
                 {
                     Error("Vertex array for element %d is empty or invalid while loading '%s' - skipping data read\n",
                           arrayType, cString::To8Char(asFile).c_str());
