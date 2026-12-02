@@ -9,6 +9,7 @@
 #include "math/Math.h"
 
 #include <algorithm>
+#include <set>
 
 namespace hpl
 {
@@ -38,10 +39,40 @@ static const char *GetSpaces(int alNum)
 
 //-----------------------------------------------------------------------
 
+//Names an object with NaN or infinite bounds (first 20 objects only), so the broken
+//transform or bounding volume behind it can be found.
+static void ReportNonFiniteBV(iRenderable *apObject)
+{
+    static std::set<iRenderable *> setReported;
+    if(setReported.size() >= 20 || setReported.find(apObject) != setReported.end())
+    {
+        return;
+    }
+    setReported.insert(apObject);
+
+    cBoundingVolume *pBV = apObject->GetBoundingVolume();
+    Warning("Dynamic container: '%s' has a non-finite bounding volume %s - %s (local %s - %s), it is left out of node bounds\n",
+            apObject->GetName().c_str(), pBV->GetMin().ToString().c_str(), pBV->GetMax().ToString().c_str(),
+            pBV->GetLocalMin().ToString().c_str(), pBV->GetLocalMax().ToString().c_str());
+}
+
+static bool BVIsFinite(iRenderable *apObject)
+{
+    cBoundingVolume *pBV = apObject->GetBoundingVolume();
+    return cMath::IsFinite(pBV->GetMin()) && cMath::IsFinite(pBV->GetMax());
+}
+
 static bool TestAndExpandNodeAABB(iRenderable *apObject, cVector3f& avNodeMin, cVector3f& avNodeMax)
 {
     const cVector3f &vMin = apObject->GetBoundingVolume()->GetMin();
     const cVector3f &vMax = apObject->GetBoundingVolume()->GetMax();
+
+    //A NaN would end up in the node's AABB (see cMath::ExpandAABB) and cull the whole node
+    if(BVIsFinite(apObject) == false)
+    {
+        ReportNonFiniteBV(apObject);
+        return false;
+    }
 
     //////////////////////////////////
     //Check if object is inside
@@ -265,6 +296,32 @@ void cRCNode_DynBoxTree::UpdateBeforeUse()
         }
     }
 
+
+    //////////////////////////////////
+    // A NaN or infinite AABB makes the frustum test cull every object in the node and its
+    // children (objects vanish for as long as it lasts). Rebuild it from the objects.
+    if(cMath::IsFinite(mvMin) == false || cMath::IsFinite(mvMax) == false)
+    {
+        static int lRepairCount = 0;
+        if(lRepairCount < 20)
+        {
+            ++lRepairCount;
+            Warning("Dynamic container: node %d had a non-finite AABB %s - %s, recalculating it\n",
+                    this, mvMin.ToString().c_str(), mvMax.ToString().c_str());
+        }
+
+        for(tRenderableListIt it = mlstObjects.begin(); it != mlstObjects.end(); ++it)
+        {
+            if(BVIsFinite(*it) == false)
+            {
+                ReportNonFiniteBV(*it);
+            }
+        }
+
+        mvMin = 100000.0f;
+        mvMax = -100000.0f;
+        mbRecalculateAABB = true;
+    }
 
     //////////////////////////////////
     // AABB update

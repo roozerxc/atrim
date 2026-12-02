@@ -468,28 +468,31 @@ tWString cMath::UCharToHexStringW(unsigned char alValue)
 
 void cMath::ExpandAABB(cVector3f& avBaseMin, cVector3f& avBaseMax, const cVector3f& avAddMin, const cVector3f& avAddMax)
 {
-    if(avBaseMin.x > avAddMin.x)
+    //Never take a NaN or infinite value. With /fp:fast the compares below can become SSE
+    //min/max instructions, which pass a NaN through, and a NaN in a container node's AABB
+    //culls every object in it.
+    if(avBaseMin.x > avAddMin.x && IsFinite(avAddMin.x))
     {
         avBaseMin.x = avAddMin.x;
     }
-    if(avBaseMin.y > avAddMin.y)
+    if(avBaseMin.y > avAddMin.y && IsFinite(avAddMin.y))
     {
         avBaseMin.y = avAddMin.y;
     }
-    if(avBaseMin.z > avAddMin.z)
+    if(avBaseMin.z > avAddMin.z && IsFinite(avAddMin.z))
     {
         avBaseMin.z = avAddMin.z;
     }
 
-    if(avBaseMax.x < avAddMax.x)
+    if(avBaseMax.x < avAddMax.x && IsFinite(avAddMax.x))
     {
         avBaseMax.x = avAddMax.x;
     }
-    if(avBaseMax.y < avAddMax.y)
+    if(avBaseMax.y < avAddMax.y && IsFinite(avAddMax.y))
     {
         avBaseMax.y = avAddMax.y;
     }
-    if(avBaseMax.z < avAddMax.z)
+    if(avBaseMax.z < avAddMax.z && IsFinite(avAddMax.z))
     {
         avBaseMax.z = avAddMax.z;
     }
