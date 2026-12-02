@@ -57,6 +57,7 @@ bool iRenderer::mbParallaxEnabled = true;
 bool iRenderer::mbOcclusionCullingLatency = false;
 bool iRenderer::mbDebugDisableCulling = false;
 bool iRenderer::mbFrameLogRequested = false;
+bool iRenderer::mbDebugVanishDetector = false;
 bool iRenderer::mbDebugGBufferDepthLessEqual = false;
 static const float kOcclusionLatencyMinDist = 6.0f;
 int iRenderer::mlReflectionSizeDiv = 2;
@@ -484,6 +485,8 @@ iRenderer::iRenderer(const tString& asName, cGraphics *apGraphics, cResources* a
     mpResources = apResources;
 
     mbViewModelRealDepthPass = false;
+    mbTraversalDryRun = false;
+    mlTraversalAdded = 0;
 
     //////////////
     //Set variables from arguments
@@ -1167,7 +1170,11 @@ void iRenderer::CheckNodesAndAddToListIterative(iRenderableContainerNode *apNode
             if(    frustumCollision == eCollision_Inside ||
                     pObject->CollidesWithFrustum(mpCurrentFrustum))
             {
-                mpCurrentRenderList->AddObject(pObject);
+                ++mlTraversalAdded;
+                if(mbTraversalDryRun == false)
+                {
+                    mpCurrentRenderList->AddObject(pObject);
+                }
             }
             else if(mbLog)
             {
@@ -1181,7 +1188,7 @@ void iRenderer::CheckNodesAndAddToListIterative(iRenderableContainerNode *apNode
 
 //-----------------------------------------------------------------------
 
-void iRenderer::LogSkippedNode(iRenderableContainerNode *apNode, const char *asReason)
+void iRenderer::LogSkippedNode(iRenderableContainerNode *apNode, const char *asReason, int alMaxNames)
 {
     int lObjects = 0;
     tStringVec vNames;
@@ -1197,7 +1204,7 @@ void iRenderer::LogSkippedNode(iRenderableContainerNode *apNode, const char *asR
             for(; it != pNode->GetObjectList()->end(); ++it)
             {
                 ++lObjects;
-                if(vNames.size() < 12)
+                if((int)vNames.size() < alMaxNames)
                 {
                     vNames.push_back((*it)->GetName());
                 }
@@ -1225,11 +1232,80 @@ void iRenderer::LogSkippedNode(iRenderableContainerNode *apNode, const char *asR
 
 //-----------------------------------------------------------------------
 
+//Vanish detector state, per container (static and dynamic)
+struct cVanishCheck
+{
+    iRenderableContainer *mpContainer;
+    int mlCount;
+    cVector3f mvPos;
+    cVector3f mvForward;
+};
+static std::vector<cVanishCheck> gvVanishChecks;
+static int glVanishReports = 0;
+
 void iRenderer::CheckForVisibleAndAddToList(iRenderableContainer *apContainer, tRenderableFlag alNeededFlags)
 {
     apContainer->UpdateBeforeRendering();
 
+    mlTraversalAdded = 0;
     CheckNodesAndAddToListIterative(apContainer->GetRoot(), alNeededFlags);
+
+    if(mbDebugVanishDetector == false || mpCurrentSettings->mbIsReflection)
+    {
+        return;
+    }
+
+    ////////////////////////////////
+    // Debug: the camera barely moved but far fewer objects were found than last frame.
+    // Walk the container again without adding anything, logging what is culled and why.
+    cVanishCheck *pCheck = NULL;
+    for(size_t i = 0; i < gvVanishChecks.size(); ++i)
+    {
+        if(gvVanishChecks[i].mpContainer == apContainer)
+        {
+            pCheck = &gvVanishChecks[i];
+        }
+    }
+    if(pCheck == NULL)
+    {
+        cVanishCheck newCheck;
+        newCheck.mpContainer = apContainer;
+        newCheck.mlCount = -1;
+        gvVanishChecks.push_back(newCheck);
+        pCheck = &gvVanishChecks.back();
+    }
+
+    int lCount = mlTraversalAdded;
+    cVector3f vPos = mpCurrentFrustum->GetOrigin();
+    cVector3f vForward = mpCurrentFrustum->GetForward();
+
+    bool bStill = pCheck->mlCount >= 0 &&
+                  cMath::Vector3DistSqr(vPos, pCheck->mvPos) < 0.1f * 0.1f &&
+                  cMath::Vector3Dot(vForward, pCheck->mvForward) > 0.995f;
+    int lLost = pCheck->mlCount - lCount;
+    if(bStill && lLost >= 5 && lLost * 4 >= pCheck->mlCount && glVanishReports < 10)
+    {
+        ++glVanishReports;
+        Log("================ VANISH DETECTOR: container %d found %d objects, %d last frame ================\n",
+            apContainer, lCount, pCheck->mlCount);
+        Log(" Camera: %s forward: %s\n", vPos.ToString().c_str(), vForward.ToString().c_str());
+
+        bool bOldLog = mbLog;
+        mbLog = true;
+        mbTraversalDryRun = true;
+        mlTraversalAdded = 0;
+        CheckNodesAndAddToListIterative(apContainer->GetRoot(), alNeededFlags);
+        mbTraversalDryRun = false;
+        mbLog = bOldLog;
+
+        Log(" Second walk found %d objects\n", mlTraversalAdded);
+        LogSkippedNode(apContainer->GetRoot(), "whole container, for reference", 100000);
+        Log("================ VANISH DETECTOR END ================\n");
+    }
+
+    pCheck->mlCount = lCount;
+    pCheck->mvPos = vPos;
+    pCheck->mvForward = vForward;
 }
 
 //-----------------------------------------------------------------------

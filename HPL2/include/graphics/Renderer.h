@@ -416,8 +416,15 @@ public:
         mbFrameLogRequested = true;
     }
 
+    //Debug: when the camera barely moved but a container yields far fewer objects than in
+    //the frame before, log a second walk of it (culled nodes, skipped objects).
+    static void SetDebugVanishDetector(bool abX)
+    {
+        mbDebugVanishDetector = abX;
+    }
+
     //Frame log: a container node that was culled, with the objects in it
-    void LogSkippedNode(iRenderableContainerNode *apNode, const char *asReason);
+    void LogSkippedNode(iRenderableContainerNode *apNode, const char *asReason, int alMaxNames = 12);
 
     static void SetSmallObjectCullPixels(float afX)
     {
@@ -660,6 +667,9 @@ protected:
     static bool mbOcclusionCullingLatency;
     static bool mbDebugDisableCulling;
     static bool mbFrameLogRequested;
+    static bool mbDebugVanishDetector;
+    bool mbTraversalDryRun;
+    int mlTraversalAdded;
     static bool mbDebugGBufferDepthLessEqual;
     static int mlReflectionSizeDiv;
     static bool mbRefractionEnabled;

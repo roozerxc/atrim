@@ -1472,6 +1472,11 @@ bool cLuxBase::InitEngine()
     iRenderer::SetSmallObjectCullPixels(mpMainConfig->GetFloat("GraphicsAdvanced", "SmallObjectCullPixels", 0.0f));
     iRenderer::SetDebugDisableCulling(mpMainConfig->GetBool("GraphicsAdvanced", "DebugDisableCulling", false));
     iVertexBuffer::DebugVerifyState() = mpMainConfig->GetBool("GraphicsAdvanced", "DebugVerifyVertexState", false);
+    iRenderer::SetDebugVanishDetector(mpMainConfig->GetBool("GraphicsAdvanced", "DebugVanishDetector", false));
+    if(mpMainConfig->GetBool("GraphicsAdvanced", "DebugVanishDetector", false))
+    {
+        Log("DebugVanishDetector is on: frames where objects drop out of view while standing still are logged\n");
+    }
     if(iVertexBuffer::DebugVerifyState())
     {
         Log("DebugVerifyVertexState is on: vertex and index buffer bindings are checked before each draw\n");
