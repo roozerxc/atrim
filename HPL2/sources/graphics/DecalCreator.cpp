@@ -221,7 +221,7 @@ void cDecalCreator::SetMaterial(const tString& asMat)
     }
 
     cMaterialManager* pManager = mpResources->GetMaterialManager();
-    cMaterial* pMat = pManager->CreateMaterial(asMat);
+    cMaterial* pMat = pManager->CreateMaterial(asMat, false);
     if(pMat)
     {
         if(mpDecalMaterial == pMat)
@@ -406,7 +406,7 @@ cMesh *cDecalCreator::CreateDecalMesh()
         return NULL;
     }
 
-    cMaterial* pMat = mpResources->GetMaterialManager()->CreateMaterial(msMaterial);
+    cMaterial* pMat = mpResources->GetMaterialManager()->CreateMaterial(msMaterial, false);
     if(pMat == NULL)
     {
         return NULL;

@@ -117,7 +117,7 @@ cMaterialManager::~cMaterialManager()
 
 //-----------------------------------------------------------------------
 
-cMaterial *cMaterialManager::CreateMaterial(const tString& asName)
+cMaterial *cMaterialManager::CreateMaterial(const tString& asName, bool abPlaceholderIfMissing)
 {
     if(asName == "")
     {
@@ -146,7 +146,11 @@ cMaterial *cMaterialManager::CreateMaterial(const tString& asName)
             {
                 Error("Couldn't load material '%s'\n", asNewName.c_str());
             }
-            pMaterial = CreateMissingMaterial(asNewName);
+            pMaterial = NULL;
+            if(abPlaceholderIfMissing && IsEffectMaterialPath(asNewName) == false)
+            {
+                pMaterial = CreateMissingMaterial(asNewName);
+            }
             EndLoad();
             return pMaterial;
         }
@@ -162,7 +166,10 @@ cMaterial *cMaterialManager::CreateMaterial(const tString& asName)
     {
         Error("Couldn't create material '%s'\n", asNewName.c_str());
         cResources::ReportMissingFile("material", asNewName);
-        pMaterial = CreateMissingMaterial(asNewName);
+        if(abPlaceholderIfMissing && IsEffectMaterialPath(asNewName) == false)
+        {
+            pMaterial = CreateMissingMaterial(asNewName);
+        }
     }
 
     EndLoad();
@@ -378,6 +385,33 @@ cMaterial *cMaterialManager::CreateMissingMaterial(const tString& asName)
 
     pMat->IncUserCount();
     return pMat;
+}
+
+//-----------------------------------------------------------------------
+
+//A material that lives in a billboards or particles folder is a halo, flare or particle
+//texture, even when a mesh uses it (some mods put halo planes in their lamp meshes).
+//Those stay invisible when missing, as in vanilla: a solid placeholder there covers
+//the lamp or room it was meant to glow in.
+bool cMaterialManager::IsEffectMaterialPath(const tString& asName)
+{
+    tString sDir = cString::ToLowerCase(cString::GetFilePath(asName));
+    if(sDir == "")
+    {
+        return false;
+    }
+
+    tStringVec vDirs;
+    tString sSeparators = "/\\";
+    cString::GetStringVec(sDir, vDirs, &sSeparators);
+    for(size_t i = 0; i < vDirs.size(); ++i)
+    {
+        if(vDirs[i] == "billboards" || vDirs[i] == "particles")
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 //-----------------------------------------------------------------------

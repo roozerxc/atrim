@@ -700,7 +700,7 @@ cBillboard *cWorld::CreateBillboard(const tString& asName, const cVector2f& avSi
 
     if(asMaterial != "")
     {
-        cMaterial *pMat = mpResources->GetMaterialManager()->CreateMaterial(asMaterial);
+        cMaterial *pMat = mpResources->GetMaterialManager()->CreateMaterial(asMaterial, false);
         pBillboard->SetMaterial(pMat);
     }
 

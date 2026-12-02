@@ -19,7 +19,13 @@ public:
     cMaterialManager(cGraphics* apGraphics, cResources *apResources);
     ~cMaterialManager();
 
-    cMaterial *CreateMaterial(const tString& asName);
+    /**
+     * abPlaceholderIfMissing: when the material is missing, return the missing material
+     * placeholder (solid geometry) instead of NULL. Effects (billboards, beams, particles,
+     * decals) pass false and draw nothing, as in vanilla, since a solid placeholder on a
+     * halo or a decal looks far worse than the missing effect.
+     */
+    cMaterial *CreateMaterial(const tString& asName, bool abPlaceholderIfMissing = true);
 
     void Update(double adFixedDelta);
 
@@ -70,6 +76,7 @@ public:
 private:
     cMaterial *LoadFromFile(const tString& asName, const tWString& asPath);
     cMaterial *CreateMissingMaterial(const tString& asName);
+    bool IsEffectMaterialPath(const tString& asName);
 
     unsigned int mlTextureSizeDownScaleLevel;
     eTextureFilter mTextureFilter;

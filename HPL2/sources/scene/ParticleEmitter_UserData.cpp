@@ -290,7 +290,7 @@ void cParticleEmitterData_UserData::LoadFromElement(cXmlElement *apElement)
     if(lMaterialNum <= 1)
     {
         sMaterial = cString::SetFileExt(sMaterial, "mat");
-        cMaterial *pMaterial = mpResources->GetMaterialManager()->CreateMaterial(sMaterial);
+        cMaterial *pMaterial = mpResources->GetMaterialManager()->CreateMaterial(sMaterial, false);
 
         if(pMaterial)
         {
@@ -313,7 +313,7 @@ void cParticleEmitterData_UserData::LoadFromElement(cXmlElement *apElement)
 
             sFileName = cString::SetFileExt(sFileName, "mat");
 
-            cMaterial *pMaterial = mpResources->GetMaterialManager()->CreateMaterial(sFileName);
+            cMaterial *pMaterial = mpResources->GetMaterialManager()->CreateMaterial(sFileName, false);
             if(pMaterial)
             {
                 mvMaterials.push_back(pMaterial);

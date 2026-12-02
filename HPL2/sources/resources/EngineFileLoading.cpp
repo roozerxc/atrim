@@ -484,7 +484,7 @@ cMesh *cEngineFileLoading::LoadDecalMeshHelper(cXmlElement* apElement, cGraphics
 
     cSubMesh *pSubMesh = pMesh->CreateSubMesh("Main");
 
-    cMaterial *pMat = apResources->GetMaterialManager()->CreateMaterial(asMaterial);
+    cMaterial *pMat = apResources->GetMaterialManager()->CreateMaterial(asMaterial, false);
     pSubMesh->SetMaterial(pMat);
     pSubMesh->SetVertexBuffer(pVtxBuffer);
     pSubMesh->SetMaterialName(asMaterial);

@@ -417,7 +417,7 @@ bool cBeam::LoadXMLProperties(const tString asFile)
 
                 /////////////////
                 //Load material
-                cMaterial *pMat = mpMaterialManager->CreateMaterial(sMaterial);
+                cMaterial *pMat = mpMaterialManager->CreateMaterial(sMaterial, false);
                 if(pMat)
                 {
                     SetMaterial(pMat);
