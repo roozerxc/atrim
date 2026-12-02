@@ -1400,7 +1400,8 @@ void cRendererDeferred::RenderGbuffer()
         iRenderable *pObject = diffuseIt.Next();
         cMaterial *pMaterial = pObject->GetMaterial();
 
-        if(pObject->GetCoverageAmount() <= 1.0f || pMaterial->GetTexture(eMaterialTexture_Alpha))
+        if(mbDebugGBufferDepthLessEqual == false &&
+                (pObject->GetCoverageAmount() <= 1.0f || pMaterial->GetTexture(eMaterialTexture_Alpha)))
         {
             SetDepthTestFunc(eDepthTestFunc_Equal);
         }

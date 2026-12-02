@@ -386,6 +386,29 @@ public:
         return mbRefractionEnabled;
     }
 
+    //Debug: draw every object in the view without frustum or small object culling
+    //(brute force path, OcclusionCulling off). If something still disappears, it is
+    //not culled away but lost later in rendering.
+    static void SetDebugDisableCulling(bool abX)
+    {
+        mbDebugDisableCulling = abX;
+    }
+    static bool GetDebugDisableCulling()
+    {
+        return mbDebugDisableCulling;
+    }
+
+    //Debug: the G-buffer pass tests depth with less-or-equal instead of equal. If
+    //something that disappears comes back, its depth differs from the early Z pass.
+    static void SetDebugGBufferDepthLessEqual(bool abX)
+    {
+        mbDebugGBufferDepthLessEqual = abX;
+    }
+    static bool GetDebugGBufferDepthLessEqual()
+    {
+        return mbDebugGBufferDepthLessEqual;
+    }
+
     static void SetSmallObjectCullPixels(float afX)
     {
         mfSmallObjectCullPixels = afX;
@@ -625,6 +648,8 @@ protected:
     static eParallaxQuality mParallaxQuality;
     static bool mbParallaxEnabled;
     static bool mbOcclusionCullingLatency;
+    static bool mbDebugDisableCulling;
+    static bool mbDebugGBufferDepthLessEqual;
     static int mlReflectionSizeDiv;
     static bool mbRefractionEnabled;
     static int mlDrawCalls;

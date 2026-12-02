@@ -1470,6 +1470,16 @@ bool cLuxBase::InitEngine()
     cRendererDeferred::SetLightColorGrade(mpConfigHandler->mlLightColorGradeMode == 2);
     cLuxProp_MoveObject::mbLogMoveObjects = mpConfigHandler->mbLogMoveObjects;
     iRenderer::SetSmallObjectCullPixels(mpMainConfig->GetFloat("GraphicsAdvanced", "SmallObjectCullPixels", 0.0f));
+    iRenderer::SetDebugDisableCulling(mpMainConfig->GetBool("GraphicsAdvanced", "DebugDisableCulling", false));
+    iRenderer::SetDebugGBufferDepthLessEqual(mpMainConfig->GetBool("GraphicsAdvanced", "DebugGBufferDepthLessEqual", false));
+    if(iRenderer::GetDebugDisableCulling())
+    {
+        Log("DebugDisableCulling is on: no frustum or small object culling (with OcclusionCulling off)\n");
+    }
+    if(iRenderer::GetDebugGBufferDepthLessEqual())
+    {
+        Log("DebugGBufferDepthLessEqual is on: the G-buffer pass does not need an exact depth match\n");
+    }
     cEngine::SetLogicUpdatesPerSec(mpMainConfig->GetInt("Main", "LogicUpdatesPerSec", 60));
 
 #if USE_GAMEPAD

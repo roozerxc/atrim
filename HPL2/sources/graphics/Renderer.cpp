@@ -55,6 +55,8 @@ eShadowMapResolution iRenderer::mShadowMapResolution    =    eShadowMapResolutio
 eParallaxQuality iRenderer::mParallaxQuality = eParallaxQuality_Simple;
 bool iRenderer::mbParallaxEnabled = true;
 bool iRenderer::mbOcclusionCullingLatency = false;
+bool iRenderer::mbDebugDisableCulling = false;
+bool iRenderer::mbDebugGBufferDepthLessEqual = false;
 static const float kOcclusionLatencyMinDist = 6.0f;
 int iRenderer::mlReflectionSizeDiv = 2;
 bool iRenderer::mbRefractionEnabled = true;
@@ -1083,7 +1085,7 @@ void iRenderer::CheckNodesAndAddToListIterative(iRenderableContainerNode *apNode
 
     ///////////////////////////////////////
     //Get frustum collision, if previous was inside, then this is too!
-    eCollision frustumCollision = mpCurrentFrustum->CollideNode(apNode);
+    eCollision frustumCollision = mbDebugDisableCulling ? eCollision_Inside : mpCurrentFrustum->CollideNode(apNode);
 
     ////////////////////////////////
     //Do a visible check but always iterate the root node!
@@ -1119,7 +1121,8 @@ void iRenderer::CheckNodesAndAddToListIterative(iRenderableContainerNode *apNode
         for(; it != apNode->GetObjectList()->end(); ++it)
         {
             iRenderable *pObject = *it;
-            if(CheckObjectIsVisible(pObject, alNeededFlags) == false || CheckObjectIsTooSmall(pObject))
+            if(CheckObjectIsVisible(pObject, alNeededFlags) == false ||
+                    (mbDebugDisableCulling == false && CheckObjectIsTooSmall(pObject)))
             {
                 continue;
             }
