@@ -20,8 +20,8 @@
 	<Configurations>
 		<Configuration
 			Name="Debug|Win32"
-			OutputDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
-			IntermediateDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
+			OutputDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
+			IntermediateDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
 			ConfigurationType="1"
 			CharacterSet="2"
 			>
@@ -116,8 +116,8 @@
 		</Configuration>
 		<Configuration
 			Name="Debug|x64"
-			OutputDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
-			IntermediateDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
+			OutputDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
+			IntermediateDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
 			ConfigurationType="1"
 			CharacterSet="2"
 			>
@@ -213,8 +213,8 @@
 		</Configuration>
 		<Configuration
 			Name="Release|Win32"
-			OutputDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
-			IntermediateDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
+			OutputDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
+			IntermediateDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
 			ConfigurationType="1"
 			CharacterSet="2"
 			WholeProgramOptimization="1"
@@ -236,10 +236,6 @@
 			/>
 			<Tool
 				Name="VCCLCompilerTool"
-				EnableEnhancedInstructionSet="1"
-				FloatingPointModel="2"
-				BufferSecurityCheck="false"
-				StringPooling="true"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\CompatSnprintf.h&quot;"
 				Optimization="2"
@@ -251,9 +247,13 @@
 				WholeProgramOptimization="true"
 				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
 				PreprocessorDefinitions="WIN32;NDEBUG;_WINDOWS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;_SECURE_SCL=0;USE_GAMEPAD=1"
+				StringPooling="true"
 				MinimalRebuild="false"
 				RuntimeLibrary="0"
+				BufferSecurityCheck="false"
 				EnableFunctionLevelLinking="true"
+				EnableEnhancedInstructionSet="1"
+				FloatingPointModel="2"
 				UsePrecompiledHeader="0"
 				PrecompiledHeaderThrough="stdafx.h"
 				PrecompiledHeaderFile="$(IntDir)$(TargetName).pch"
@@ -275,7 +275,6 @@
 			/>
 			<Tool
 				Name="VCLinkerTool"
-				OptimizeForWindows98="1"
 				UseUnicodeResponseFiles="false"
 				AdditionalDependencies="AngelScript.lib DevIL.lib freealut.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib OpenAL32.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
 				OutputFile="$(OutDir)\$(ProjectName)-$(PlatformName)-$(ConfigurationName).exe"
@@ -287,6 +286,7 @@
 				LargeAddressAware="2"
 				OptimizeReferences="2"
 				EnableCOMDATFolding="2"
+				OptimizeForWindows98="1"
 				TargetMachine="1"
 				FixedBaseAddress="2"
 			/>
@@ -317,8 +317,8 @@
 		</Configuration>
 		<Configuration
 			Name="Release|x64"
-			OutputDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
-			IntermediateDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
+			OutputDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
+			IntermediateDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
 			ConfigurationType="1"
 			CharacterSet="2"
 			WholeProgramOptimization="1"
@@ -341,9 +341,6 @@
 			/>
 			<Tool
 				Name="VCCLCompilerTool"
-				FloatingPointModel="2"
-				BufferSecurityCheck="false"
-				StringPooling="true"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\CompatSnprintf.h&quot;"
 				Optimization="2"
@@ -355,9 +352,12 @@
 				WholeProgramOptimization="true"
 				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
 				PreprocessorDefinitions="NDEBUG;_WINDOWS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;_SECURE_SCL=0;USE_GAMEPAD=1"
+				StringPooling="true"
 				MinimalRebuild="false"
 				RuntimeLibrary="0"
+				BufferSecurityCheck="false"
 				EnableFunctionLevelLinking="true"
+				FloatingPointModel="2"
 				UsePrecompiledHeader="0"
 				PrecompiledHeaderThrough="stdafx.h"
 				PrecompiledHeaderFile="$(IntDir)$(TargetName).pch"
@@ -379,7 +379,6 @@
 			/>
 			<Tool
 				Name="VCLinkerTool"
-				OptimizeForWindows98="1"
 				UseUnicodeResponseFiles="false"
 				AdditionalDependencies="AngelScript.lib DevIL.lib freealut.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib OpenAL32.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
 				OutputFile="$(OutDir)\$(ProjectName)-$(PlatformName)-$(ConfigurationName).exe"
@@ -391,6 +390,7 @@
 				LargeAddressAware="2"
 				OptimizeReferences="2"
 				EnableCOMDATFolding="2"
+				OptimizeForWindows98="1"
 				TargetMachine="17"
 				FixedBaseAddress="2"
 			/>

@@ -20,8 +20,8 @@
 	<Configurations>
 		<Configuration
 			Name="Debug|Win32"
-			OutputDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
-			IntermediateDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
+			OutputDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
+			IntermediateDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
 			ConfigurationType="4"
 			CharacterSet="2"
 			>
@@ -78,6 +78,7 @@
 			/>
 			<Tool
 				Name="VCLibrarianTool"
+				OutputFile="$(OutDir)$(ProjectName).lib"
 			/>
 			<Tool
 				Name="VCALinkTool"
@@ -97,8 +98,8 @@
 		</Configuration>
 		<Configuration
 			Name="Debug|x64"
-			OutputDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
-			IntermediateDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
+			OutputDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
+			IntermediateDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
 			ConfigurationType="4"
 			CharacterSet="2"
 			>
@@ -156,6 +157,7 @@
 			/>
 			<Tool
 				Name="VCLibrarianTool"
+				OutputFile="$(OutDir)$(ProjectName).lib"
 			/>
 			<Tool
 				Name="VCALinkTool"
@@ -175,8 +177,8 @@
 		</Configuration>
 		<Configuration
 			Name="Release|Win32"
-			OutputDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
-			IntermediateDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
+			OutputDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
+			IntermediateDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
 			ConfigurationType="4"
 			CharacterSet="2"
 			WholeProgramOptimization="1"
@@ -239,6 +241,7 @@
 			/>
 			<Tool
 				Name="VCLibrarianTool"
+				OutputFile="$(OutDir)$(ProjectName).lib"
 			/>
 			<Tool
 				Name="VCALinkTool"
@@ -258,8 +261,8 @@
 		</Configuration>
 		<Configuration
 			Name="Release|x64"
-			OutputDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
-			IntermediateDirectory="$(SolutionDir)\compiled\$(PlatformName)-$(ConfigurationName)\"
+			OutputDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
+			IntermediateDirectory="$(SolutionDir)\compiled\$(ProjectName)\$(PlatformName)-$(ConfigurationName)\"
 			ConfigurationType="4"
 			CharacterSet="2"
 			WholeProgramOptimization="1"
@@ -322,6 +325,7 @@
 			/>
 			<Tool
 				Name="VCLibrarianTool"
+				OutputFile="$(OutDir)$(ProjectName).lib"
 			/>
 			<Tool
 				Name="VCALinkTool"
