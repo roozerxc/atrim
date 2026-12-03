@@ -35,7 +35,11 @@
 #include "dgAABBPolygonSoup.h"
 
 
-#define DG_STACK_DEPTH 63
+// Size of the fixed traversal stacks used by the collision queries. A depth
+// first walk needs at most (tree depth + 1) entries, so every tree that gets
+// built is kept at or below DG_MAX_TREE_DEPTH.
+#define DG_STACK_DEPTH 128
+#define DG_MAX_TREE_DEPTH (DG_STACK_DEPTH - 8)
 
 #ifdef _WIN_32_VER
 #pragma warning (disable: 4201)//nonstandard extension used : nameless struct/union
@@ -152,7 +156,30 @@ class dgAABBTree
 
 
 
-	public: 
+	public:
+	class dgSplitSortContext
+	{
+		public:
+		const dgFloat32* m_points;
+		dgInt32 m_step;
+		dgInt32 m_axis;
+	};
+
+	static dgInt32 CompareBoxCenter (const dgAABBTree* const A, const dgAABBTree* const B, void* const context)
+	{
+		const dgSplitSortContext* const info = (dgSplitSortContext*) context;
+		const dgFloat32* const points = info->m_points;
+		dgFloat32 valA = points[A->m_minIndex * info->m_step + info->m_axis] + points[A->m_maxIndex * info->m_step + info->m_axis];
+		dgFloat32 valB = points[B->m_minIndex * info->m_step + info->m_axis] + points[B->m_maxIndex * info->m_step + info->m_axis];
+		if (valA < valB) {
+			return -1;
+		}
+		if (valA > valB) {
+			return 1;
+		}
+		return 0;
+	}
+
 	void CalcExtends (dgTriplex* const vertex, dgInt32 indexCount, const dgInt32* const indexArray) 
 	{
 		dgVector minP ( dgFloat32 (1.0e15f),  dgFloat32 (1.0e15f),  dgFloat32 (1.0e15f), dgFloat32 (0.0f)); 
@@ -179,10 +206,11 @@ class dgAABBTree
 		vertex[m_maxIndex].m_z = maxP.m_z + dgFloat32 (1.0e-3f);
 	}
 
-	dgInt32 BuildTree (dgConstructionTree* const root, dgAABBTree* const boxArray, dgAABBTree* const boxCopy, dgTriplex* const vertexArrayOut, dgInt32 &treeVCount)
+	dgInt32 BuildTree (dgConstructionTree* const root, dgAABBTree* const boxArray, dgAABBTree* const boxCopy, dgTriplex* const vertexArrayOut, dgInt32 &treeVCount, dgInt32 boxCount)
 	{
-		TreeNode* parent[128];
-		dgConstructionTree* pool[128];
+		// the walk holds at most (depth + 1) entries and the depth can't exceed the box count
+		dgStack<TreeNode*> parent (boxCount + 2);
+		dgStack<dgConstructionTree*> pool (boxCount + 2);
 
 		dgInt32 index = 0;
 		dgInt32 stack = 1;
@@ -250,10 +278,11 @@ class dgAABBTree
 		}
 	}
 
-	dgInt32 CalculateMaximunDepth (dgConstructionTree* tree) const 
+	dgInt32 CalculateMaximunDepth (dgConstructionTree* tree, dgInt32 boxCount) const
 	{
-		dgInt32 depthPool[128];
-		dgConstructionTree* pool[128];
+		// the walk holds at most (depth + 1) entries and the depth can't exceed the box count
+		dgStack<dgInt32> depthPool (boxCount + 2);
+		dgStack<dgConstructionTree*> pool (boxCount + 2);
 
 		depthPool[0] = 0;
 		pool[0] = tree;
@@ -415,12 +444,12 @@ class dgAABBTree
 		return cost;
 	}
 
-	dgConstructionTree* ImproveTotalFitness (dgConstructionTree* const root, dgAABBTree* const boxArray, dgMemoryAllocator* const allocator)
+	dgConstructionTree* ImproveTotalFitness (dgConstructionTree* const root, dgAABBTree* const boxArray, dgMemoryAllocator* const allocator, dgInt32 boxCount)
 	{
 		dgList<dgConstructionTree*> nodesList(allocator);
 
 		PushNodes (root, nodesList);
-		dgInt32 maxPasses = CalculateMaximunDepth (root) * 2;
+		dgInt32 maxPasses = CalculateMaximunDepth (root, boxCount) * 2;
 		dgFloat64 newCost = TotalFitness (nodesList);
 		dgFloat64 prevCost = newCost;
 		do {
@@ -617,8 +646,14 @@ class dgAABBTree
 						}
 
 					} else {
-						dgVector median (dgFloat32 (0.0f), dgFloat32 (0.0f), dgFloat32 (0.0f), dgFloat32 (0.0f));
-						dgVector varian (dgFloat32 (0.0f), dgFloat32 (0.0f), dgFloat32 (0.0f), dgFloat32 (0.0f));
+						// Box centers are accumulated in double and the variance is taken
+						// around the mean. The old single pass float version
+						// (n * sum(p^2) - sum(p)^2) lost all precision for dense detail
+						// far from the origin, so it could pick an axis on which every
+						// center was equal. The split below then put every box but one
+						// on the same side, the tree turned into a chain hundreds of
+						// levels deep, and the fixed build and query stacks overflowed.
+						dgFloat64 median[3] = {0.0, 0.0, 0.0};
 						for (dgInt32 i = 0; i < boxCount; i ++) {
 
 							dgInt32 j0 = boxArray[i].m_minIndex;
@@ -627,35 +662,46 @@ class dgAABBTree
 							dgVector p0 (vertexArray[j0].m_x, vertexArray[j0].m_y, vertexArray[j0].m_z, dgFloat32 (0.0f));
 							dgVector p1 (vertexArray[j1].m_x, vertexArray[j1].m_y, vertexArray[j1].m_z, dgFloat32 (0.0f));
 
-							minP.m_x = GetMin (p0.m_x, minP.m_x); 
-							minP.m_y = GetMin (p0.m_y, minP.m_y); 
-							minP.m_z = GetMin (p0.m_z, minP.m_z); 
+							minP.m_x = GetMin (p0.m_x, minP.m_x);
+							minP.m_y = GetMin (p0.m_y, minP.m_y);
+							minP.m_z = GetMin (p0.m_z, minP.m_z);
 
-							maxP.m_x = GetMax (p1.m_x, maxP.m_x); 
-							maxP.m_y = GetMax (p1.m_y, maxP.m_y); 
-							maxP.m_z = GetMax (p1.m_z, maxP.m_z); 
+							maxP.m_x = GetMax (p1.m_x, maxP.m_x);
+							maxP.m_y = GetMax (p1.m_y, maxP.m_y);
+							maxP.m_z = GetMax (p1.m_z, maxP.m_z);
 
-							dgVector p ((p0 + p1).Scale (0.5f));
-
-							median += p;
-							varian += p.CompProduct (p);
+							median[0] += (dgFloat64 (p0.m_x) + dgFloat64 (p1.m_x)) * 0.5;
+							median[1] += (dgFloat64 (p0.m_y) + dgFloat64 (p1.m_y)) * 0.5;
+							median[2] += (dgFloat64 (p0.m_z) + dgFloat64 (p1.m_z)) * 0.5;
 						}
 
-						varian = varian.Scale (dgFloat32 (boxCount)) - median.CompProduct(median);
+						for (dgInt32 i = 0; i < 3; i ++) {
+							median[i] /= dgFloat64 (boxCount);
+						}
 
+						dgFloat64 varian[3] = {0.0, 0.0, 0.0};
+						for (dgInt32 i = 0; i < boxCount; i ++) {
+							dgInt32 j0 = boxArray[i].m_minIndex;
+							dgInt32 j1 = boxArray[i].m_maxIndex;
+
+							dgFloat64 dx = (dgFloat64 (vertexArray[j0].m_x) + dgFloat64 (vertexArray[j1].m_x)) * 0.5 - median[0];
+							dgFloat64 dy = (dgFloat64 (vertexArray[j0].m_y) + dgFloat64 (vertexArray[j1].m_y)) * 0.5 - median[1];
+							dgFloat64 dz = (dgFloat64 (vertexArray[j0].m_z) + dgFloat64 (vertexArray[j1].m_z)) * 0.5 - median[2];
+							varian[0] += dx * dx;
+							varian[1] += dy * dy;
+							varian[2] += dz * dz;
+						}
 
 						dgInt32 index = 0;
-						dgFloat32 maxVarian = dgFloat32 (-1.0e10f);
+						dgFloat64 maxVarian = -1.0;
 						for (dgInt32 i = 0; i < 3; i ++) {
 							if (varian[i] > maxVarian) {
 								index = i;
 								maxVarian = varian[i];
 							}
 						}
-	
-						dgVector center = median.Scale (dgFloat32 (1.0f) / dgFloat32 (boxCount));
 
-						dgFloat32 test = center[index];
+						dgFloat32 test = dgFloat32 (median[index]);
 
 						dgInt32 i0 = 0;
 						dgInt32 i1 = boxCount - 1;
@@ -697,6 +743,20 @@ class dgAABBTree
 						}
 
 						m_axis = i0 + 1;
+
+						// A split at the mean can still come out lopsided (all centers equal
+						// on the axis, or a few far outliers). Split at the median instead,
+						// so each side keeps at least a quarter of the boxes and the depth
+						// stays logarithmic.
+						dgInt32 smallSide = GetMin (m_axis, boxCount - m_axis);
+						if ((smallSide * 4) < boxCount) {
+							dgSplitSortContext context;
+							context.m_points = points;
+							context.m_step = step;
+							context.m_axis = index;
+							dgSort (boxArray, boxCount, CompareBoxCenter, &context);
+							m_axis = boxCount / 2;
+						}
 					}
 
 					_ASSERTE (maxP.m_x - minP.m_x >= dgFloat32 (0.0f));
@@ -738,10 +798,18 @@ class dgAABBTree
 
 		optimizedBuild = true;
 		if (optimizedBuild) {
-			tree = ImproveTotalFitness (tree, &boxCopy[0], allocator);
-		}
+			tree = ImproveTotalFitness (tree, &boxCopy[0], allocator, boxCount);
 
-		dgInt32 count = BuildTree (tree, boxArray, &boxCopy[0], vertexArrayOut, treeVCount);
+			// The rotations can make the tree deeper. If it got too deep for the
+			// query stacks, go back to the plain balanced tree.
+			if (CalculateMaximunDepth (tree, boxCount) > DG_MAX_TREE_DEPTH) {
+				delete tree;
+				tree = BuildTree (allocator, 0, boxCount - 1, &boxCopy[0], vertexArrayOut, NULL);
+			}
+		}
+		_ASSERTE (CalculateMaximunDepth (tree, boxCount) <= DG_MAX_TREE_DEPTH);
+
+		dgInt32 count = BuildTree (tree, boxArray, &boxCopy[0], vertexArrayOut, treeVCount, boxCount);
 		delete tree;
 		return count;
 	}
