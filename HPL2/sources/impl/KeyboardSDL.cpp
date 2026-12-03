@@ -23,6 +23,7 @@ cKeyboardSDL::cKeyboardSDL(cLowLevelInputSDL *apLowLevelInputSDL) : iKeyboard("S
     mpLowLevelInputSDL = apLowLevelInputSDL;
 
     mvKeyArray.resize(eKey_LastEnum);
+    mvKeyPressedThisUpdate.resize(eKey_LastEnum);
 
     // "World Key" Stuff
     mvWorldKeyMap.resize(96);
@@ -47,6 +48,15 @@ void cKeyboardSDL::Update()
 {
     mlstKeysPressed.clear();
     mlstKeysReleased.clear();
+
+    //Releases that were held back last update so the key was seen as down for one update.
+    for(size_t i = 0; i < mvDelayedReleases.size(); ++i)
+    {
+        mvKeyArray[mvDelayedReleases[i]] = false;
+    }
+    mvDelayedReleases.clear();
+    mvKeyPressedThisUpdate.assign(mvKeyPressedThisUpdate.size(), false);
+
     std::list<SDL_Event>::iterator it = mpLowLevelInputSDL->mlstEvents.begin();
     for(; it != mpLowLevelInputSDL->mlstEvents.end(); ++it)
     {
@@ -55,17 +65,39 @@ void cKeyboardSDL::Update()
         if(pEvent->type == SDL_KEYDOWN || pEvent->type == SDL_KEYUP)
         {
             eKey key = SDLToKey(pEvent->key.keysym.sym);
-            mvKeyArray[key] = pEvent->type == SDL_KEYDOWN ? true : false;
 
             int lUnicode = pEvent->key.keysym.unicode;
             int sdl_mod = pEvent->key.keysym.mod;
 
             if(pEvent->type == SDL_KEYDOWN)
             {
+                mvKeyArray[key] = true;
+                mvKeyPressedThisUpdate[key] = true;
                 AddKeyToList(sdl_mod, key, lUnicode, mlstKeysPressed);
             }
             else
             {
+                //Windows keeps the key down event of Print Screen for itself, so only the
+                //release reaches us. Treat that as a full press.
+                bool bReleaseOnly = key == eKey_Print && mvKeyArray[key] == false;
+                if(bReleaseOnly)
+                {
+                    AddKeyToList(sdl_mod, key, lUnicode, mlstKeysPressed);
+                }
+
+                //A key pressed and released between two updates would otherwise never be
+                //seen as down, so actions polling KeyIsDown miss it. Keep it down for this
+                //update and release it on the next one.
+                if(bReleaseOnly || mvKeyPressedThisUpdate[key])
+                {
+                    mvKeyArray[key] = true;
+                    mvDelayedReleases.push_back(key);
+                }
+                else
+                {
+                    mvKeyArray[key] = false;
+                }
+
                 AddKeyToList(sdl_mod, key, lUnicode, mlstKeysReleased);
             }
         }
@@ -601,6 +633,8 @@ eKey cKeyboardSDL::SDLToKey(int alKey)
 void cKeyboardSDL::ClearKeyList()
 {
     mvKeyArray.assign(mvKeyArray.size(), false);
+    mvKeyPressedThisUpdate.assign(mvKeyPressedThisUpdate.size(), false);
+    mvDelayedReleases.clear();
 }
 
 //-----------------------------------------------------------------------

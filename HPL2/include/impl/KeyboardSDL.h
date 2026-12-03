@@ -36,6 +36,8 @@ private:
     void AddKeyToList(int alSDLMod, eKey aKey, int alUnicode, std::list<cKeyPress> &alstKeys);
 
     std::vector<bool> mvKeyArray;
+    std::vector<bool> mvKeyPressedThisUpdate;
+    std::vector<eKey> mvDelayedReleases;
     std::vector<eKey> mvWorldKeyMap;
     std::list<cKeyPress> mlstKeysPressed;
     std::list<cKeyPress> mlstKeysReleased;
