@@ -2239,6 +2239,10 @@
 				>
 			</File>
 			<File
+				RelativePath=".\include\resources\UnevenTextureData.h"
+				>
+			</File>
+			<File
 				RelativePath=".\include\resources\WorldLoader.h"
 				>
 			</File>
