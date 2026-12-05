@@ -1514,6 +1514,7 @@ bool cLuxBase::InitEngine()
     cRendererDeferred::SetMergeInsideLights(mpConfigHandler->mbMergeInsideLights);
     iLowLevelGraphics::SetForceNoStencil(mpConfigHandler->mbForceNoStencil);
     iLowLevelGraphics::SetForceRectAs2D(mpConfigHandler->mbForceRectAs2D);
+    iLowLevelGraphics::SetNonPow2TexturesMode(mpConfigHandler->mlNonPow2Textures);
     iLowLevelGraphics::SetLogGLErrors(mpConfigHandler->mbLogGLErrors);
     iLowLevelGraphics::SetForceVertexArrays(mpConfigHandler->mbForceVertexArrays);
     iLowLevelGraphics::SetPostEffectsDisabled(mpConfigHandler->mbDisablePostEffects);

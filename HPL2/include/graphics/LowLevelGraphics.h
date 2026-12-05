@@ -388,6 +388,29 @@ public:
         return mbRectAs2D;
     }
 
+    /**
+     * Non power of two 2D textures. -1 = auto (test the card when the graphics start),
+     * 0 = treat them as slow even if the card is fast (for testing), 1 = always use them.
+     */
+    static void SetNonPow2TexturesMode(int alX)
+    {
+        mlNonPow2TexturesMode = alX;
+    }
+    static int GetNonPow2TexturesMode()
+    {
+        return mlNonPow2TexturesMode;
+    }
+    /**
+     * True if mipmapped, repeating non power of two 2D textures are drawn by the card itself.
+     * Cards that only have them because OpenGL 2.0 requires it (ATI Radeon 9500-X1950,
+     * GeForce FX) make the driver draw them in software, which makes the game crawl.
+     * Known after the graphics have been initialized.
+     */
+    static bool GetFastNonPow2Textures()
+    {
+        return mbFastNonPow2Textures;
+    }
+
 protected:
     void RunPreSwapBuffersCallback()
     {
@@ -410,6 +433,8 @@ protected:
     static bool mbForceVertexArrays;
     static bool mbPostEffectsDisabled;
     static bool mbRectAs2D;
+    static int mlNonPow2TexturesMode;
+    static bool mbFastNonPow2Textures;
 
     tPreSwapBuffersCallback mpPreSwapBuffersCallback;
     void *mpPreSwapBuffersUserData;

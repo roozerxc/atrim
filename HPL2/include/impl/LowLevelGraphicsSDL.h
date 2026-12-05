@@ -314,6 +314,10 @@ private:
 
     bool mbInitHasBeenRun;
 
+    //Times from the non power of two texture test, for the log. -1 if it was not run.
+    double mdNonPow2TestPow2Ms;
+    double mdNonPow2TestNonPow2Ms;
+
     float mfPolygonOffsetBias;
     float mfPolygonOffsetSlope;
     bool mbPolygonOffsetActive;

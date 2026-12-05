@@ -75,7 +75,7 @@ public:
 
 private:
     cMaterial *LoadFromFile(const tString& asName, const tWString& asPath);
-    cMaterial *CreateMissingMaterial(const tString& asName);
+    cMaterial *CreateMissingMaterial(const tString& asName, bool abUneven = false);
     bool IsEffectMaterialPath(const tString& asName);
 
     unsigned int mlTextureSizeDownScaleLevel;
@@ -91,6 +91,7 @@ private:
 
     bool mbDisableRenderDataLoading;
     bool mbLoadFailedOnMissingTexture;
+    bool mbLoadFailedOnUnevenTexture;
 
     int mlIdCounter;
 };

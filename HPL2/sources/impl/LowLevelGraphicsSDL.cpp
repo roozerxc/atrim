@@ -6,6 +6,7 @@
 
 #include <assert.h>
 #include <stdlib.h>
+#include <vector>
 
 #include "system/LowLevelSystem.h"
 #include "system/Platform.h"
@@ -76,6 +77,119 @@ static bool TestRectSamplerSupport()
     glDeleteShader(lShader);
 
     return lStatus != GL_FALSE;
+}
+
+//Draws a mipmapped, repeating texture (like a material texture) of the given size on a few
+//quads and returns the fastest of some rounds in ms.
+static double TimeTexturedQuads(int alTexSize)
+{
+    std::vector<unsigned char> vPixels(alTexSize * alTexSize * 4);
+    for(size_t i = 0; i < vPixels.size(); ++i)
+    {
+        vPixels[i] = (unsigned char)((i * 37) & 0xFF);
+    }
+
+    GLuint lTex = 0;
+    glGenTextures(1, &lTex);
+    glBindTexture(GL_TEXTURE_2D, lTex);
+
+    //Full mip chain, each level is the previous one halved and rounded down.
+    int lSize = alTexSize;
+    for(int lLevel = 0; ; ++lLevel)
+    {
+        glTexImage2D(GL_TEXTURE_2D, lLevel, GL_RGBA8, lSize, lSize, 0, GL_RGBA, GL_UNSIGNED_BYTE, &vPixels[0]);
+        if(lSize == 1)
+        {
+            break;
+        }
+        lSize = lSize / 2 > 1 ? lSize / 2 : 1;
+    }
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glEnable(GL_TEXTURE_2D);
+
+    //The first round also uploads the texture, the fastest round is what counts.
+    double fBestMs = -1.0;
+    for(int lRound = 0; lRound < 4; ++lRound)
+    {
+        glFinish();
+        double fStart = cPlatform::GetApplicationTimeX();
+        for(int i = 0; i < 8; ++i)
+        {
+            glBegin(GL_QUADS);
+            glTexCoord2f(0.0f, 0.0f);
+            glVertex2f(-1.0f, -1.0f);
+            glTexCoord2f(3.0f, 0.0f);
+            glVertex2f(1.0f, -1.0f);
+            glTexCoord2f(3.0f, 3.0f);
+            glVertex2f(1.0f, 1.0f);
+            glTexCoord2f(0.0f, 3.0f);
+            glVertex2f(-1.0f, 1.0f);
+            glEnd();
+        }
+        glFinish();
+        double fMs = (cPlatform::GetApplicationTimeX() - fStart) * 1000.0;
+        if(fBestMs < 0 || fMs < fBestMs)
+        {
+            fBestMs = fMs;
+        }
+    }
+
+    glDisable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glDeleteTextures(1, &lTex);
+
+    return fBestMs;
+}
+
+//Checks if the card draws non power of two textures itself.
+static bool TestFastNonPow2Textures(const cVector2l& avScreenSize, double *apPow2Ms, double *apNonPow2Ms)
+{
+    *apPow2Ms = -1.0;
+    *apNonPow2Ms = -1.0;
+
+    if(!GLEW_ARB_texture_non_power_of_two)
+    {
+        return false;
+    }
+
+    while(glGetError() != GL_NO_ERROR);
+
+    int lViewW = avScreenSize.x < 256 ? avScreenSize.x : 256;
+    int lViewH = avScreenSize.y < 256 ? avScreenSize.y : 256;
+    glViewport(0, 0, lViewW, lViewH);
+
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+
+    glActiveTextureARB(GL_TEXTURE0_ARB);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_BLEND);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_LIGHTING);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
+    *apPow2Ms = TimeTexturedQuads(256);
+    *apNonPow2Ms = TimeTexturedQuads(250);
+
+    glClear(GL_COLOR_BUFFER_BIT);
+    glViewport(0, 0, avScreenSize.x, avScreenSize.y);
+    bool bError = glGetError() != GL_NO_ERROR;
+    while(glGetError() != GL_NO_ERROR);
+
+    if(bError)
+    {
+        return false;
+    }
+
+    //In hardware both take about the same time, in software it is many times slower.
+    return *apNonPow2Ms <= *apPow2Ms * 4.0 + 2.0;
 }
 
 static int glCurrentActiveTextureUnit = -1;
@@ -314,6 +428,22 @@ bool cLowLevelGraphicsSDL::Init(int alWidth, int alHeight, int alBpp, bool abFul
         while(glGetError() != GL_NO_ERROR);
     }
 
+    //Must be known before any texture is loaded.
+    mdNonPow2TestPow2Ms = -1.0;
+    mdNonPow2TestNonPow2Ms = -1.0;
+    if(mlNonPow2TexturesMode == 1)
+    {
+        mbFastNonPow2Textures = true;
+    }
+    else if(mlNonPow2TexturesMode == 0)
+    {
+        mbFastNonPow2Textures = false;
+    }
+    else
+    {
+        mbFastNonPow2Textures = TestFastNonPow2Textures(mvScreenSize, &mdNonPow2TestPow2Ms, &mdNonPow2TestNonPow2Ms);
+    }
+
     ///Setup up windows specifc context:
 #if defined(_WIN32)
     mGLContext = wglGetCurrentContext();
@@ -543,6 +673,27 @@ void cLowLevelGraphicsSDL::SetupGL()
     }
     Log("  Rect textures: %s\n", mbRectAs2D ? (mbForceRectAs2D ? "as 2D textures (ForceRectAs2D is on)" :
             "as 2D textures (GLSL has no sampler2DRect)") : "native");
+    if(mlNonPow2TexturesMode == 1)
+    {
+        Log("  Non power of two textures: on (NonPow2Textures is 1)\n");
+    }
+    else if(mlNonPow2TexturesMode == 0)
+    {
+        Log("  Non power of two textures: off (NonPow2Textures is 0)\n");
+    }
+    else if(mdNonPow2TestNonPow2Ms < 0)
+    {
+        Log("  Non power of two textures: off (no GL_ARB_texture_non_power_of_two)\n");
+    }
+    else
+    {
+        Log("  Non power of two textures: %s (pow2 %.2f ms, non pow2 %.2f ms)\n",
+            mbFastNonPow2Textures ? "fast" : "off (drawn in software)", mdNonPow2TestPow2Ms, mdNonPow2TestNonPow2Ms);
+    }
+    if(mbFastNonPow2Textures == false)
+    {
+        Log("  Mipmapped textures that are not power of two sized are shown as UNEVENTEXTURE\n");
+    }
 
 }
 //-----------------------------------------------------------------------

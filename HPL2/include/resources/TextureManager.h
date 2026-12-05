@@ -3,6 +3,7 @@
 
 #include "resources/ResourceManager.h"
 #include "graphics/Texture.h"
+#include <set>
 
 namespace hpl
 {
@@ -71,6 +72,18 @@ public:
     iTexture *CreateMissingPlaceholderTexture();
     bool IsMissingTexture(iTexture *apTexture);
 
+    /**
+     * Returns the placeholder shown in place of mipmapped 2D textures that are not power of two
+     * sized, when the card would draw them in software (see iLowLevelGraphics::GetFastNonPow2Textures).
+     */
+    iTexture *CreateUnevenTexture();
+    /**
+     * Separate instance of the uneven texture, only used by the uneven material placeholder,
+     * so nothing else can change its settings. Increases the user count, release it with Destroy().
+     */
+    iTexture *CreateUnevenPlaceholderTexture();
+    bool IsUnevenTexture(iTexture *apTexture);
+
     void Destroy(iResourceBase* apResource);
     void Unload(iResourceBase* apResource);
 
@@ -89,8 +102,16 @@ private:
 
     iTexture *FindTexture2D(const tString &asName, tWString &asFilePath);
 
-    cBitmap *CreateMissingTextureBitmap();
-    iTexture *CreateMissingTextureInstance(const wchar_t* asFakePath, const tString& asName, bool abWarn);
+    cBitmap *CreateEmbeddedTextureBitmap(const unsigned char *apDDS, unsigned int alDDSSize, const tString& asName);
+    iTexture *CreateEmbeddedTextureInstance(const wchar_t* asFakePath, const tString& asName,
+                                            const unsigned char *apDDS, unsigned int alDDSSize,
+                                            const char *asFirstUseWarning);
+
+    bool NonPow2IsSlow(bool abUseMipMaps, eTextureType aType);
+    static bool IsPow2Size(const cVector3l& avSize);
+    void WarnUnevenTexture(const tWString& asPath, const cVector3l& avSize);
+
+    std::set<tWString> m_setUnevenTexturePaths;
 
     tTextureAttenuationMap m_mapAttenuationTextures;
 

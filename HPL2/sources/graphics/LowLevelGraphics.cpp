@@ -19,6 +19,8 @@ int iLowLevelGraphics::mlFullscreenMode = 0;
 bool iLowLevelGraphics::mbForceVertexArrays = false;
 bool iLowLevelGraphics::mbPostEffectsDisabled = false;
 bool iLowLevelGraphics::mbRectAs2D = false;
+int iLowLevelGraphics::mlNonPow2TexturesMode = -1;
+bool iLowLevelGraphics::mbFastNonPow2Textures = true;
 
 //-----------------------------------------------------------------------
 }

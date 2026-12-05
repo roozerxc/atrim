@@ -67,6 +67,7 @@ public:
     bool mbMergeInsideLights;
     bool mbForceNoStencil;
     bool mbForceRectAs2D;
+    int mlNonPow2Textures;
     bool mbLogGLErrors;
     bool mbForceVertexArrays;
     bool mbDisablePostEffects;

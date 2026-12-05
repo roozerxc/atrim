@@ -107,6 +107,13 @@ void cLuxConfigHandler::LoadMainConfig()
     mbMergeInsideLights = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "MergeInsideLights", true);
     mbForceNoStencil = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "ForceNoStencil", false);
     mbForceRectAs2D = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "ForceRectAs2D", false);
+    //-1 = auto (test the card), 0 = always show UNEVENTEXTURE for them, 1 = always load them
+    mlNonPow2Textures = gpBase->mpMainConfig->GetInt("GraphicsAdvanced", "NonPow2Textures", -1);
+    if(mlNonPow2Textures < -1 || mlNonPow2Textures > 1)
+    {
+        Warning("NonPow2Textures=%d is not supported, using -1 (auto).\n", mlNonPow2Textures);
+        mlNonPow2Textures = -1;
+    }
     mbLogGLErrors = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "LogGLErrors", false);
     mbForceVertexArrays = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "ForceVertexArrays", false);
     mbDisablePostEffects = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "DisablePostEffects", false);
@@ -224,6 +231,7 @@ void cLuxConfigHandler::SaveMainConfig()
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "MergeInsideLights", mbMergeInsideLights);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "ForceNoStencil", mbForceNoStencil);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "ForceRectAs2D", mbForceRectAs2D);
+    gpBase->mpMainConfig->SetInt("GraphicsAdvanced", "NonPow2Textures", mlNonPow2Textures);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "LogGLErrors", mbLogGLErrors);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "ForceVertexArrays", mbForceVertexArrays);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "DisablePostEffects", mbDisablePostEffects);

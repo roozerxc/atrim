@@ -10,6 +10,7 @@
 #include "graphics/Bitmap.h"
 #include "resources/BitmapLoaderHandler.h"
 #include "resources/MissingTextureData.h"
+#include "resources/UnevenTextureData.h"
 #include <assert.h>
 #include <vector>
 
@@ -309,6 +310,22 @@ iTexture *cTextureManager::CreateAnim(const tString& asFirstFrameName, bool abUs
             vBitmaps.push_back(pBmp);
         }
 
+        //Frames that the card would draw in software are replaced by the uneven placeholder.
+        for(size_t i = 0; i < vBitmaps.size() && NonPow2IsSlow(abUseMipMaps, aType); ++i)
+        {
+            if(IsPow2Size(vBitmaps[i]->GetSize()) == false)
+            {
+                WarnUnevenTexture(vPaths[i], vBitmaps[i]->GetSize());
+                for(int j = 0; j < (int)vBitmaps.size(); j++)
+                {
+                    hplDelete(vBitmaps[j]);
+                }
+                pTexture = CreateUnevenTexture();
+                EndLoad();
+                return pTexture;
+            }
+        }
+
         //Create the animated texture
         pTexture = mpGraphics->GetLowLevel()->CreateTexture(sBaseName, aType, aUsage);
         pTexture->SetFullPath(sFakeFullPath);
@@ -521,6 +538,28 @@ iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUse
 
     pTexture = FindTexture2D(asName, sPath);
 
+    //Not power of two sized and the card would draw it in software (makes the game crawl):
+    //show the uneven placeholder instead, so the modder sees it needs to be resized.
+    bool bCheckNonPow2 = isFlattened3D == false && NonPow2IsSlow(abUseMipMaps, aType);
+    if(bCheckNonPow2)
+    {
+        //Already found to be uneven, don't load the file again.
+        if(pTexture == NULL && sPath != _W("") && m_setUnevenTexturePaths.find(sPath) != m_setUnevenTexturePaths.end())
+        {
+            pTexture = CreateUnevenTexture();
+            EndLoad();
+            return pTexture;
+        }
+        //Loaded before without mipmaps (eg by the GUI), now wanted with them.
+        if(pTexture != NULL && IsPow2Size(pTexture->GetSize()) == false)
+        {
+            WarnUnevenTexture(pTexture->GetFullPath(), pTexture->GetSize());
+            pTexture = CreateUnevenTexture();
+            EndLoad();
+            return pTexture;
+        }
+    }
+
     if(pTexture == NULL && sPath != _W(""))
     {
         //Load the bitmap
@@ -531,6 +570,16 @@ iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUse
             Error("Texture manager Couldn't load bitmap '%s'\n", cString::To8Char(sPath).c_str());
             EndLoad();
             return NULL;
+        }
+
+        if(bCheckNonPow2 && IsPow2Size(pBmp->GetSize()) == false)
+        {
+            WarnUnevenTexture(sPath, pBmp->GetSize());
+            m_setUnevenTexturePaths.insert(sPath);
+            hplDelete(pBmp);
+            pTexture = CreateUnevenTexture();
+            EndLoad();
+            return pTexture;
         }
 
         //Create the texture and load from bitmap
@@ -612,24 +661,43 @@ iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUse
 
 static const wchar_t* kMissingTextureFakePath = _W("atrim://missing_texture");
 static const wchar_t* kMissingPlaceholderTextureFakePath = _W("atrim://missing_texture_placeholder");
+static const wchar_t* kUnevenTextureFakePath = _W("atrim://uneven_texture");
+static const wchar_t* kUnevenPlaceholderTextureFakePath = _W("atrim://uneven_texture_placeholder");
 
 iTexture *cTextureManager::CreateMissingTexture()
 {
-    return CreateMissingTextureInstance(kMissingTextureFakePath, "MISSINGTEXTURE", true);
+    return CreateEmbeddedTextureInstance(kMissingTextureFakePath, "MISSINGTEXTURE",
+                                         kMissingTextureDDS, kMissingTextureDDSSize,
+                                         "A texture is missing!! You may be screwed\n");
 }
 
 iTexture *cTextureManager::CreateMissingPlaceholderTexture()
 {
-    return CreateMissingTextureInstance(kMissingPlaceholderTextureFakePath, "MISSINGTEXTURE_PLACEHOLDER", false);
+    return CreateEmbeddedTextureInstance(kMissingPlaceholderTextureFakePath, "MISSINGTEXTURE_PLACEHOLDER",
+                                         kMissingTextureDDS, kMissingTextureDDSSize, NULL);
 }
 
-iTexture *cTextureManager::CreateMissingTextureInstance(const wchar_t* asFakePath, const tString& asName, bool abWarn)
+iTexture *cTextureManager::CreateUnevenTexture()
+{
+    return CreateEmbeddedTextureInstance(kUnevenTextureFakePath, "UNEVENTEXTURE",
+                                         kUnevenTextureDDS, kUnevenTextureDDSSize, NULL);
+}
+
+iTexture *cTextureManager::CreateUnevenPlaceholderTexture()
+{
+    return CreateEmbeddedTextureInstance(kUnevenPlaceholderTextureFakePath, "UNEVENTEXTURE_PLACEHOLDER",
+                                         kUnevenTextureDDS, kUnevenTextureDDSSize, NULL);
+}
+
+iTexture *cTextureManager::CreateEmbeddedTextureInstance(const wchar_t* asFakePath, const tString& asName,
+        const unsigned char *apDDS, unsigned int alDDSSize,
+        const char *asFirstUseWarning)
 {
     iTexture *pTexture = static_cast<iTexture *>(GetResource(asFakePath));
 
     if(pTexture == NULL)
     {
-        cBitmap *pBmp = CreateMissingTextureBitmap();
+        cBitmap *pBmp = CreateEmbeddedTextureBitmap(apDDS, alDDSSize, asName);
 
         pTexture = mpGraphics->GetLowLevel()->CreateTexture(asName, eTextureType_2D, eTextureUsage_Normal);
         pTexture->SetFullPath(asFakePath);
@@ -641,7 +709,7 @@ iTexture *cTextureManager::CreateMissingTextureInstance(const wchar_t* asFakePat
 
         if(bCreated == false)
         {
-            Error("Couldn't create the missing texture placeholder!\n");
+            Error("Couldn't create the built-in %s texture!\n", asName.c_str());
             hplDelete(pTexture);
             return NULL;
         }
@@ -649,9 +717,9 @@ iTexture *cTextureManager::CreateMissingTextureInstance(const wchar_t* asFakePat
         mlMemoryUsage += pTexture->GetMemorySize();
         AddResource(pTexture, false);
 
-        if(abWarn)
+        if(asFirstUseWarning)
         {
-            Warning("A texture is missing!! You may be screwed\n");
+            Warning("%s", asFirstUseWarning);
         }
     }
 
@@ -714,6 +782,34 @@ bool cTextureManager::IsMissingTexture(iTexture *apTexture)
     return apTexture != NULL && apTexture->GetFullPath() == kMissingTextureFakePath;
 }
 
+bool cTextureManager::IsUnevenTexture(iTexture *apTexture)
+{
+    return apTexture != NULL && apTexture->GetFullPath() == kUnevenTextureFakePath;
+}
+
+//-----------------------------------------------------------------------
+
+//Only mipmapped 2D textures (materials, gobos...). Cards without real non power of two
+//support can still draw unmipmapped, clamped ones (GUI images), and screen sized
+//images are rect textures anyway.
+bool cTextureManager::NonPow2IsSlow(bool abUseMipMaps, eTextureType aType)
+{
+    return aType == eTextureType_2D && abUseMipMaps && iLowLevelGraphics::GetFastNonPow2Textures() == false;
+}
+
+bool cTextureManager::IsPow2Size(const cVector3l& avSize)
+{
+    return avSize.x > 0 && (avSize.x & (avSize.x - 1)) == 0 &&
+           avSize.y > 0 && (avSize.y & (avSize.y - 1)) == 0;
+}
+
+void cTextureManager::WarnUnevenTexture(const tWString& asPath, const cVector3l& avSize)
+{
+    Warning("Texture '%s' is %dx%d, which is not a power of two size! This graphics card can't draw "
+            "those, showing UNEVENTEXTURE instead. Resize it to sizes like 256x256, 512x256 or 1024x1024.\n",
+            cString::To8Char(asPath).c_str(), avSize.x, avSize.y);
+}
+
 //-----------------------------------------------------------------------
 
 static void ExpandColor565(unsigned int alColor, unsigned char *apDest)
@@ -733,14 +829,14 @@ static unsigned int ReadLE32(const unsigned char *apData)
            ((unsigned int)apData[2] << 16) | ((unsigned int)apData[3] << 24);
 }
 
-//This decodes the built-in DXT1 dds texture to plain RGBA
-cBitmap *cTextureManager::CreateMissingTextureBitmap()
+//This decodes a built-in DXT1 dds texture to plain RGBA
+cBitmap *cTextureManager::CreateEmbeddedTextureBitmap(const unsigned char *apDDS, unsigned int alDDSSize, const tString& asName)
 {
-    const unsigned char *pDDS = kMissingTextureDDS;
+    const unsigned char *pDDS = apDDS;
     int lWidth = 0;
     int lHeight = 0;
 
-    bool bValid = kMissingTextureDDSSize >= 128 &&
+    bool bValid = alDDSSize >= 128 &&
                   pDDS[0] == 'D' && pDDS[1] == 'D' && pDDS[2] == 'S' && pDDS[3] == ' ' &&
                   pDDS[84] == 'D' && pDDS[85] == 'X' && pDDS[86] == 'T' && pDDS[87] == '1';
     if(bValid)
@@ -748,7 +844,7 @@ cBitmap *cTextureManager::CreateMissingTextureBitmap()
         lHeight = (int)ReadLE32(pDDS + 12);
         lWidth = (int)ReadLE32(pDDS + 16);
         bValid = lWidth > 0 && lHeight > 0 && (lWidth % 4) == 0 && (lHeight % 4) == 0 &&
-                 128 + (unsigned int)(lWidth / 4) * (unsigned int)(lHeight / 4) * 8 <= kMissingTextureDDSSize;
+                 128 + (unsigned int)(lWidth / 4) * (unsigned int)(lHeight / 4) * 8 <= alDDSSize;
     }
 
     std::vector<unsigned char> vPixels;
@@ -803,7 +899,7 @@ cBitmap *cTextureManager::CreateMissingTextureBitmap()
     else
     {
         //Embedded data is broken, use a magenta/black checkerboard so something still shows up.
-        Error("Embedded missing texture data is not a valid DXT1 .dds, using a checkerboard instead!\n");
+        Error("Embedded %s data is not a valid DXT1 .dds, using a checkerboard instead!\n", asName.c_str());
         lWidth = 64;
         lHeight = 64;
         vPixels.resize(lWidth * lHeight * 4);

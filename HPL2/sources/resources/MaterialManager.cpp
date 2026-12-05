@@ -98,6 +98,7 @@ cMaterialManager::cMaterialManager(cGraphics* apGraphics, cResources *apResource
 
     mbDisableRenderDataLoading = false;
     mbLoadFailedOnMissingTexture = false;
+    mbLoadFailedOnUnevenTexture = false;
 
     mlIdCounter = 0;
 }
@@ -137,19 +138,20 @@ cMaterial *cMaterialManager::CreateMaterial(const tString& asName, bool abPlaceh
     if(pMaterial == NULL && sPath != _W(""))
     {
         mbLoadFailedOnMissingTexture = false;
+        mbLoadFailedOnUnevenTexture = false;
         pMaterial = LoadFromFile(asNewName, sPath);
 
         if(pMaterial == NULL)
         {
-            //A missing texture was already reported, the placeholder material says the rest.
-            if(mbLoadFailedOnMissingTexture == false)
+            //A missing or uneven texture was already reported, the placeholder material says the rest.
+            if(mbLoadFailedOnMissingTexture == false && mbLoadFailedOnUnevenTexture == false)
             {
                 Error("Couldn't load material '%s'\n", asNewName.c_str());
             }
             pMaterial = NULL;
             if(abPlaceholderIfMissing && IsEffectMaterialPath(asNewName) == false)
             {
-                pMaterial = CreateMissingMaterial(asNewName);
+                pMaterial = CreateMissingMaterial(asNewName, mbLoadFailedOnUnevenTexture);
             }
             EndLoad();
             return pMaterial;
@@ -323,14 +325,15 @@ cMaterial *cMaterialManager::CreateCustomMaterial(const tString& asName, iMateri
 
 //-----------------------------------------------------------------------
 
-cMaterial *cMaterialManager::CreateMissingMaterial(const tString& asName)
+cMaterial *cMaterialManager::CreateMissingMaterial(const tString& asName, bool abUneven)
 {
     if(cString::GetFileName(asName) == "" || cString::SetFileExt(cString::GetFileName(asName), "") == "")
     {
         return NULL;
     }
 
-    tWString sFakePath = _W("atrim://missing_material/") + cString::To16Char(asName);
+    tWString sFakePath = (abUneven ? _W("atrim://uneven_material/") : _W("atrim://missing_material/")) +
+                         cString::To16Char(asName);
     cMaterial *pMat = static_cast<cMaterial *>(GetResource(sFakePath));
 
     if(pMat == NULL)
@@ -347,9 +350,11 @@ cMaterial *cMaterialManager::CreateMissingMaterial(const tString& asName)
             //lights, fog nor scripts can change it (also in Potato Mode). Being solid, it writes
             //depth and can't look see-through. It uses its own instance of the missing texture,
             //which nothing else can get, so its settings can't be changed from elsewhere either.
+            //The uneven placeholder (a texture is not power of two sized) works the same way.
             iMaterialType *pMatType = mpGraphics->GetMaterialType("soliddiffuse");
             cTextureManager *pTexManager = mpResources->GetTextureManager();
-            iTexture *pTex = pTexManager->CreateMissingPlaceholderTexture();
+            iTexture *pTex = abUneven ? pTexManager->CreateUnevenPlaceholderTexture() :
+                             pTexManager->CreateMissingPlaceholderTexture();
             iTexture *pBlackTex = pTexManager->CreateMissingTextureBlack();
             if(pMatType == NULL || pTex == NULL || pBlackTex == NULL)
             {
@@ -380,7 +385,14 @@ cMaterial *cMaterialManager::CreateMissingMaterial(const tString& asName)
         pMat->SetPhysicsMaterial("Default");
         AddResource(pMat);
 
-        Warning("Using the missing material placeholder for '%s'\n", asName.c_str());
+        if(abUneven)
+        {
+            Warning("Using the uneven texture placeholder for material '%s'\n", asName.c_str());
+        }
+        else
+        {
+            Warning("Using the missing material placeholder for '%s'\n", asName.c_str());
+        }
     }
 
     pMat->IncUserCount();
@@ -579,6 +591,17 @@ cMaterial *cMaterialManager::LoadFromFile(const tString& asName, const tWString&
             mpResources->DestroyXmlDocument(pDoc);
             hplDelete(pMat);
             mbLoadFailedOnMissingTexture = true;
+            return NULL;
+        }
+
+        //Same for a texture replaced by the uneven placeholder (not power of two sized on a
+        //card that would draw it in software).
+        if(mpResources->GetTextureManager()->IsUnevenTexture(pTex))
+        {
+            mpResources->GetTextureManager()->Destroy(pTex);
+            mpResources->DestroyXmlDocument(pDoc);
+            hplDelete(pMat);
+            mbLoadFailedOnUnevenTexture = true;
             return NULL;
         }
 
