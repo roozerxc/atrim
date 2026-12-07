@@ -443,7 +443,8 @@ bool iPhysicsWorld::CheckShapeWorldCollision(cVector3f *apPushVector,
         bool abCollideCharacter,
         int alMinPushStrength,
         tFlag alCollideFlags,
-        bool abDebug)
+        bool abDebug,
+        bool abSkipStaticVolatile)
 {
     cCollideData collideData;
 
@@ -500,6 +501,10 @@ bool iPhysicsWorld::CheckShapeWorldCollision(cVector3f *apPushVector,
             continue;
         }
         if( (alCollideFlags & pBody->GetCollideFlags()) == 0)
+        {
+            continue;
+        }
+        if(abSkipStaticVolatile && pBody->GetMass() == 0 && pBody->IsVolatile())
         {
             continue;
         }

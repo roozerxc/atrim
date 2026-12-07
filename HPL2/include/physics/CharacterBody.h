@@ -64,12 +64,13 @@ class cCharacterBodyRay : public iPhysicsRayCallback
 public:
     cCharacterBodyRay();
 
-    void Clear();
+    void Clear(bool abCollideVolatile);
     bool OnIntersect(iPhysicsBody *pBody, cPhysicsRayParams *apParams);
 
     float mfMinDist;
     cVector3f mvNormal;
     bool mbCollide;
+    bool mbCollideVolatile;
 };
 
 //------------------------------------------------
