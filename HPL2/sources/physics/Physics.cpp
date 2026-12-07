@@ -156,6 +156,12 @@ bool cPhysics::LoadSurfaceData(const tString& asFile)
             continue;
         }
 
+        //Keep the first definition if the name is already taken
+        if(GetSurfaceData(sName))
+        {
+            continue;
+        }
+
         cSurfaceData *pData = CreateSurfaceData(sName);
 
         //Get properties
