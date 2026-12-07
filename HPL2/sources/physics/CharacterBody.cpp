@@ -650,6 +650,7 @@ void iCharacterBody::SetYaw(float afX)
     }
 
     mfYaw = afX;
+    UpdateMoveMatrix();
 }
 
 float iCharacterBody::GetYaw()
