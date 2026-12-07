@@ -132,7 +132,9 @@ private:
     void CreateGui();
 
     void CreateTopMenuGui();
-    void SetupTopMenuLabel(cWidgetLabel *apLabel);
+    void SetupTopMenuLabel(cWidgetLabel *apLabel, tGuiCallbackFunc apPressCallback);
+
+    void PlayMenuSound(const tString& asSound);
 
     void CreateBackground();
     void CreateScreenTextures();
@@ -151,6 +153,12 @@ private:
 
     bool TopMenuTextPress(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(TopMenuTextPress);
+
+    bool TopMenuTextMouseDown(iWidget* apWidget, const cGuiMessageData& aData);
+    kGuiCallbackDeclarationEnd(TopMenuTextMouseDown);
+
+    bool TopMenuTextGetUINavFocus(iWidget* apWidget, const cGuiMessageData& aData);
+    kGuiCallbackDeclarationEnd(TopMenuTextGetUINavFocus);
 
     bool TopMenuTextDraw(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(TopMenuTextDraw);
@@ -241,6 +249,9 @@ private:
 
     tString msMusic;
     tString msZoomSound;
+
+    tString msTopMenuHoverSound;
+    tString msTopMenuSelectSound;
 
     cVector2f mvLogoSize;
     cVector3f mvLogoPos;

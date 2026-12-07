@@ -162,6 +162,12 @@ cLuxMainMenu::cLuxMainMenu() : iLuxUpdateable("LuxDebugHandler")
     msMusic = gpBase->mpMenuCfg->GetString("Main", "Music", "");
     msZoomSound = gpBase->mpMenuCfg->GetString("Main", "ZoomSound", "");
 
+    // Optional menu sounds for full conversions, none by default
+    msTopMenuHoverSound = gpBase->mpMenuCfg->GetString("Main", "TopMenuHoverSound", "");
+    msTopMenuSelectSound = gpBase->mpMenuCfg->GetString("Main", "TopMenuSelectSound", "");
+    mpGuiSet->SetUISound(eGuiSound_Button, gpBase->mpMenuCfg->GetString("Main", "GuiMenuButtonSound", ""));
+    mpGuiSet->SetUISound(eGuiSound_Click, gpBase->mpMenuCfg->GetString("Main", "GuiMenuClickSound", ""));
+
     mfBgCamera_FOV = cMath::ToRad(gpBase->mpMenuCfg->GetFloat("Main", "BGCamera_FOV", 0.1f));
     mfBgCamera_ZoomedFOV = cMath::ToRad(gpBase->mpMenuCfg->GetFloat("Main", "BGCamera_ZoomedFOV", 1));
 
@@ -932,12 +938,22 @@ void cLuxMainMenu::CreateGui()
 
 //-----------------------------------------------------------------------
 
-void cLuxMainMenu::SetupTopMenuLabel(cWidgetLabel *apLabel)
+void cLuxMainMenu::SetupTopMenuLabel(cWidgetLabel *apLabel, tGuiCallbackFunc apPressCallback)
 {
     apLabel->SetTextAlign(eFontAlign_Center);
     apLabel->SetDefaultFontColor(mpTopMenuFontColor);
     apLabel->SetDefaultFontSize(mvTopMenuFontSize * mfTopMenuFontSizeMul);
     apLabel->SetDefaultFontType(mpFont);
+
+    // The select sound callback has to come before the press callback,
+    // since pressing hides the top menu.
+    apLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(TopMenuTextMouseDown));
+    if(apPressCallback)
+    {
+        apLabel->AddCallback(eGuiMessage_MouseDown, this, apPressCallback);
+    }
+
+    apLabel->AddCallback(eGuiMessage_GetUINavFocus, this, kGuiCallback(TopMenuTextGetUINavFocus));
     apLabel->AddCallback(eGuiMessage_MouseEnter, this, kGuiCallback(TopMenuTextMouseEnter));
     apLabel->AddCallback(eGuiMessage_MouseLeave, this, kGuiCallback(TopMenuTextMouseLeave));
     apLabel->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(TopMenuTextPress));
@@ -959,12 +975,25 @@ void cLuxMainMenu::SetupTopMenuLabel(cWidgetLabel *apLabel)
 
 //-----------------------------------------------------------------------
 
+void cLuxMainMenu::PlayMenuSound(const tString& asSound)
+{
+    if(asSound == "")
+    {
+        return;
+    }
+
+    gpBase->mpEngine->GetSound()->GetSoundHandler()->PlayGui(asSound, false, 1.0f);
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxMainMenu::CreateTopMenuGui()
 {
     ///////////////////
     //Set up variables
     cWidgetLabel *pLabel = 0;
     cWidgetLabel *pSaveLabel = 0;
+    tGuiCallbackFunc pPressCallback = NULL;
 
 
     float fInvScreenRatio = mvScreenSize.y / mvScreenSize.x;
@@ -1046,8 +1075,8 @@ void cLuxMainMenu::CreateTopMenuGui()
             gpBase->mpMapHandler->MapIsLoaded() == false && gpBase->mpSaveHandler->SaveFileExists())
     {
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "Continue"));
-        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressContinue));
-        SetupTopMenuLabel(pLabel);
+        pPressCallback = kGuiCallback(PressContinue);
+        SetupTopMenuLabel(pLabel, pPressCallback);
         vPos.y += fRowAdd;
     }
 
@@ -1056,14 +1085,14 @@ void cLuxMainMenu::CreateTopMenuGui()
     if(gpBase->mpMapHandler->MapIsLoaded())
     {
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "Back To Game"));
-        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressBackToGame));
+        pPressCallback = kGuiCallback(PressBackToGame);
     }
     else
     {
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "Start Game"));
-        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressStartGame));
+        pPressCallback = kGuiCallback(PressStartGame);
     }
-    SetupTopMenuLabel(pLabel);
+    SetupTopMenuLabel(pLabel, pPressCallback);
     vPos.y += fRowAdd;
 
     ///////////////
@@ -1072,8 +1101,8 @@ void cLuxMainMenu::CreateTopMenuGui()
             gpBase->mpSaveHandler->SaveFileExists() && gpBase->mpMapHandler->MapIsLoaded() == false)
     {
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "Load Game"));
-        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressLoadGame));
-        SetupTopMenuLabel(pLabel);
+        pPressCallback = kGuiCallback(PressLoadGame);
+        SetupTopMenuLabel(pLabel, pPressCallback);
         vPos.y += fRowAdd;
     }
 
@@ -1087,10 +1116,10 @@ void cLuxMainMenu::CreateTopMenuGui()
         ////////////////////////////
         // Get translation and insert cost
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "Save"), NULL, "Save");
-        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressSaveGame));
+        pPressCallback = kGuiCallback(PressSaveGame);
         pSaveLabel = pLabel;
 
-        SetupTopMenuLabel(pLabel);
+        SetupTopMenuLabel(pLabel, pPressCallback);
 
 
         ////////////////////////////
@@ -1165,16 +1194,16 @@ void cLuxMainMenu::CreateTopMenuGui()
     if(gpBase->mbPTestActivated == false && gpBase->mpMapHandler->MapIsLoaded() == false)
     {
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "Custom Map"));
-        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressCustomStory));
-        SetupTopMenuLabel(pLabel);
+        pPressCallback = kGuiCallback(PressCustomStory);
+        SetupTopMenuLabel(pLabel, pPressCallback);
         vPos.y += fRowAdd;
     }
 
     ///////////////
     //Options
     pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "Options"));
-    pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressOptions));
-    SetupTopMenuLabel(pLabel);
+    pPressCallback = kGuiCallback(PressOptions);
+    SetupTopMenuLabel(pLabel, pPressCallback);
     vPos.y += fRowAdd;
 
     ///////////////
@@ -1182,8 +1211,8 @@ void cLuxMainMenu::CreateTopMenuGui()
     if(gpBase->mpMapHandler->MapIsLoaded() == false)
     {
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "Change Profile"));
-        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressChangeProfile));
-        SetupTopMenuLabel(pLabel);
+        pPressCallback = kGuiCallback(PressChangeProfile);
+        SetupTopMenuLabel(pLabel, pPressCallback);
         vPos.y += fRowAdd;
     }
 
@@ -1192,25 +1221,25 @@ void cLuxMainMenu::CreateTopMenuGui()
     if(gpBase->mpMapHandler->MapIsLoaded() == false || gpBase->mbExitMenuDirectly)
     {
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "Exit"));
-        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressExit));
+        pPressCallback = kGuiCallback(PressExit);
     }
     else
     {
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "ExitToMainMenu"));
-        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressExitToMainMenu));
+        pPressCallback = kGuiCallback(PressExitToMainMenu);
 
         if(gpBase->mbPTestActivated == false && gpBase->mpPlayer->IsDead() == false && gpBase->mbHardMode == false)
         {
             // Set up label right above
-            SetupTopMenuLabel(pLabel);
+            SetupTopMenuLabel(pLabel, pPressCallback);
             vPos.y += fRowAdd;
 
             pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "ExitAndSave"));
-            pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(PressExitAndSave));
+            pPressCallback = kGuiCallback(PressExitAndSave);
 
         }
     }
-    SetupTopMenuLabel(pLabel);
+    SetupTopMenuLabel(pLabel, pPressCallback);
     vPos.y += fRowAdd;
 
     /////////////////////////////////
@@ -1500,6 +1529,12 @@ bool cLuxMainMenu::TopMenuTextMouseEnter(iWidget* apWidget, const cGuiMessageDat
 {
     if(mbTopMenuVisible)
     {
+        // Not when the text already got focus from the keyboard or gamepad
+        if(mpGuiSet->GetFocusedWidget() != apWidget)
+        {
+            PlayMenuSound(msTopMenuHoverSound);
+        }
+
         mpGuiSet->SetFocusedWidget(apWidget);
     }
 
@@ -1536,6 +1571,28 @@ bool cLuxMainMenu::TopMenuTextPress(iWidget* apWidget, const cGuiMessageData& aD
     return false;
 }
 kGuiCallbackDeclaredFuncEnd(cLuxMainMenu, TopMenuTextPress);
+
+bool cLuxMainMenu::TopMenuTextMouseDown(iWidget* apWidget, const cGuiMessageData& aData)
+{
+    if(mbTopMenuVisible)
+    {
+        PlayMenuSound(msTopMenuSelectSound);
+    }
+
+    return false;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu, TopMenuTextMouseDown);
+
+bool cLuxMainMenu::TopMenuTextGetUINavFocus(iWidget* apWidget, const cGuiMessageData& aData)
+{
+    if(mbTopMenuVisible)
+    {
+        PlayMenuSound(msTopMenuHoverSound);
+    }
+
+    return false;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu, TopMenuTextGetUINavFocus);
 
 bool cLuxMainMenu::TopMenuTextDraw(iWidget* apWidget, const cGuiMessageData& aData)
 {
