@@ -134,6 +134,7 @@ private:
     bool NodeIsConnectedToEnemy(cAINode *apNode, tIntVec &avEnemyListIDs, bool &abListIDsSetup);
     void ResetProgress();
     void TrySkipToNextGoal();
+    bool TryBridgeNodeGap(const cVector3f &avGoal);
     void EndPath(bool abReachedGoal);
 
     //Crowding

@@ -163,6 +163,12 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     //(Before, the enemy walked in a straight line to the goal, which in a maze means into a wall.)
     if(mlstPathNodes.empty() == false)
     {
+        //The map may only have a gap in its path nodes (a long empty corridor), go across it.
+        if(TryBridgeNodeGap(mvMoveGoalPos))
+        {
+            return true;
+        }
+
         mbPathIsPartial = true;
         mvPathEndPos = mlstPathNodes.front()->GetPosition();
         return false;
@@ -1461,6 +1467,114 @@ void cLuxEnemyPathfinder::TrySkipToNextGoal()
         mlstPathNodes.pop_back();
         ResetProgress();
     }
+}
+
+//-----------------------------------------------------------------------
+
+namespace
+{
+    typedef std::pair<float, cAINode *> tDistNodePair;
+
+    bool SortDistNodePair(const tDistNodePair &aA, const tDistNodePair &aB)
+    {
+        return aA.first < aB.first;
+    }
+}
+
+bool cLuxEnemyPathfinder::TryBridgeNodeGap(const cVector3f &avGoal)
+{
+    if(mpNodeContainer == NULL || mpAStar == NULL || mlstPathNodes.empty())
+    {
+        return false;
+    }
+
+    const float fMaxBridgeDist = 50.0f;
+    const int lMaxBridgeTries = 4;
+
+    cAINode *pEndNode = mlstPathNodes.front();
+    const cVector3f vEndPos = pEndNode->GetPosition();
+    const float fEndToGoalDist = cMath::Vector3Dist(vEndPos, avGoal);
+    const float fMaxHeight = mpNodeContainer->GetMaxHeight() * 1.5f;
+
+    ////////////////////////////
+    //Node groups around the goal. Only a rough pick, the path search below checks it properly.
+    tIntVec vGoalListIDs;
+    cAINodeIterator goalIt = mpNodeContainer->GetNodeIterator(avGoal, mpNodeContainer->GetMaxEdgeDistance() * 2);
+    while(goalIt.HasNext())
+    {
+        int lListID = goalIt.Next()->GetListID();
+        if(lListID != pEndNode->GetListID() &&
+                std::find(vGoalListIDs.begin(), vGoalListIDs.end(), lListID) == vGoalListIDs.end())
+        {
+            vGoalListIDs.push_back(lListID);
+        }
+    }
+    if(vGoalListIDs.empty())
+    {
+        return false; //No nodes at the goal, or the goal is in the same group (blocked some other way).
+    }
+
+    ////////////////////////////
+    //Nodes of those groups that are closer to the goal, on about the same height, closest first.
+    std::vector<tDistNodePair> vCandidates;
+    cAINodeIterator nodeIt = mpNodeContainer->GetNodeIterator(vEndPos, fMaxBridgeDist);
+    while(nodeIt.HasNext())
+    {
+        cAINode *pNode = nodeIt.Next();
+        if(std::find(vGoalListIDs.begin(), vGoalListIDs.end(), pNode->GetListID()) == vGoalListIDs.end())
+        {
+            continue;
+        }
+
+        const cVector3f &vPos = pNode->GetPosition();
+        float fDist = cMath::Vector3Dist(vEndPos, vPos);
+        if( fDist > fMaxBridgeDist || std::fabs(vPos.y - vEndPos.y) > fMaxHeight ||
+                cMath::Vector3Dist(vPos, avGoal) >= fEndToGoalDist)
+        {
+            continue;
+        }
+
+        vCandidates.push_back(tDistNodePair(fDist, pNode));
+    }
+    if(vCandidates.empty())
+    {
+        return false;
+    }
+    std::sort(vCandidates.begin(), vCandidates.end(), SortDistNodePair);
+
+    ////////////////////////////
+    //First one with a clear straight walk that also has a full path to the goal.
+    int lTries = (int)cMath::Min((int)vCandidates.size(), lMaxBridgeTries);
+    for(int i = 0; i < lTries; ++i)
+    {
+        cAINode *pBridgeNode = vCandidates[i].second;
+
+        tAIFreePathFlag flags = eAIFreePathFlag_SkipDynamic | eAIFreePathFlag_SkipVolatile;
+        if(mpNodeContainer->FreePath(vEndPos + cVector3f(0, 0.1f, 0), pBridgeNode->GetPosition() + cVector3f(0, 0.1f, 0), -1, flags) == false)
+        {
+            continue;
+        }
+
+        tAINodeList lstGoalSide;
+        if(mpAStar->GetPath(pBridgeNode->GetPosition() + cVector3f(0, 0.1f, 0), avGoal, &lstGoalSide, false) == false)
+        {
+            continue;
+        }
+
+        //Paths run from the back (next node) to the front (last node), so the goal side goes in front.
+        if(lstGoalSide.empty())
+        {
+            lstGoalSide.push_back(pBridgeNode); //The goal can be walked to straight from the node.
+        }
+        mlstPathNodes.splice(mlstPathNodes.begin(), lstGoalSide);
+
+        mbPathIsPartial = false;
+        mvPathEndPos = mvMoveGoalPos;
+
+        return true;
+    }
+
+    return false;
 }
 
 //-----------------------------------------------------------------------
