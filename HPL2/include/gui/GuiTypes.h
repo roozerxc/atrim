@@ -389,6 +389,17 @@ enum eWidgetSliderOrientation
 
 //--------------------------------
 
+enum eGuiSound
+{
+    eGuiSound_None,
+    eGuiSound_Button,
+    eGuiSound_Click,
+
+    eGuiSound_LastEnum
+};
+
+//--------------------------------
+
 enum eWidgetTextBoxInputType
 {
     eWidgetTextBoxInputType_Normal,

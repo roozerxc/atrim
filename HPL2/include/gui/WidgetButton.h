@@ -46,6 +46,15 @@ public:
         return mbPressed;
     }
 
+    void SetUISound(eGuiSound aType)
+    {
+        mUISound = aType;
+    }
+    eGuiSound GetUISound()
+    {
+        return mUISound;
+    }
+
 protected:
     /////////////////////////
     // Implemented functions
@@ -85,6 +94,8 @@ protected:
     float mfRepeatPeriod;
     int mlRepeatTimes;
     cGuiMessageData mPressedData;
+
+    eGuiSound mUISound;
 
     cGuiGfxElement *mpGfxBackgroundUp;
     cGuiGfxElement *mvGfxBordersUp[4];

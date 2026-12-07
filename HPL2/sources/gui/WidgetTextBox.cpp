@@ -619,6 +619,7 @@ void cWidgetTextBox::OnInit()
         mvButtons[i]->SetDefaultFontSize(12);
         mvButtons[i]->SetRepeatActive(true);
         mvButtons[i]->SetRepeatFreq(3);
+        mvButtons[i]->SetUISound(eGuiSound_Click);
         mvButtons[i]->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(ButtonPressed));
     }
 

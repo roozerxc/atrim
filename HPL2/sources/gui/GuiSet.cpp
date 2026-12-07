@@ -22,6 +22,9 @@
 #include "input/Input.h"
 #include "input/Keyboard.h"
 
+#include "sound/Sound.h"
+#include "sound/SoundHandler.h"
+
 #include "gui/Gui.h"
 #include "gui/GuiSkin.h"
 #include "gui/Widget.h"
@@ -2914,6 +2917,45 @@ void cGuiSet::PopDefaultFocusNavWidget()
     SetDefaultFocusNavWidget(mlstDefaultFocusStack.back(), true);
 
     mlstDefaultFocusStack.pop_back();
+}
+
+//-----------------------------------------------------------------------
+
+void cGuiSet::SetUISound(eGuiSound aType, const tString& asName)
+{
+    if(aType <= eGuiSound_None || aType >= eGuiSound_LastEnum)
+    {
+        return;
+    }
+
+    msUISounds[aType] = asName;
+}
+
+const tString& cGuiSet::GetUISound(eGuiSound aType)
+{
+    if(aType <= eGuiSound_None || aType >= eGuiSound_LastEnum)
+    {
+        return msUISounds[eGuiSound_None];
+    }
+
+    return msUISounds[aType];
+}
+
+//-----------------------------------------------------------------------
+
+void cGuiSet::PlayUISound(eGuiSound aType)
+{
+    if(aType <= eGuiSound_None || aType >= eGuiSound_LastEnum)
+    {
+        return;
+    }
+
+    if(msUISounds[aType] == "" || mpSound == NULL)
+    {
+        return;
+    }
+
+    mpSound->GetSoundHandler()->PlayGui(msUISounds[aType], false, 1.0f);
 }
 
 //-----------------------------------------------------------------------

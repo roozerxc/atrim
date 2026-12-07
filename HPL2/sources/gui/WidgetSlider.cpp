@@ -230,6 +230,13 @@ bool cWidgetSlider::ArrowButtonDown(iWidget* apWidget, const cGuiMessageData& aD
             break;
         }
 
+    // Only clicks on the arrow buttons themselves, not arrow keys or the
+    // gamepad stepping the slider through OnUIArrowPress.
+    if(aData.mMessage == eGuiMessage_MouseDown && (aData.mlVal & eGuiMouseButton_Left))
+    {
+        mpSet->PlayUISound(eGuiSound_Click);
+    }
+
     if(i == 0)
     {
         SetValue(mlValue - mlButtonValueAdd);
@@ -256,6 +263,7 @@ void cWidgetSlider::OnInit()
     for(int i = 0; i < 2; i++)
     {
         mvButtons[i]->SetImage(mvGfxArrow[i], false);
+        mvButtons[i]->SetUISound(eGuiSound_None);
 
         mvButtons[i]->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(ArrowButtonDown));
     }

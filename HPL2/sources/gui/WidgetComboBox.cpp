@@ -181,6 +181,9 @@ void cWidgetComboBox::OpenMenu()
         return;
     }
 
+    // Only opened by the user, so this is where the click goes
+    mpSet->PlayUISound(eGuiSound_Click);
+
     mpSet->PushAttentionWidget();
     mpSet->PushFocusedWidget();
     mpSet->PushDefaultFocusNavWidget();
@@ -305,6 +308,7 @@ void cWidgetComboBox::OnInit()
 
     mpButton = mpSet->CreateWidgetButton(0, 0, _W(""), this);
     mpButton->SetImage(mpSkin->GetGfx(eGuiSkinGfx_ComboBoxButtonIcon), false);
+    mpButton->SetUISound(eGuiSound_None);
     mpButton->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(ButtonPress));
 
     mpSlider = mpSet->CreateWidgetSlider(eWidgetSliderOrientation_Vertical, 0, 0, 0, this);
@@ -544,6 +548,7 @@ bool cWidgetComboBox::OnMouseUp(const cGuiMessageData& aData)
 
     if(vLocal.y > mvMenuPos.y)
     {
+        mpSet->PlayUISound(eGuiSound_Click);
         SetSelectedItem(mlMouseOverSelection);
         CloseMenu();
     }
@@ -635,6 +640,7 @@ bool cWidgetComboBox::OnUIButtonPress(const cGuiMessageData& aData)
             }
             else
             {
+                mpSet->PlayUISound(eGuiSound_Click);
                 SetSelectedItem(mlMouseOverSelection, true, true);
                 CloseMenu();
             }
@@ -643,6 +649,7 @@ bool cWidgetComboBox::OnUIButtonPress(const cGuiMessageData& aData)
         {
             if(mbMenuOpen)
             {
+                mpSet->PlayUISound(eGuiSound_Click);
                 SetSelectedItem(mlMouseOverSelection, true, true);
                 CloseMenu();
                 mbOpenByUIButton = false;
@@ -771,6 +778,7 @@ bool cWidgetComboBox::SliderOnUIButtonPress(iWidget* apWidget, const cGuiMessage
 {
     if(aData.mlVal == eUIButton_Primary)
     {
+        mpSet->PlayUISound(eGuiSound_Click);
         SetSelectedItem(mlMouseOverSelection);
         CloseMenu();
 

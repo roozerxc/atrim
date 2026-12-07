@@ -58,6 +58,8 @@ bool cWidgetTabLabel::OnMouseDown(const cGuiMessageData& aData)
 {
     cWidgetTabFrame* pFrame = mpParentTab->mpParentTabFrame;
 
+    mpSet->PlayUISound(eGuiSound_Click);
+
     while (mvPosition.x + mvSize.x > pFrame->mvSize.x)
     {
         pFrame->ArrowButton_Pressed(pFrame->mvArrowButtons[1], cGuiMessageData());
@@ -92,6 +94,11 @@ void cWidgetTabLabel::OnChangeText()
 
 bool cWidgetTabLabel::OnGetUINavFocus(const cGuiMessageData& aData)
 {
+    if(mpParentTab->GetParentTabFrame()->GetTabOnTop() != mpParentTab)
+    {
+        mpSet->PlayUISound(eGuiSound_Click);
+    }
+
     mpParentTab->GetParentTabFrame()->SetTabOnTop(this->mpParentTab);
 
     return true;
@@ -598,16 +605,23 @@ bool cWidgetTabFrame::OnUIButtonPress(const cGuiMessageData& aData)
 
     if(aData.mlVal & eUIButton_PrevPage)
     {
-        SetTabOnTopByIndex(--lTabOnTopIndex);
+        --lTabOnTopIndex;
     }
     else if(aData.mlVal & eUIButton_NextPage)
     {
-        SetTabOnTopByIndex(++lTabOnTopIndex);
+        ++lTabOnTopIndex;
     }
     else
     {
         return false;
     }
+
+    if(lTabOnTopIndex >= 0 && lTabOnTopIndex < (int)mvTabs.size())
+    {
+        mpSet->PlayUISound(eGuiSound_Click);
+    }
+
+    SetTabOnTopByIndex(lTabOnTopIndex);
 
     return true;
 }
@@ -711,6 +725,7 @@ void cWidgetTabFrame::OnInit()
         mvArrowButtons[i] = mpSet->CreateWidgetButton(0, 0, _W(""), this);
         mvArrowButtons[i]->SetImage(mvGfxArrows[i], false);
         mvArrowButtons[i]->SetSize(mfButtonSize);
+        mvArrowButtons[i]->SetUISound(eGuiSound_Click);
         mvArrowButtons[i]->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(ArrowButton_Pressed));
     }
 

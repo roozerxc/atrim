@@ -32,6 +32,8 @@ cWidgetButton::cWidgetButton(cGuiSet *apSet, cGuiSkin *apSkin) : iWidget(eWidget
     mbRepeatActive = false;
     mfRepeatPeriod = 1;
     mlRepeatTimes = 0;
+
+    mUISound = eGuiSound_Button;
 }
 
 //-----------------------------------------------------------------------
@@ -210,6 +212,7 @@ bool cWidgetButton::OnMouseDown(const cGuiMessageData& aData)
         if(mbToggleable)
         {
             mbPressed = !mbPressed;
+            mpSet->PlayUISound(mUISound);
             ProcessMessage(eGuiMessage_ButtonPressed, aData);
         }
         else
@@ -239,6 +242,8 @@ bool cWidgetButton::OnMouseUp(const cGuiMessageData& aData)
         {
             if(mbPressed && mlRepeatTimes == 0)
             {
+                // Play before the callbacks, they might destroy the button
+                mpSet->PlayUISound(mUISound);
                 ProcessMessage(eGuiMessage_ButtonPressed, aData);
             }
             mbPressed = false;

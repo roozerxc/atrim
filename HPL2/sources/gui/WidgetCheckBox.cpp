@@ -229,6 +229,7 @@ bool cWidgetCheckBox::OnMouseUp(const cGuiMessageData& aData)
 {
     if(mbPressed)
     {
+        mpSet->PlayUISound(eGuiSound_Click);
         SetChecked(!mbChecked);
     }
 
@@ -260,6 +261,7 @@ bool cWidgetCheckBox::OnUIButtonPress(const cGuiMessageData& aData)
         if(aData.mlVal == eUIButton_Primary)
         {
             mbPressed = false;
+            mpSet->PlayUISound(eGuiSound_Click);
             SetChecked(!mbChecked);
             return true;
         }

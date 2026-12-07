@@ -594,6 +594,10 @@ public:
         return mbDrawFocus;
     }
 
+    void SetUISound(eGuiSound aType, const tString& asName);
+    const tString& GetUISound(eGuiSound aType);
+    void PlayUISound(eGuiSound aType);
+
 private:
     void DrawTextFromCharArry(    const wchar_t* apString, iFontData *apFont,
                                   const cVector2f& avSize, const cVector3f& avPosition,
@@ -726,6 +730,9 @@ private:
     cColor mvFocusColor;
 
     bool                mbDrawFocus;
+
+    tString msUISounds[eGuiSound_LastEnum];
+
     void                *mpFocusDrawObject;
     tGuiCallbackFunc    mpFocusDrawCallback;
 };
