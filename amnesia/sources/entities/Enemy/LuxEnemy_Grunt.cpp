@@ -265,6 +265,11 @@ bool cLuxEnemy_Grunt::StateEventImplement(int alState, eLuxEnemyStateEvent aEven
     // Patrol
     kLuxState(eLuxEnemyState_Patrol)
     kLuxOnEnter
+
+    gpBase->mpMusicHandler->RemoveEnemy(eLuxEnemyMusic_Search, this);
+    gpBase->mpMusicHandler->RemoveEnemy(eLuxEnemyMusic_Attack, this);
+    gpBase->mpPlayer->RemoveTerrorEnemy(this);
+
     ChangeSoundState(eLuxEnemySoundState_Idle);
     SetMoveSpeed(eLuxEnemyMoveSpeed_Walk);
 
