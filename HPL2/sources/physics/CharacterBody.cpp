@@ -820,6 +820,8 @@ void iCharacterBody::StopMovement()
         mfMoveAcc[i] = 0;
         mfMoveSpeed[i] = 0;
     }
+
+    mvLastPosition = mvPosition;
 }
 
 //-----------------------------------------------------------------------
