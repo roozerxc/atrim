@@ -248,8 +248,9 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
         // Vertex data
         iVertexBuffer* pVtxBuff = mpLowLevelGraphics->CreateVertexBuffer(    eVertexBufferType_Hardware, eVertexBufferDrawType_Tri,
                                   eVertexBufferUsageType_Static, 0, 0);
+        int lVtxNum = 0;
         {
-            int lVtxNum = binBuff.GetInt32();
+            lVtxNum = binBuff.GetInt32();
             int lVtxTypeNum = binBuff.GetInt32();
 
             if(gbLogMSHLoad)
@@ -257,9 +258,19 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
                 Log(" VertexBuffers num: %d typenum: %d\n", lVtxNum, lVtxTypeNum);
             }
 
+            //A negative count would be a huge size once the arrays are resized
+            if(lVtxNum < 0)
+            {
+                Error("Sub mesh '%s' in '%s' has a negative vertex count %d! Invalid MSH file!\n",
+                      sName.c_str(), cString::To8Char(asFile).c_str(), lVtxNum);
+                hplDelete(pVtxBuff);
+                hplDelete(pMesh);
+                return NULL;
+            }
+
             //Some exporters write sub meshes without geometry (empty nodes). Vanilla loads
             //them the same way and they draw nothing, so this is a note, not an error.
-            if(lVtxNum <= 0)
+            if(lVtxNum == 0)
             {
                 Log("  Sub mesh '%s' in '%s' has no vertices, it draws nothing\n",
                     sName.c_str(), cString::GetFileName(cString::To8Char(asFile)).c_str());
@@ -301,6 +312,55 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
                     hplDelete(pVtxBuff);
                     hplDelete(pMesh);
                     return NULL;
+                }
+
+                //A vertex attribute has 1 to 4 components (an empty sub mesh may say 0). A larger count
+                //wraps the array sizes and the vertex stride, so the buffers end up smaller than the data.
+                if(lElementNum < 0 || lElementNum > 4 || (lVtxNum > 0 && lElementNum == 0))
+                {
+                    Error("Vertex array %d in '%s' has %d components per vertex! Invalid MSH file!\n",
+                          i, cString::To8Char(asFile).c_str(), lElementNum);
+                    hplDelete(pVtxBuff);
+                    hplDelete(pMesh);
+                    return NULL;
+                }
+
+                //These arrays are read with a fixed layout elsewhere (static object combining, decals,
+                //glNormalPointer), so they must have the layout the engine itself writes.
+                if(lVtxNum > 0)
+                {
+                    int lExpectedNum = 0;
+                    switch(arrayType)
+                    {
+                    case eVertexBufferElement_Position:         lExpectedNum = 4; break;
+                    case eVertexBufferElement_Normal:           lExpectedNum = 3; break;
+                    case eVertexBufferElement_Color0:           lExpectedNum = 4; break;
+                    case eVertexBufferElement_Texture0:         lExpectedNum = 3; break;
+                    case eVertexBufferElement_Texture1Tangent:  lExpectedNum = 4; break;
+                    default: break;
+                    }
+                    if(lExpectedNum > 0 && (elementFormat != eVertexBufferElementFormat_Float || lElementNum != lExpectedNum))
+                    {
+                        Error("Vertex array %d in '%s' (type %d) must be %d floats per vertex, not %d of format %d! Invalid MSH file!\n",
+                              i, cString::To8Char(asFile).c_str(), (int)arrayType, lExpectedNum, lElementNum, (int)elementFormat);
+                        hplDelete(pVtxBuff);
+                        hplDelete(pMesh);
+                        return NULL;
+                    }
+                }
+
+                //The data must be in the file. Checked by division so that nothing can wrap.
+                {
+                    size_t lFormatSize = elementFormat == eVertexBufferElementFormat_Byte ? 1 : 4;
+                    size_t lBytesLeft = binBuff.GetPos() < binBuff.GetSize() ? binBuff.GetSize() - binBuff.GetPos() : 0;
+                    if(lElementNum > 0 && (size_t)lVtxNum > lBytesLeft / lFormatSize / (size_t)lElementNum)
+                    {
+                        Error("Vertex array %d in '%s' needs more data than the file has! Invalid MSH file!\n",
+                              i, cString::To8Char(asFile).c_str());
+                        hplDelete(pVtxBuff);
+                        hplDelete(pMesh);
+                        return NULL;
+                    }
                 }
 
                 //Create the array
@@ -351,6 +411,17 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
                     GetBinaryBufferDataWithFormat(&binBuff, pData, lDataCount, elementFormat);
                 }
             }
+
+            //Code that uses the mesh (one sided check, collision, decals, combining) reads the positions
+            //without checking, so a sub mesh with vertices must have them (4 floats, checked above).
+            if(lVtxNum > 0 && pVtxBuff->GetFloatArray(eVertexBufferElement_Position) == NULL)
+            {
+                Error("Sub mesh '%s' in '%s' has vertices but no position array! Invalid MSH file!\n",
+                      sName.c_str(), cString::To8Char(asFile).c_str());
+                hplDelete(pVtxBuff);
+                hplDelete(pMesh);
+                return NULL;
+            }
         }
 
         ////////////////////
@@ -363,6 +434,18 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
                 Log("Indices: %d\n", lIdxNum);
             }
 
+            //The count must fit in the file. Checked by division so that nothing can wrap.
+            size_t lBytesLeft = binBuff.GetPos() < binBuff.GetSize() ? binBuff.GetSize() - binBuff.GetPos() : 0;
+            //The loader builds triangle lists, and the code that reads them takes 3 indices at a time.
+            if(lIdxNum < 0 || lIdxNum % 3 != 0 || (size_t)lIdxNum > lBytesLeft / 4)
+            {
+                Error("Sub mesh '%s' in '%s' has an invalid index count %d! Invalid MSH file!\n",
+                      sName.c_str(), cString::To8Char(asFile).c_str(), lIdxNum);
+                hplDelete(pVtxBuff);
+                hplDelete(pMesh);
+                return NULL;
+            }
+
             pVtxBuff->ResizeIndices(lIdxNum);
             if(lIdxNum > 0)
             {
@@ -370,6 +453,20 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
                 if(pIndices)
                 {
                     binBuff.GetInt32Array((int*)pIndices, lIdxNum);
+
+                    //Every index must name a vertex of this sub mesh: collision, shadows, decals and
+                    //the one sided check read the vertex arrays through the indices.
+                    for(int lIdx = 0; lIdx < lIdxNum; ++lIdx)
+                    {
+                        if(pIndices[lIdx] >= (unsigned int)lVtxNum)
+                        {
+                            Error("Index %d of sub mesh '%s' in '%s' is %u, but there are %d vertices! Invalid MSH file!\n",
+                                  lIdx, sName.c_str(), cString::To8Char(asFile).c_str(), pIndices[lIdx], lVtxNum);
+                            hplDelete(pVtxBuff);
+                            hplDelete(pMesh);
+                            return NULL;
+                        }
+                    }
                 }
             }
         }
