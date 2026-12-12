@@ -497,29 +497,53 @@ void iVertexBufferOpenGL::Transform(const cMatrixf &a_mtxTransform)
         Warning("Transform called on buffer %d with no/empty position data!\n", this);
         return;
     }
+    //The data is written as floats, 3 per position
+    if(pPosElement->mFormat != eVertexBufferElementFormat_Float || pPosElement->mlElementNum < 3)
+    {
+        Warning("Transform called on buffer %d with position data that is not float or has less than 3 components!\n", this);
+        return;
+    }
+
+    int lVtxNum = GetVertexNum();
 
     ///////////////
     //Get normal
     float *pNormalArray = NULL;
     cVtxBufferGLElementArray *pNormalElement = GetElementArray(eVertexBufferElement_Normal);
-    if(pNormalElement)
+    if(pNormalElement && pNormalElement->GetArrayPtr())
     {
-        pNormalArray = (float*)pNormalElement->GetArrayPtr();
+        //Written as 3 floats per vertex
+        if(pNormalElement->mFormat == eVertexBufferElementFormat_Float && pNormalElement->mlElementNum >= 3 &&
+           pNormalElement->Size() >= (size_t)lVtxNum * 3)
+        {
+            pNormalArray = (float*)pNormalElement->GetArrayPtr();
+        }
+        else
+        {
+            Warning("Transform called on buffer %d with normal data that is not float with 3 components per vertex, normals are not transformed!\n", this);
+        }
     }
 
     ///////////////
     //Get tangent
     float *pTangentArray = NULL;
     cVtxBufferGLElementArray *pTangentElement = GetElementArray(eVertexBufferElement_Texture1Tangent);
-    if(pTangentElement)
+    if(pTangentElement && pTangentElement->GetArrayPtr())
     {
-        pTangentArray = (float*)pTangentElement->GetArrayPtr();
+        //Written as 4 floats per vertex
+        if(pTangentElement->mFormat == eVertexBufferElementFormat_Float && pTangentElement->mlElementNum >= 4 &&
+           pTangentElement->Size() >= (size_t)lVtxNum * 4)
+        {
+            pTangentArray = (float*)pTangentElement->GetArrayPtr();
+        }
+        else
+        {
+            Warning("Transform called on buffer %d with tangent data that is not float with 4 components per vertex, tangents are not transformed!\n", this);
+        }
     }
 
     //////////////////////
     // Get variables
-    int lVtxNum = GetVertexNum();
-
     cMatrixf mtxRot = a_mtxTransform.GetRotation();
     cMatrixf mtxNormalRot = cMath::MatrixInverse(mtxRot).GetTranspose();
 
@@ -541,7 +565,7 @@ void iVertexBufferOpenGL::Transform(const cMatrixf &a_mtxTransform)
             pPos[1] = vPos.y;
             pPos[2] = vPos.z;
 
-            if(mbHasShadowDouble)
+            if(mbHasShadowDouble && (size_t)(i * lVtxStride + lShadowDoubleOffset) + 3 <= pPosElement->Size())
             {
                 float *pExtraPos = &pPosArray[i * lVtxStride + lShadowDoubleOffset];
                 pExtraPos[0] = vPos.x;
