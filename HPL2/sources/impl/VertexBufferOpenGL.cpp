@@ -271,6 +271,19 @@ iVertexBufferOpenGL::~iVertexBufferOpenGL()
 void iVertexBufferOpenGL::CreateElementArray(    eVertexBufferElement aType, eVertexBufferElementFormat aFormat,
         int alElementNum, int alProgramVarIndex)
 {
+    //Type and format can come from files (.msh, map cache). The type indexes mvElementArrayIndex,
+    //so a value outside the enum would write outside the buffer object.
+    if((int)aType < 0 || (int)aType >= eVertexBufferElement_LastEnum)
+    {
+        Error("Invalid vertex element type %d, element array not created!\n", (int)aType);
+        return;
+    }
+    if((int)aFormat < 0 || (int)aFormat >= eVertexBufferElementFormat_LastEnum)
+    {
+        Error("Invalid vertex element format %d for element type %d, element array not created!\n", (int)aFormat, (int)aType);
+        return;
+    }
+
     tVertexElementFlag elementFlag = GetVertexElementFlagFromEnum(aType);
     if(elementFlag & mVertexFlags)
     {
