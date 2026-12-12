@@ -12,6 +12,8 @@
 
 #include "math/Math.h"
 
+#include "system/LowLevelSystem.h"
+
 #include "scene/Node3D.h"
 #include "scene/MeshEntity.h"
 #include "scene/LightSpot.h"
@@ -242,20 +244,44 @@ void cMesh::CompileBonesAndSubMeshes()
     // - this based on the greatest distance to an attached node.
     mvBoneBoundingRadii.resize(mpSkeleton->GetBoneNum(), 0);
 
+    const unsigned int lBoneNum = (unsigned int)mpSkeleton->GetBoneNum();
+
     for(size_t i = 0; i < mvSubMeshes.size(); ++i)
     {
         ////////////////////////////
         //Get the variables
         cSubMesh *pSubMesh = mvSubMeshes[i];
         iVertexBuffer *pVtxBuffer = pSubMesh->GetVertexBuffer();
+        if(pVtxBuffer == NULL || pSubMesh->mvVtxBonePairs.empty())
+        {
+            continue;
+        }
+
         float *pPosArray = pVtxBuffer->GetFloatArray(eVertexBufferElement_Position);
         const int lVtxStride = pVtxBuffer->GetElementNum(eVertexBufferElement_Position);
+        if(pPosArray == NULL || lVtxStride < 3 ||
+           pVtxBuffer->GetElementFormat(eVertexBufferElement_Position) != eVertexBufferElementFormat_Float)
+        {
+            Warning("Mesh '%s': sub mesh '%s' has no usable float position array, its bone pairs are skipped\n",
+                    GetName().c_str(), pSubMesh->GetName().c_str());
+            continue;
+        }
+        const unsigned int lVtxNum = (unsigned int)pVtxBuffer->GetVertexNum();
 
         ////////////////////////////
         //Iterate pairs and update the radii
+        int lSkippedPairs = 0;
         for(size_t i = 0; i < pSubMesh->mvVtxBonePairs.size(); i++)
         {
             cVertexBonePair &Pair = pSubMesh->mvVtxBonePairs[i];
+
+            //Indices come from the mesh file, skip pairs outside the vertex buffer or skeleton
+            //(unsigned compare, so a -1 bone index is caught too)
+            if(Pair.vtxIdx >= lVtxNum || Pair.boneIdx >= lBoneNum)
+            {
+                ++lSkippedPairs;
+                continue;
+            }
 
             float *pPos = &pPosArray[Pair.vtxIdx * lVtxStride];
             cVector3f vPos(pPos[0], pPos[1], pPos[2]);
@@ -268,6 +294,12 @@ void cMesh::CompileBonesAndSubMeshes()
             {
                 mvBoneBoundingRadii[Pair.boneIdx] = sqrtf(fDistSqr);
             }
+        }
+
+        if(lSkippedPairs > 0)
+        {
+            Warning("Mesh '%s': sub mesh '%s' has %d vertex bone pairs with an out of range vertex or bone index, they are skipped\n",
+                    GetName().c_str(), pSubMesh->GetName().c_str(), lSkippedPairs);
         }
     }
 }
