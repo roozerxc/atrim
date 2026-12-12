@@ -8,6 +8,7 @@
 #include <dirent.h>
 #include <sys/param.h>
 #include <fstream>
+#include <vector>
 
 #include "SDL/SDL.h"
 
@@ -375,6 +376,64 @@ tWString cPlatform::GetWorkingDir()
     char buff[MAXPATHLEN];
     getcwd(buff, MAXPATHLEN);
     return cString::To16Char(tString(buff));
+}
+
+//-----------------------------------------------------------------------
+
+bool cPlatform::NarrowFilePathToWide(const tString& asPath, tWString& asOutPath)
+{
+    //fopen uses the bytes as they are, and a '/' or '.' byte is never part of a multibyte character
+    asOutPath = cString::To16Char(asPath);
+    return asPath.empty() || asOutPath.empty() == false;
+}
+
+//-----------------------------------------------------------------------
+
+bool cPlatform::GetNormalizedFullPath(const tWString& asPath, tWString& asOutPath)
+{
+    //Resolves '.', '..' and repeated slashes in the text only (realpath needs the file to exist).
+    //Backslashes count as separators too, since cFileSearcher turns them into slashes before it
+    //opens a folder.
+    tWString sPath = cString::ReplaceCharToW(asPath, _W("\\"), _W("/"));
+    if(sPath.empty() || sPath[0] != _W('/'))
+    {
+        sPath = cString::AddSlashAtEndW(GetWorkingDir()) + sPath;
+    }
+
+    std::vector<tWString> vParts;
+    size_t lStart = 0;
+    while(lStart <= sPath.size())
+    {
+        size_t lEnd = sPath.find(_W('/'), lStart);
+        if(lEnd == tWString::npos)
+        {
+            lEnd = sPath.size();
+        }
+        tWString sPart = sPath.substr(lStart, lEnd - lStart);
+        if(sPart == _W(".."))
+        {
+            if(vParts.empty() == false)
+            {
+                vParts.pop_back();
+            }
+        }
+        else if(sPart.empty() == false && sPart != _W("."))
+        {
+            vParts.push_back(sPart);
+        }
+        lStart = lEnd + 1;
+    }
+
+    asOutPath = _W("");
+    for(size_t i = 0; i < vParts.size(); ++i)
+    {
+        asOutPath += _W("/") + vParts[i];
+    }
+    if(asOutPath.empty())
+    {
+        asOutPath = _W("/");
+    }
+    return true;
 }
 
 //-----------------------------------------------------------------------

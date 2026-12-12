@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <stdlib.h>
+#include <wctype.h>
 #include <time.h>
 #include <sys/stat.h>
 #include <fstream>
@@ -590,6 +591,71 @@ tWString cPlatform::GetWorkingDir()
     tWString sDir = tWString( _wgetcwd(NULL, 0));
 
     return sDir;
+}
+
+//-----------------------------------------------------------------------
+
+bool cPlatform::NarrowFilePathToWide(const tString& asPath, tWString& asOutPath)
+{
+    asOutPath = _W("");
+    if(asPath.empty())
+    {
+        return true;
+    }
+
+    //fopen passes a narrow path to CreateFileA, which reads it in this code page. (mbstowcs in the
+    //C locale would read every byte as one character, and on a double byte code page a trail byte
+    //of 0x5C would then look like a backslash that is not there when the file is opened.)
+    UINT lCodePage = AreFileApisANSI() ? CP_ACP : CP_OEMCP;
+    int lLength = MultiByteToWideChar(lCodePage, MB_ERR_INVALID_CHARS, asPath.c_str(), (int)asPath.size(), NULL, 0);
+    if(lLength <= 0)
+    {
+        return false;
+    }
+    asOutPath.resize(lLength);
+    if(MultiByteToWideChar(lCodePage, MB_ERR_INVALID_CHARS, asPath.c_str(), (int)asPath.size(), &asOutPath[0], lLength) != lLength)
+    {
+        asOutPath = _W("");
+        return false;
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+bool cPlatform::GetNormalizedFullPath(const tWString& asPath, tWString& asOutPath)
+{
+    //GetFullPathNameW only works on the text (it resolves '.', '..' and repeated separators the
+    //same way opening the file would) and does not touch the disk or the network.
+    const DWORD lBufferSize = 2048;
+    wchar_t sBuffer[lBufferSize];
+    DWORD lLength = GetFullPathNameW(asPath.c_str(), lBufferSize, sBuffer, NULL);
+    if(lLength == 0 || lLength >= lBufferSize)
+    {
+        return false;
+    }
+
+    tWString sPath(sBuffer, lLength);
+    for(size_t i = 0; i < sPath.size(); ++i)
+    {
+        if(sPath[i] == _W('/'))
+        {
+            sPath[i] = _W('\\');
+        }
+        else
+        {
+            sPath[i] = towlower(sPath[i]);
+        }
+    }
+
+    //Keep the separator of a drive's top folder ("c:\")
+    while(sPath.size() > 3 && sPath[sPath.size() - 1] == _W('\\'))
+    {
+        sPath.resize(sPath.size() - 1);
+    }
+
+    asOutPath = sPath;
+    return true;
 }
 
 //-----------------------------------------------------------------------

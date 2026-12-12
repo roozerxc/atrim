@@ -70,6 +70,28 @@ public:
     static tString GetDataDir();
     static tWString GetWorkingDir();
 
+    /**
+     * Sets the folder that paths named by game content (script #includes, and the resource folders in
+     * resources.cfg and language files) must stay inside. Until this is called nothing is limited, so
+     * tools that open files from any folder keep working.
+     */
+    static void SetContentRootDir(const tWString& asDir);
+
+    /**
+     * True if asRelPath, a path named by game content, stays inside the content root when added to
+     * asBaseDir (a folder the engine chose, relative to the content root or full, or empty for the
+     * content root itself). A path that starts with a slash or backslash or holds a ':' (network
+     * share, device, other drive, URL) is refused, and so is one whose '..' parts climb out of the
+     * root. Always true while no content root is set.
+     */
+    static bool IsContentPathAllowed(const tWString& asBaseDir, const tWString& asRelPath);
+
+    /**
+     * Converts a narrow file path to wide characters the way the narrow file functions (fopen) read
+     * it, so a check of the wide path matches the file that is opened. False if it can not be converted.
+     */
+    static bool NarrowFilePathToWide(const tString& asPath, tWString& asOutPath);
+
 
     //////////////////////////////////////////////////////
     ////////// APPLICATION ///////////////////////////////
@@ -135,7 +157,15 @@ public:
 private:
     static void CreateMessageBoxBase(eMsgBoxType eType, const wchar_t* asCaption, const wchar_t* fmt, va_list ap);
 
+    /**
+     * Full, normalized form of a path ('.' and '..' resolved, no trailing separator), only for comparing
+     * paths: lower case with backslashes on Windows. Reads nothing from the disk. False if it fails.
+     */
+    static bool GetNormalizedFullPath(const tWString& asPath, tWString& asOutPath);
+
     static tString msName;
+    static bool mbContentRootSet;
+    static tWString msContentRootDir;
 };
 
 };
