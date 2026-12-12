@@ -728,6 +728,11 @@ bool cLuxBase::InitApp()
     tWString sPersonalDir = cString::AddSlashAtEndW(cPlatform::GetWorkingDir());
 
     /////////////////////////
+    //Paths that game content names (script includes, the resource folders in resources.cfg and
+    //language files) must stay inside the game folder, which relative paths are loaded from.
+    cPlatform::SetContentRootDir(cPlatform::GetWorkingDir());
+
+    /////////////////////////
     // Load the Init file
     cConfigFile *pInitCfg = hplNew(cConfigFile, (msInitConfigFile ));
 
