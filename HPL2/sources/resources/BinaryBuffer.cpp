@@ -974,13 +974,19 @@ void cBinaryBuffer::AddData(const void *apData, size_t alSize)
 
 bool cBinaryBuffer::GetData(void *apData, size_t alSize)
 {
-    //Check if there is room left to retrieve data.
-    if(mlDataPos + alSize > mlDataSize)
+    //Check if there is room left to retrieve data. (Compare with the bytes left: mlDataPos + alSize
+    //wraps around for a huge size, such as a negative int cast to size_t.)
+    if(alSize > mlDataSize - mlDataPos)
     {
         mlDataPos = mlDataSize; //Move to EOF!
         //Zeros instead of whatever the destination held, so callers reading counts and
-        //sizes from a truncated file get 0 and not garbage.
-        memset(apData, 0, alSize);
+        //sizes from a truncated file get 0 and not garbage. Not for a size larger than both
+        //the whole buffer and the largest single value (a matrix): that is a broken size,
+        //and zeroing it would run past the destination.
+        if(alSize <= mlDataSize || alSize <= sizeof(cMatrixf))
+        {
+            memset(apData, 0, alSize);
+        }
         mbReadPastEnd = true;
         return false;
     }
