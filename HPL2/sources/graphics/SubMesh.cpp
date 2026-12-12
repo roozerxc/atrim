@@ -259,6 +259,14 @@ void cSubMesh::CheckOneSided()
     unsigned int *pIndices = mpVtxBuffer->GetIndices();
     float *pPositions = mpVtxBuffer->GetFloatArray(eVertexBufferElement_Position);
 
+    //Loaded meshes can lack a float position array or have fewer than 3 components in it.
+    //Then there is nothing to check (and nothing safe to read).
+    if(pIndices == NULL || pPositions == NULL || mpVtxBuffer->GetElementNum(eVertexBufferElement_Position) < 3)
+    {
+        return;
+    }
+    const unsigned int lVtxNum = (unsigned int)mpVtxBuffer->GetVertexNum();
+
     bool bFirst = true;
     cVector3f vNormalSum;
     cVector3f vFirstNormal;
@@ -267,9 +275,15 @@ void cSubMesh::CheckOneSided()
     const int lVtxStride = mpVtxBuffer->GetElementNum(eVertexBufferElement_Position);
     float fCount = 0;
 
-    for(int i = 0; i < lIdxNum; i += 3)
+    for(int i = 0; i + 2 < lIdxNum; i += 3)
     {
         //Log("%d \n",i);
+
+        //An index past the vertices (only possible from a broken file) means it can not be checked
+        if(pIndices[i + 0] >= lVtxNum || pIndices[i + 1] >= lVtxNum || pIndices[i + 2] >= lVtxNum)
+        {
+            return;
+        }
 
         vTri[0] = pIndices[i + 0];
         vTri[1] = pIndices[i + 1];
@@ -304,6 +318,12 @@ void cSubMesh::CheckOneSided()
         }
 
         fCount += 1;
+    }
+
+    //No whole triangle, so there is no normal to use
+    if(fCount == 0)
+    {
+        return;
     }
 
     mbIsOneSided = true;
