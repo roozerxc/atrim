@@ -320,6 +320,29 @@ void cSubMesh::CompileBonePairs()
         return;
     }
 
+    ///////////////////////////////////
+    // Remove pairs for vertices the sub mesh does not have.
+    // vtxIdx comes unchecked from the mesh file (a negative value there is a huge unsigned
+    // one here). Removing the pairs, not just skipping them, keeps them out of the arrays
+    // below and out of cMesh::CompileBonesAndSubMeshes, which the loaders call after this.
+    const unsigned int lVtxNum = (unsigned int)mpVtxBuffer->GetVertexNum();
+    size_t lValidPairNum = 0;
+    for(size_t i = 0; i < mvVtxBonePairs.size(); i++)
+    {
+        if(mvVtxBonePairs[i].vtxIdx >= lVtxNum)
+        {
+            continue;
+        }
+        mvVtxBonePairs[lValidPairNum] = mvVtxBonePairs[i];
+        lValidPairNum++;
+    }
+    if(lValidPairNum < mvVtxBonePairs.size())
+    {
+        Warning("%d vertex-bone pairs in submesh '%s' in mesh '%s' point to a vertex that does not exist, skipping them!\n",
+                (int)(mvVtxBonePairs.size() - lValidPairNum), GetName().c_str(), mpParent->GetName().c_str());
+        mvVtxBonePairs.resize(lValidPairNum);
+    }
+
     mpVertexWeights = hplNewArray( float, 4 * mpVtxBuffer->GetVertexNum());
     mpVertexBones = hplNewArray( unsigned char, 4 * mpVtxBuffer->GetVertexNum()) ;
     memset(mpVertexWeights, 0, 4 * mpVtxBuffer->GetVertexNum()*sizeof(float));
