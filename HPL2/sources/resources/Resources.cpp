@@ -557,9 +557,24 @@ bool cResources::LoadResourceDirsFile(const tString &asFile, const tWString &asA
         }
 
         tWString tsPath = cString::To16Char(sPath);
+        //The folder must be inside the game folder (no network share, other drive or '..' out of it)
+        if((sPath.empty() == false && tsPath.empty()) || cPlatform::IsContentPathAllowed(_W(""), tsPath) == false)
+        {
+            Warning("Resource folder '%s' in '%s' is not inside the game folder, skipping it\n",
+                    pChildElem->GetAttributeString("Path").c_str(), asFile.c_str());
+            continue;
+        }
         if (asAltPath.length() > 0)
         {
-            AddResourceDir(asAltPath + tsPath, bAddSubDirs);
+            //(folders are listed through a 256 character buffer, so the whole path must fit in it)
+            if(asAltPath.size() + tsPath.size() <= 240 && cPlatform::IsContentPathAllowed(asAltPath, tsPath))
+            {
+                AddResourceDir(asAltPath + tsPath, bAddSubDirs);
+            }
+            else
+            {
+                Warning("Resource folder '%ls%ls' is not inside the game folder, skipping it\n", asAltPath.c_str(), tsPath.c_str());
+            }
         }
         AddResourceDir(tsPath, bAddSubDirs);
     }

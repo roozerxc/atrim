@@ -91,11 +91,26 @@ bool cLanguageFile::AddFromFile(const tWString& asFile, bool abAddResourceDirs, 
                 }
 #ifndef HPL_MINIMAL
                 //Log("Adding lang path: '%s' %d\n", sPath.c_str(), bAddSubDirs);
+                //The folder must be inside the game folder (no network share, other drive or '..' out of it)
+                tWString sWPath = cString::To16Char(sPath);
+                if((sPath.empty() == false && sWPath.empty()) || cPlatform::IsContentPathAllowed(_W(""), sWPath) == false)
+                {
+                    Warning("Resource folder '%s' in '%ls' is not inside the game folder, skipping it\n", pPathAttr, asFile.c_str());
+                    continue;
+                }
                 if (asAltPath.length())
                 {
-                    mpResources->AddResourceDir(asAltPath + cString::To16Char(sPath), bAddSubDirs);
+                    //(folders are listed through a 256 character buffer, so the whole path must fit in it)
+                    if(asAltPath.size() + sWPath.size() <= 240 && cPlatform::IsContentPathAllowed(asAltPath, sWPath))
+                    {
+                        mpResources->AddResourceDir(asAltPath + sWPath, bAddSubDirs);
+                    }
+                    else
+                    {
+                        Warning("Resource folder '%ls%ls' is not inside the game folder, skipping it\n", asAltPath.c_str(), sWPath.c_str());
+                    }
                 }
-                mpResources->AddResourceDir(cString::To16Char(sPath), bAddSubDirs);
+                mpResources->AddResourceDir(sWPath, bAddSubDirs);
 #endif
             }
         }
