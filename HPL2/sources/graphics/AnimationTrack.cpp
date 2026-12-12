@@ -53,8 +53,9 @@ cKeyFrame *cAnimationTrack::CreateKeyFrame(float afTime)
     cKeyFrame* pFrame = hplNew( cKeyFrame, ());
     pFrame->time = afTime;
 
-    //Check so that this is the first
-    if(afTime > mfMaxFrameTime || mvKeyFrames.empty())
+    //Check so that this is the last. An equal time goes last too, which is where the search
+    //below would put it, but without searching the whole track for every such frame.
+    if(afTime >= mfMaxFrameTime || mvKeyFrames.empty())
     {
         mvKeyFrames.push_back(pFrame);
         mfMaxFrameTime = afTime;

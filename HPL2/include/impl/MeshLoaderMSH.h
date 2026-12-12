@@ -41,10 +41,10 @@ private:
     cAnimation *GetAnimation(cBinaryBuffer* apBuffer, const tWString &asFullPath);
 
     void AddNodeToBuffer(cNode3D *apNode, cBinaryBuffer* apBuffer, int alLevel);
-    void GetNodeFromBuffer(cNode3D *apParentNode, cMesh *apMesh, cBinaryBuffer* apBuffer, int alLevel);
+    bool GetNodeFromBuffer(cNode3D *apParentNode, cMesh *apMesh, cBinaryBuffer* apBuffer, int alLevel);
 
     void AddBoneToBuffer(cBone *apBone, cBinaryBuffer* apBuffer, int alLevel);
-    void GetBoneFromBuffer(cBone *apParentBone, cBinaryBuffer* apBuffer, int alLevel);
+    bool GetBoneFromBuffer(cBone *apParentBone, cBinaryBuffer* apBuffer, int alLevel);
 
     void *GetVertexBufferWithFormat(iVertexBuffer *apVtxBuffer, eVertexBufferElement aElement, eVertexBufferElementFormat aFormat);
     void AddBinaryBufferDataWithFormat(cBinaryBuffer* apBuffer, void *apSrcData, size_t alSize, eVertexBufferElementFormat aFormat);

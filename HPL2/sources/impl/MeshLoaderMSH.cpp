@@ -34,6 +34,34 @@ namespace hpl
 
 bool gbLogMSHLoad = false;
 
+//Counts in the file are checked against the bytes left, using the smallest size one item can
+//have, so a huge count can not make the loader allocate or loop far beyond the file.
+static bool CountFitsInBuffer(cBinaryBuffer* apBuffer, int alCount, size_t alMinItemSize)
+{
+    if(alCount < 0)
+    {
+        return false;
+    }
+    size_t lBytesLeft = apBuffer->GetPos() < apBuffer->GetSize() ? apBuffer->GetSize() - apBuffer->GetPos() : 0;
+    return (size_t)alCount <= lBytesLeft / alMinItemSize;
+}
+
+//Smallest sizes in the file: a string is at least its 0 byte, a matrix 16 floats.
+static const size_t kMinVtxBonePairSize = 4 + 4 + 4;
+static const size_t kMinColliderSize = 2 + 16 * 4 + 3 * 4 + 1;
+static const size_t kMinAnimationSize = 1 + 4 + 4;
+static const size_t kMinTrackSize = 1 + 2 + 4;
+static const size_t kMinKeyFrameSize = 4 + 3 * 4 + 4 * 4;
+static const size_t kMinNodeSize = 1 + 16 * 4 + 4 + 4;
+static const size_t kMinBoneSize = 1 + 1 + 16 * 4 + 4;
+
+//Bones and nodes are read recursively. Real skeletons are a few dozen levels deep; a deeper
+//chain would only come from a crafted file and could run out of stack.
+static const int kMaxHierarchyDepth = 256;
+
+//Longest animation accepted, in seconds (an hour).
+static const float kMaxAnimationLength = 3600.0f;
+
 //-----------------------------------------------------------------------
 
 //////////////////////////////////////////////////////////////////////////
@@ -130,9 +158,17 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
         cSkeleton* pSkeleton = hplNew( cSkeleton, () );
 
         int lRootChildNum = binBuff.GetInt32();
-        for(int i = 0; i < lRootChildNum; ++i)
+        bool bBonesOk = CountFitsInBuffer(&binBuff, lRootChildNum, kMinBoneSize);
+        for(int i = 0; bBonesOk && i < lRootChildNum; ++i)
         {
-            GetBoneFromBuffer(pSkeleton->GetRootBone(), &binBuff, 0);
+            bBonesOk = GetBoneFromBuffer(pSkeleton->GetRootBone(), &binBuff, 0);
+        }
+        if(bBonesOk == false)
+        {
+            Error("File '%s' has an invalid skeleton! Invalid MSH file!\n", cString::To8Char(asFile).c_str());
+            hplDelete(pSkeleton);
+            hplDelete(pMesh);
+            return NULL;
         }
 
         pMesh->SetSkeleton(pSkeleton);
@@ -149,9 +185,16 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
             Log("Nodes num: %d\n", lRootChildNum);
         }
 
-        for(int i = 0; i < lRootChildNum; ++i)
+        bool bNodesOk = CountFitsInBuffer(&binBuff, lRootChildNum, kMinNodeSize);
+        for(int i = 0; bNodesOk && i < lRootChildNum; ++i)
         {
-            GetNodeFromBuffer(pRootNode, pMesh, &binBuff, 0);
+            bNodesOk = GetNodeFromBuffer(pRootNode, pMesh, &binBuff, 0);
+        }
+        if(bNodesOk == false)
+        {
+            Error("File '%s' has an invalid node tree! Invalid MSH file!\n", cString::To8Char(asFile).c_str());
+            hplDelete(pMesh);
+            return NULL;
         }
     }
 
@@ -203,6 +246,13 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
         // Colliders
         {
             int lColliderNum = binBuff.GetInt32();
+            if(CountFitsInBuffer(&binBuff, lColliderNum, kMinColliderSize) == false)
+            {
+                Error("Sub mesh '%s' in '%s' has an invalid collider count %d! Invalid MSH file!\n",
+                      sName.c_str(), cString::To8Char(asFile).c_str(), lColliderNum);
+                hplDelete(pMesh);
+                return NULL;
+            }
 
             if(gbLogMSHLoad)
             {
@@ -212,6 +262,17 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
             for(int i = 0; i < lColliderNum; ++i)
             {
                 eCollideShapeType type = (eCollideShapeType)binBuff.GetShort16();
+
+                //Only these shapes can be made from a mesh collider; any other type gives no shape
+                //and the physics body is then created from NULL.
+                if(type != eCollideShapeType_Box && type != eCollideShapeType_Sphere &&
+                   type != eCollideShapeType_Cylinder && type != eCollideShapeType_Capsule)
+                {
+                    Error("Collider %d of sub mesh '%s' in '%s' has unknown shape type %d! Invalid MSH file!\n",
+                          i, sName.c_str(), cString::To8Char(asFile).c_str(), (int)type);
+                    hplDelete(pMesh);
+                    return NULL;
+                }
 
                 cMeshCollider *pCollider = pSubMesh->CreateCollider(type);
                 binBuff.GetMatrixf(&pCollider->m_mtxOffset);
@@ -227,6 +288,13 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
         // Vertex Bone Pairs
         {
             int lVtxBonePairNum = binBuff.GetInt32();
+            if(CountFitsInBuffer(&binBuff, lVtxBonePairNum, kMinVtxBonePairSize) == false)
+            {
+                Error("Sub mesh '%s' in '%s' has an invalid vertex bone pair count %d! Invalid MSH file!\n",
+                      sName.c_str(), cString::To8Char(asFile).c_str(), lVtxBonePairNum);
+                hplDelete(pMesh);
+                return NULL;
+            }
             pSubMesh->ResizeVertexBonePairs(lVtxBonePairNum);
 
             if(gbLogMSHLoad)
@@ -335,6 +403,7 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
                     case eVertexBufferElement_Position:         lExpectedNum = 4; break;
                     case eVertexBufferElement_Normal:           lExpectedNum = 3; break;
                     case eVertexBufferElement_Color0:           lExpectedNum = 4; break;
+                    case eVertexBufferElement_Color1:           lExpectedNum = 3; break;
                     case eVertexBufferElement_Texture0:         lExpectedNum = 3; break;
                     case eVertexBufferElement_Texture1Tangent:  lExpectedNum = 4; break;
                     default: break;
@@ -504,9 +573,22 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
             Log(" Animation num: %d\n", lAnimationNum);
         }
 
+        if(CountFitsInBuffer(&binBuff, lAnimationNum, kMinAnimationSize) == false)
+        {
+            Error("File '%s' has an invalid animation count %d! Invalid MSH file!\n", cString::To8Char(asFile).c_str(), lAnimationNum);
+            hplDelete(pMesh);
+            return NULL;
+        }
+
         for(int i = 0; i < lAnimationNum; ++i)
         {
             cAnimation *pAnim = GetAnimation(&binBuff, asFile);
+            if(pAnim == NULL)
+            {
+                Error("Could not load animation %d in '%s'! Invalid MSH file!\n", i, cString::To8Char(asFile).c_str());
+                hplDelete(pMesh);
+                return NULL;
+            }
             pMesh->AddAnimation(pAnim);
         }
     }
@@ -912,6 +994,20 @@ cAnimation *cMeshLoaderMSH::GetAnimation(cBinaryBuffer* apBuffer, const tWString
     float fLength = apBuffer->GetFloat32();
     int lTrackNum = apBuffer->GetInt32();
 
+    //Skeleton bounds are sampled every 0.01 s or more over the whole length, so an endless or
+    //huge length would hang the game. Real animations are seconds long.
+    if((fLength >= 0 && fLength <= kMaxAnimationLength) == false)
+    {
+        Error("Animation '%s' in '%s' has an invalid length %f!\n", sAnimName.c_str(), cString::To8Char(asFullPath).c_str(), fLength);
+        return NULL;
+    }
+
+    if(CountFitsInBuffer(apBuffer, lTrackNum, kMinTrackSize) == false)
+    {
+        Error("Animation '%s' in '%s' has an invalid track count %d!\n", sAnimName.c_str(), cString::To8Char(asFullPath).c_str(), lTrackNum);
+        return NULL;
+    }
+
     cAnimation *pAnimation = hplNew(cAnimation, (cString::To8Char(asFullPath), asFullPath, cString::GetFileName(cString::To8Char(asFullPath))));
     pAnimation->SetLength(fLength);
 
@@ -932,6 +1028,13 @@ cAnimation *cMeshLoaderMSH::GetAnimation(cBinaryBuffer* apBuffer, const tWString
         tAnimTransformFlag transFlag = apBuffer->GetShort16();
         int lFrameNum = apBuffer->GetInt32();
 
+        if(CountFitsInBuffer(apBuffer, lFrameNum, kMinKeyFrameSize) == false)
+        {
+            Error("Track '%s' in '%s' has an invalid key frame count %d!\n", sTrackName.c_str(), cString::To8Char(asFullPath).c_str(), lFrameNum);
+            hplDelete(pAnimation);
+            return NULL;
+        }
+
         cAnimationTrack *pTrack = pAnimation->CreateTrack(sTrackName, transFlag);
 
         if(gbLogMSHLoad)
@@ -941,9 +1044,21 @@ cAnimation *cMeshLoaderMSH::GetAnimation(cBinaryBuffer* apBuffer, const tWString
 
         /////////////////////////
         // Key Frames
+        float fPrevTime = 0;
         for(int frame = 0; frame < lFrameNum; ++frame)
         {
-            cKeyFrame *pFrame = pTrack->CreateKeyFrame(apBuffer->GetFloat32());
+            //The engine saves key frames in time order. Out of order (or NaN) times would make every
+            //insert search the whole track, which a crafted file could use to hang the game.
+            float fTime = apBuffer->GetFloat32();
+            if(frame > 0 && (fTime >= fPrevTime) == false)
+            {
+                Error("Track '%s' in '%s' has key frames out of time order!\n", sTrackName.c_str(), cString::To8Char(asFullPath).c_str());
+                hplDelete(pAnimation);
+                return NULL;
+            }
+            fPrevTime = fTime;
+
+            cKeyFrame *pFrame = pTrack->CreateKeyFrame(fTime);
 
             apBuffer->GetVector3f(&pFrame->trans);
             apBuffer->GetQuaternion(&pFrame->rotation);
@@ -992,8 +1107,13 @@ void cMeshLoaderMSH::AddNodeToBuffer(cNode3D *apNode, cBinaryBuffer* apBuffer, i
 
 //-----------------------------------------------------------------------
 
-void cMeshLoaderMSH::GetNodeFromBuffer(cNode3D *apParentNode, cMesh *apMesh, cBinaryBuffer* apBuffer, int alLevel)
+bool cMeshLoaderMSH::GetNodeFromBuffer(cNode3D *apParentNode, cMesh *apMesh, cBinaryBuffer* apBuffer, int alLevel)
 {
+    if(alLevel >= kMaxHierarchyDepth)
+    {
+        return false;
+    }
+
     ///////////////////////////////
     // Get properties
     tString sName;
@@ -1003,6 +1123,10 @@ void cMeshLoaderMSH::GetNodeFromBuffer(cNode3D *apParentNode, cMesh *apMesh, cBi
     apBuffer->GetMatrixf(&mtxTransform);
     int lCustomFlags = apBuffer->GetInt32();
     int lChildNum = apBuffer->GetInt32();
+    if(apBuffer->GetReadPastEnd() || CountFitsInBuffer(apBuffer, lChildNum, kMinNodeSize) == false)
+    {
+        return false;
+    }
 
     ///////////////////////////////
     // Create node
@@ -1018,8 +1142,12 @@ void cMeshLoaderMSH::GetNodeFromBuffer(cNode3D *apParentNode, cMesh *apMesh, cBi
     // Iterate children
     for(int i = 0; i < lChildNum; ++i)
     {
-        GetNodeFromBuffer(pNode, apMesh, apBuffer, alLevel + 1);
+        if(GetNodeFromBuffer(pNode, apMesh, apBuffer, alLevel + 1) == false)
+        {
+            return false;
+        }
     }
+    return true;
 }
 //-----------------------------------------------------------------------
 
@@ -1042,8 +1170,13 @@ void cMeshLoaderMSH::AddBoneToBuffer(cBone *apBone, cBinaryBuffer* apBuffer, int
 
 //-----------------------------------------------------------------------
 
-void cMeshLoaderMSH::GetBoneFromBuffer(cBone *apParentBone, cBinaryBuffer* apBuffer, int alLevel)
+bool cMeshLoaderMSH::GetBoneFromBuffer(cBone *apParentBone, cBinaryBuffer* apBuffer, int alLevel)
 {
+    if(alLevel >= kMaxHierarchyDepth)
+    {
+        return false;
+    }
+
     tString sName, sSid;
     cMatrixf mtxTransform;
 
@@ -1051,6 +1184,10 @@ void cMeshLoaderMSH::GetBoneFromBuffer(cBone *apParentBone, cBinaryBuffer* apBuf
     apBuffer->GetString(&sSid);
     apBuffer->GetMatrixf(&mtxTransform);
     int lChildNum = apBuffer->GetInt32();
+    if(apBuffer->GetReadPastEnd() || CountFitsInBuffer(apBuffer, lChildNum, kMinBoneSize) == false)
+    {
+        return false;
+    }
 
     cBone *pBone = apParentBone->CreateChildBone(sName, sSid);
     pBone->SetTransform(mtxTransform);
@@ -1060,8 +1197,12 @@ void cMeshLoaderMSH::GetBoneFromBuffer(cBone *apParentBone, cBinaryBuffer* apBuf
 
     for(int i = 0; i < lChildNum; ++i)
     {
-        GetBoneFromBuffer(pBone, apBuffer, alLevel + 1);
+        if(GetBoneFromBuffer(pBone, apBuffer, alLevel + 1) == false)
+        {
+            return false;
+        }
     }
+    return true;
 }
 
 //-----------------------------------------------------------------------
