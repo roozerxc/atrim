@@ -34,6 +34,12 @@ tWString cString::To16Char(const tString &asString)
     tWString wsTemp;
 
     size_t needed = mbstowcs(NULL, &asString[0], 0);
+    //Bytes that are not valid in the current locale (mbstowcs returns -1) give an empty string,
+    //instead of a resize to (size_t)-1 that throws
+    if(needed == (size_t)-1)
+    {
+        return L"";
+    }
     wsTemp.resize(needed);
     mbstowcs(&wsTemp[0], &asString[0], needed);
 
