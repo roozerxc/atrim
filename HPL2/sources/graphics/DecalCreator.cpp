@@ -620,6 +620,12 @@ void cDecalCreator::ClipMesh(cSubMeshEntity* apSubMesh, iVertexBuffer* apDecalVB
     int lPosStride = pSubMeshVB->GetElementNum(eVertexBufferElement_Position);
     int lNrmStride = pSubMeshVB->GetElementNum(eVertexBufferElement_Normal);
 
+    //A mesh without usable positions or normals (from a broken or crafted file) gets no decal
+    if(pVertices == NULL || pNormals == NULL || pIndices == NULL || lPosStride < 3 || lNrmStride < 3)
+    {
+        return;
+    }
+
     // Clip every triangle in submesh
     for(int j = 0; j < pSubMeshVB->GetIndexNum(); j += 3)
     {
