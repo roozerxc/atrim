@@ -657,10 +657,12 @@ int iVertexBufferOpenGL::GetElementProgramVarIndex(eVertexBufferElement aElement
 
 //-----------------------------------------------------------------------
 
+//The format can come from a file (.msh, map cache). An array is only handed out as the type
+//it holds: a byte array returned as float would be read and written 4 bytes per element.
 float *iVertexBufferOpenGL::GetFloatArray(eVertexBufferElement aElement)
 {
     cVtxBufferGLElementArray *pElement = GetElementArray(aElement);
-    if(pElement == NULL)
+    if(pElement == NULL || pElement->mFormat != eVertexBufferElementFormat_Float)
     {
         return NULL;
     }
@@ -671,7 +673,7 @@ float *iVertexBufferOpenGL::GetFloatArray(eVertexBufferElement aElement)
 int *iVertexBufferOpenGL::GetIntArray(eVertexBufferElement aElement)
 {
     cVtxBufferGLElementArray *pElement = GetElementArray(aElement);
-    if(pElement == NULL)
+    if(pElement == NULL || pElement->mFormat != eVertexBufferElementFormat_Int)
     {
         return NULL;
     }
@@ -682,7 +684,7 @@ int *iVertexBufferOpenGL::GetIntArray(eVertexBufferElement aElement)
 unsigned char *iVertexBufferOpenGL::GetByteArray(eVertexBufferElement aElement)
 {
     cVtxBufferGLElementArray *pElement = GetElementArray(aElement);
-    if(pElement == NULL)
+    if(pElement == NULL || pElement->mFormat != eVertexBufferElementFormat_Byte)
     {
         return NULL;
     }
