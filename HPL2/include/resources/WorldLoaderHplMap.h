@@ -38,7 +38,7 @@ class iPhysicsBody;
 // Use The Dark Descent's map cache format version as default
 #define MAP_CACHE_FORMAT_VERSION MAP_CACHE_FORMAT_VERSION_TDD
 
-#define MAP_CACHE_FORMAT_VERSION_ATRIM      0x41540001
+#define MAP_CACHE_FORMAT_VERSION_ATRIM      0x41540002
 #define MAP_CACHE_ATRIM_CRC_KEY             0x7A11CACE
 
 //----------------------------------------
@@ -114,6 +114,13 @@ public:
     cWorld *LoadWorld(const tWString& asFile, tWorldLoadFlag aFlags);
 
     static void SetProgressCallback(tWorldLoadProgressCallback apFunc, void *apUserData);
+
+    /**
+     * Reads the key that map caches are signed with from asFile, or makes a new random one and saves it there.
+     * Only caches with a good signature are loaded, so a cache that came with a map is rebuilt instead.
+     * Map caches are not loaded or saved until this has been called.
+     */
+    static void SetCacheKeyFile(const tWString& asFile);
 
 private:
     static void ReportProgress(float afProgress);

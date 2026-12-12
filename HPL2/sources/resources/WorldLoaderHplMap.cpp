@@ -1,8 +1,14 @@
+//rand_s (for the map cache key) is only declared if this is defined before stdlib.h is included
+#if defined(_WIN32) && !defined(_CRT_RAND_S)
+#define _CRT_RAND_S
+#endif
+
 #include "resources/WorldLoaderHplMap.h"
 
 #include "system/String.h"
 #include "system/LowLevelSystem.h"
 #include "system/Platform.h"
+#include "system/SHA1.h"
 
 #include "resources/Resources.h"
 #include "resources/MeshManager.h"
@@ -42,6 +48,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <cstdio>
+#include <cstdlib>
 
 namespace hpl
 {
@@ -152,6 +160,86 @@ void cWorldLoaderHplMap::SetProgressCallback(tWorldLoadProgressCallback apFunc, 
 {
     gpWorldLoadProgressFunc = apFunc;
     gpWorldLoadProgressUserData = apUserData;
+}
+
+//-----------------------------------------------------------------------
+
+//Map caches are signed (HMAC-SHA1) with a random key made by this install, and only caches with
+//a good signature are loaded. A cache can then not come with a map (custom stories and full
+//conversions can ship one), it must be one that this install wrote itself.
+static const size_t kMapCacheKeySize = 32;
+static const size_t kMapCacheSignatureSize = 20;
+
+static unsigned char gvMapCacheKey[kMapCacheKeySize];
+static bool gbMapCacheKeySet = false;
+
+//Random bytes from the system's cryptographic random generator
+static bool GetMapCacheKeyRandomBytes(unsigned char *apData, size_t alSize)
+{
+#if defined(_WIN32)
+    for(size_t i = 0; i < alSize; ++i)
+    {
+        unsigned int lX = 0;
+        if(rand_s(&lX) != 0)
+        {
+            return false;
+        }
+        apData[i] = (unsigned char)(lX & 0xFF);
+    }
+    return true;
+#else
+    FILE *pFile = fopen("/dev/urandom", "rb");
+    if(pFile == NULL)
+    {
+        return false;
+    }
+    size_t lRead = fread(apData, 1, alSize, pFile);
+    fclose(pFile);
+    return lRead == alSize;
+#endif
+}
+
+void cWorldLoaderHplMap::SetCacheKeyFile(const tWString& asFile)
+{
+    gbMapCacheKeySet = false;
+
+    ////////////////////////////
+    // Use the saved key
+    FILE *pFile = cPlatform::OpenFile(asFile, _W("rb"));
+    if(pFile)
+    {
+        size_t lRead = fread(gvMapCacheKey, 1, kMapCacheKeySize, pFile);
+        fclose(pFile);
+        if(lRead == kMapCacheKeySize)
+        {
+            gbMapCacheKeySet = true;
+            return;
+        }
+    }
+
+    ////////////////////////////
+    // Or make a new one (caches signed with any earlier key are then rebuilt)
+    if(GetMapCacheKeyRandomBytes(gvMapCacheKey, kMapCacheKeySize) == false)
+    {
+        Warning("Could not create a map cache key, map caches are not used\n");
+        return;
+    }
+    gbMapCacheKeySet = true;
+
+    bool bSaved = false;
+    pFile = cPlatform::OpenFile(asFile, _W("wb"));
+    if(pFile)
+    {
+        bSaved = fwrite(gvMapCacheKey, 1, kMapCacheKeySize, pFile) == kMapCacheKeySize;
+        if(fclose(pFile) != 0)
+        {
+            bSaved = false;
+        }
+    }
+    if(bSaved == false)
+    {
+        Warning("Couldn't save map cache key to '%s', map caches will be rebuilt next start\n", cString::To8Char(asFile).c_str());
+    }
 }
 
 void cWorldLoaderHplMap::ReportProgress(float afProgress)
@@ -537,11 +625,100 @@ static void GetBinaryBufferDataWithFormat(cBinaryBuffer* apBuffer, void *apDestD
 
 //-----------------------------------------------------------------------
 
+static void AddMapCacheHashData(SHA1 &aHash, const char *apData, size_t alSize)
+{
+    //SHA1::Input takes an unsigned length, so add large data in parts
+    while(alSize > 0)
+    {
+        unsigned lPartSize = alSize > 0x100000 ? 0x100000 : (unsigned)alSize;
+        aHash.Input((const unsigned char*)apData, lPartSize);
+        apData += lPartSize;
+        alSize -= lPartSize;
+    }
+}
+
+static void GetMapCacheHashResult(SHA1 &aHash, unsigned char *apDest)
+{
+    unsigned vDigest[5] = { 0, 0, 0, 0, 0 };
+    aHash.Result(vDigest);
+    for(int i = 0; i < 5; ++i)
+    {
+        apDest[i * 4 + 0] = (unsigned char)(vDigest[i] >> 24);
+        apDest[i * 4 + 1] = (unsigned char)(vDigest[i] >> 16);
+        apDest[i * 4 + 2] = (unsigned char)(vDigest[i] >> 8);
+        apDest[i * 4 + 3] = (unsigned char)(vDigest[i]);
+    }
+}
+
+/**
+ * HMAC-SHA1 with the install's key of the whole cache, except the signature itself at alSignaturePos.
+ * The buffer must have at least kMapCacheSignatureSize bytes from alSignaturePos.
+ */
+static void GetMapCacheSignature(cBinaryBuffer *apBuffer, size_t alSignaturePos, unsigned char *apDest)
+{
+    unsigned char vInnerPad[64];
+    unsigned char vOuterPad[64];
+    for(size_t i = 0; i < 64; ++i)
+    {
+        unsigned char lKeyByte = i < kMapCacheKeySize ? gvMapCacheKey[i] : (unsigned char)0;
+        vInnerPad[i] = (unsigned char)(lKeyByte ^ 0x36);
+        vOuterPad[i] = (unsigned char)(lKeyByte ^ 0x5C);
+    }
+
+    size_t lAfterSignaturePos = alSignaturePos + kMapCacheSignatureSize;
+
+    unsigned char vInnerHash[kMapCacheSignatureSize];
+    SHA1 innerHash;
+    innerHash.Input(vInnerPad, 64);
+    AddMapCacheHashData(innerHash, apBuffer->GetDataPointer(), alSignaturePos);
+    AddMapCacheHashData(innerHash, apBuffer->GetDataPointer() + lAfterSignaturePos, apBuffer->GetSize() - lAfterSignaturePos);
+    GetMapCacheHashResult(innerHash, vInnerHash);
+
+    SHA1 outerHash;
+    outerHash.Input(vOuterPad, 64);
+    outerHash.Input(vInnerHash, kMapCacheSignatureSize);
+    GetMapCacheHashResult(outerHash, apDest);
+}
+
+/**
+ * Reads the signature at the current position and checks it against the rest of the cache.
+ */
+static bool CheckMapCacheSignature(cBinaryBuffer *apBuffer)
+{
+    size_t lSignaturePos = apBuffer->GetPos();
+    if(gbMapCacheKeySet == false || apBuffer->GetSize() - lSignaturePos < kMapCacheSignatureSize)
+    {
+        return false;
+    }
+
+    unsigned char vSavedSignature[kMapCacheSignatureSize];
+    apBuffer->GetCharArray((char*)vSavedSignature, kMapCacheSignatureSize);
+
+    unsigned char vSignature[kMapCacheSignatureSize];
+    GetMapCacheSignature(apBuffer, lSignaturePos, vSignature);
+
+    //Compare all bytes, so the time taken does not tell how many of them matched
+    unsigned char lDiff = 0;
+    for(size_t i = 0; i < kMapCacheSignatureSize; ++i)
+    {
+        lDiff |= (unsigned char)(vSavedSignature[i] ^ vSignature[i]);
+    }
+    return lDiff == 0;
+}
+
+//-----------------------------------------------------------------------
+
 void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
 {
 #if (defined(__PPC__) || defined(__ppc__))
     return;
 #endif
+    //Without the install's key no cache can be trusted (see SetCacheKeyFile)
+    if(gbMapCacheKeySet == false)
+    {
+        return;
+    }
+
     tWString sCacheFile = cString::SetFileExtW(asFile, msCacheFileExt);
 
     ////////////////////////////////////////
@@ -584,6 +761,15 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
         {
             Log("Map cache '%s' is from another version, rebuilding it\n", cString::To8Char(cString::GetFileNameW(sCacheFile)).c_str());
         }
+        return;
+    }
+
+    //Only load a cache this install wrote itself. One that came with the map (a custom story or
+    //full conversion can ship it) is untrusted, and its data goes as it is to Newton's deserializer
+    //and into the vertex buffers. The CRC below has a public key, so it only catches damage.
+    if(CheckMapCacheSignature(&binBuff) == false)
+    {
+        Log("Map cache '%s' was not written by this install (or is damaged), rebuilding it\n", cString::To8Char(cString::GetFileNameW(sCacheFile)).c_str());
         return;
     }
 
@@ -857,6 +1043,11 @@ void cWorldLoaderHplMap::SaveCacheFile(const tWString& asFile)
     {
         return;    //No need to save if cache was loaded!
     }
+    //Without the install's key the cache could not be signed, and it would never be loaded
+    if(gbMapCacheKeySet == false)
+    {
+        return;
+    }
     //Static objects were not loaded, nothing to cache
     if(mlstStaticMeshEntities.empty() && mlstStaticMeshBodies.empty() && mlstStaticShapeBodies.empty())
     {
@@ -874,6 +1065,13 @@ void cWorldLoaderHplMap::SaveCacheFile(const tWString& asFile)
     binBuff.AddInt32(MAP_CACHE_FORMAT_MAGIC_NUMBER);
     binBuff.AddInt32(MAP_CACHE_FORMAT_VERSION_ATRIM);
     binBuff.AddInt32(mpCurrentPhysicsWorld->GetMeshShapeBufferVersion());
+
+    //Space for the signature, set when all data is added
+    size_t lSignaturePos = binBuff.GetPos();
+    char vNoSignature[kMapCacheSignatureSize];
+    memset(vNoSignature, 0, sizeof(vNoSignature));
+    binBuff.AddCharArray(vNoSignature, kMapCacheSignatureSize);
+
     binBuff.AddCRC_Begin();
 
     ////////////////////////////////////////
@@ -1080,6 +1278,11 @@ void cWorldLoaderHplMap::SaveCacheFile(const tWString& asFile)
     ////////////////////////////////////////
     // Save
     binBuff.AddCRC_End(MAP_CACHE_ATRIM_CRC_KEY);
+
+    unsigned char vSignature[kMapCacheSignatureSize];
+    GetMapCacheSignature(&binBuff, lSignaturePos, vSignature);
+    memcpy(binBuff.GetDataPointerAtPos(lSignaturePos), vSignature, kMapCacheSignatureSize);
+
     bool bRet = binBuff.Save();
     if(bRet == false)
     {

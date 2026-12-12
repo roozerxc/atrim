@@ -1,6 +1,7 @@
 #include "LuxBase.h"
 
 #include "graphics/ProgramComboManager.h"
+#include "resources/WorldLoaderHplMap.h"
 
 #include "LuxInputHandler.h"
 
@@ -865,6 +866,11 @@ bool cLuxBase::InitApp()
     //Set up log file locations
     SetLogFile(msBaseSavePath + _W("hpl.log"));
     SetUpdateLogFile(msBaseSavePath + _W("hpl_update.log"));
+
+    /////////////////////////
+    //Key that map caches are signed with, so only caches written by this install are loaded.
+    //Not in the save folder: a full conversion picks that one and could ship a key there.
+    cWorldLoaderHplMap::SetCacheKeyFile(sPersonalDir + PERSONAL_RELATIVEROOT PERSONAL_RELATIVEGAME_PARENT + _W("map_cache.key"));
 
     return true;
 }
