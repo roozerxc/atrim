@@ -292,6 +292,17 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
                     return NULL;
                 }
 
+                //A repeated type is not created again, so its data would go into the first array,
+                //which can have another format or element count than this entry says (heap overflow).
+                if(pVtxBuff->GetElementFormat(arrayType) != eVertexBufferElementFormat_LastEnum)
+                {
+                    Error("Vertex array %d in '%s' repeats type %d! Invalid MSH file!\n",
+                          i, cString::To8Char(asFile).c_str(), (int)arrayType);
+                    hplDelete(pVtxBuff);
+                    hplDelete(pMesh);
+                    return NULL;
+                }
+
                 //Create the array
                 pVtxBuff->CreateElementArray(arrayType, elementFormat, lElementNum, lProgramVarIndex);
                 pVtxBuff->ResizeArray(arrayType, lVtxNum * lElementNum);
