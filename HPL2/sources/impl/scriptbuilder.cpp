@@ -1,4 +1,6 @@
 #include "impl/scriptbuilder.h"
+#include "system/Platform.h"
+#include "system/LowLevelSystem.h"
 #include <vector>
 using namespace std;
 
@@ -359,6 +361,21 @@ int CScriptBuilder::ProcessScriptSection(const char *script, const char *section
             // Load the included scripts
             for( int n = 0; n < (int)includes.size(); n++ )
             {
+                // Once the game has set its folder, an include must be a relative path that stays inside it:
+                // no network share, other drive, device or URL, and no '..' that climbs out of it
+                // (the names are converted the way fopen reads them, and one that can not be converted is refused)
+                hpl::tWString sWPath, sWInclude;
+                if( hpl::cPlatform::NarrowFilePathToWide(path, sWPath) == false ||
+                        hpl::cPlatform::NarrowFilePathToWide(includes[n], sWInclude) == false ||
+                        hpl::cPlatform::IsContentPathAllowed(sWPath, sWInclude) == false )
+                {
+                    hpl::Error("Include '%s' in '%s' is not a relative path inside the game folder, it is not loaded!\n",
+                               includes[n].c_str(), sectionname);
+                    string msg = "Include '" + includes[n] + "' is not a relative path inside the game folder, it is not loaded";
+                    engine->WriteMessage(sectionname, 0, 0, asMSGTYPE_ERROR, msg.c_str());
+                    return -1;
+                }
+
                 // If the include is a relative path, then prepend the path of the originating script
                 if( includes[n].find_first_of("/\\") != 0 &&
                         includes[n].find_first_of(":") == string::npos )
