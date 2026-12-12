@@ -725,6 +725,18 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
                     Log("   Vtx %d: %d %d %d\n", i, arrayType, lProgramVarIndex, lElementNum);
                 }
 
+                //The type indexes fixed size tables in the vertex buffer and the format sets the size
+                //of the data that follows, so with an unknown value the rest of the cache can not be read.
+                if((int)arrayType < 0 || (int)arrayType >= eVertexBufferElement_LastEnum ||
+                   (int)elementFormat < 0 || (int)elementFormat >= eVertexBufferElementFormat_LastEnum)
+                {
+                    Error("Vertex array %d in '%s' has unknown type %d or format %d! Invalid map cache, stopping cache load\n",
+                          i, cString::To8Char(asFile).c_str(), (int)arrayType, (int)elementFormat);
+                    hplDelete(pVtxBuff);
+                    hplDelete(pMesh);
+                    return;
+                }
+
                 //Create the array
                 pVtxBuff->CreateElementArray(arrayType, elementFormat, lElementNum, lProgramVarIndex);
                 pVtxBuff->ResizeArray(arrayType, lVtxNum * lElementNum);
