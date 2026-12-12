@@ -1901,7 +1901,21 @@ void cWorldLoaderHplMap::CombineObjectsAndCreateMeshEntity(tRenderableVec &avObj
                 Log("    copy from data %d: %d elements\n", i, lAmount);
             }
 
-            memcpy(pDataArray[i], pTransformedVtxBuffer->GetFloatArray(lDataArrayTypes[i].mType), lAmount * sizeof(float));
+            //A mesh can lack an array or have it in another layout (from a broken or crafted file).
+            //Fill in a default then (white for color, else zero) instead of reading through it.
+            float *pSrcData = pTransformedVtxBuffer->GetFloatArray(lDataArrayTypes[i].mType);
+            if(pSrcData && pTransformedVtxBuffer->GetElementNum(lDataArrayTypes[i].mType) == lDataArrayTypes[i].mlElementNum)
+            {
+                memcpy(pDataArray[i], pSrcData, lAmount * sizeof(float));
+            }
+            else
+            {
+                float fDefault = lDataArrayTypes[i].mType == eVertexBufferElement_Color0 ? 1.0f : 0.0f;
+                for(int j = 0; j < lAmount; ++j)
+                {
+                    pDataArray[i][j] = fDefault;
+                }
+            }
 
             pDataArray[i] += lAmount;
         }
@@ -2069,7 +2083,16 @@ void cWorldLoaderHplMap::CombineObjectsAndCreatePhysics(std::vector<cHplMapPhysi
             Log("    Amount: %d\n", lAmount);
         }
 
-        memcpy(pDataArray, pTransformedVtxBuffer->GetFloatArray(eVertexBufferElement_Position), lAmount * sizeof(float));
+        //Positions in another layout (from a broken or crafted file) are not copied, the shape gets zeros
+        float *pSrcPositions = pTransformedVtxBuffer->GetFloatArray(eVertexBufferElement_Position);
+        if(pSrcPositions && pTransformedVtxBuffer->GetElementNum(eVertexBufferElement_Position) == 4)
+        {
+            memcpy(pDataArray, pSrcPositions, lAmount * sizeof(float));
+        }
+        else
+        {
+            memset(pDataArray, 0, lAmount * sizeof(float));
+        }
         pDataArray += lAmount;
 
         //Copy to index array and increase index pointer
