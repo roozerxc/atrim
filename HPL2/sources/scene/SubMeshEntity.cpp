@@ -394,6 +394,25 @@ bool cSubMeshEntity::CanUseGpuSkinning(cMaterial *apMaterial)
 
 //-----------------------------------------------------------------------
 
+//SkinOnCpu reads and writes 3 floats per position (at the position stride), 3 per normal and 4 per tangent
+static bool CpuSkinArrayIsValid(iVertexBuffer *apVtxBuffer, eVertexBufferElement aElement, int alMinElementNum,
+                                int alFloatsPerVtx, int alVtxNum)
+{
+    return apVtxBuffer->GetElementFormat(aElement) == eVertexBufferElementFormat_Float &&
+           apVtxBuffer->GetElementNum(aElement) >= alMinElementNum &&
+           apVtxBuffer->GetFloatArray(aElement) != NULL &&
+           apVtxBuffer->GetArraySize(aElement) / alFloatsPerVtx >= alVtxNum;
+}
+
+static bool CpuSkinBufferIsValid(iVertexBuffer *apVtxBuffer, int alVtxStride, int alVtxNum)
+{
+    return CpuSkinArrayIsValid(apVtxBuffer, eVertexBufferElement_Position, 3, alVtxStride, alVtxNum) &&
+           CpuSkinArrayIsValid(apVtxBuffer, eVertexBufferElement_Normal, 3, 3, alVtxNum) &&
+           CpuSkinArrayIsValid(apVtxBuffer, eVertexBufferElement_Texture1Tangent, 4, 4, alVtxNum);
+}
+
+//-----------------------------------------------------------------------
+
 void cSubMeshEntity::CreateCpuSkinBuffer()
 {
     if(mpDynVtxBuffer)
@@ -407,6 +426,26 @@ void cSubMeshEntity::CreateCpuSkinBuffer()
         vtxFlags = mpSubMesh->GetVertexBuffer()->GetVertexElementFlags() & ~(eVertexElementFlag_Texture2 | eVertexElementFlag_Texture3);
     }
     mpDynVtxBuffer = mpSubMesh->GetVertexBuffer()->CreateCopy(eVertexBufferType_Hardware, eVertexBufferUsageType_Dynamic, vtxFlags);
+
+    //SkinOnCpu goes through the vertices of the copy, reading the bind buffer and 4 weights and bones per vertex
+    //(made for every vertex of the bind buffer). Buffers that do not hold that are not skinned, they stay in the bind pose.
+    iVertexBuffer *pBindVtxBuffer = mpSubMesh->GetVertexBuffer();
+    const int lVtxStride = mpDynVtxBuffer->GetElementNum(eVertexBufferElement_Position);
+    const int lVtxNum = mpDynVtxBuffer->GetVertexNum();
+    if(lVtxNum > 0 &&
+       (lVtxStride < 3 || pBindVtxBuffer->GetElementNum(eVertexBufferElement_Position) != lVtxStride ||
+        pBindVtxBuffer->GetVertexNum() < lVtxNum ||
+        mpSubMesh->mpVertexWeights == NULL || mpSubMesh->mpVertexBones == NULL ||
+        CpuSkinBufferIsValid(pBindVtxBuffer, lVtxStride, lVtxNum) == false ||
+        CpuSkinBufferIsValid(mpDynVtxBuffer, lVtxStride, lVtxNum) == false))
+    {
+        Warning("Sub mesh '%s' in mesh '%s' can not be skinned on the CPU (needs bone weights and float positions, normals and tangents with at least 3, 3 and 4 components for every vertex), it is not animated!\n",
+                mpSubMesh->GetName().c_str(), mpMeshEntity->GetMesh()->GetName().c_str());
+        hplDelete(mpDynVtxBuffer);
+        mpDynVtxBuffer = NULL;
+        return;
+    }
+
     mvDynTriangles = *mpSubMesh->GetTriangleVecPtr();
 }
 
