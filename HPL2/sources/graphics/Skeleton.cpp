@@ -77,6 +77,11 @@ cBone *cSkeleton::GetRootBone()
 
 cBone *cSkeleton::GetBoneByIndex(int alIndex)
 {
+    if(alIndex < 0 || alIndex >= (int)mvBones.size())
+    {
+        return NULL;
+    }
+
     return mvBones[alIndex];
 }
 

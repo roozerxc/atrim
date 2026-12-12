@@ -72,6 +72,11 @@ void cLuxPropLoader_NPC::LoadVariables(iLuxProp *apProp, cXmlElement *apRootElem
             //////////////////
             //Rotation vector (figure out what local coord becomes up (0,1,0) in bone
             cBone *pBone = mpMesh->GetSkeleton()->GetBoneByIndex(boneData.mlBoneIdx);
+            if(pBone == NULL)
+            {
+                Error("Move head Bone '%s' does not exist in '%s'!\n", vBoneNameVec[i].c_str(), msFileName.c_str());
+                continue;
+            }
             cMatrixf mtxInvWorldBone = cMath::MatrixInverse(pBone->GetWorldTransform());
             boneData.mvRotVec = cMath::Vector3Normalize(cMath::MatrixMul(mtxInvWorldBone, cVector3f(0, 1, 0))); //Make sure to normalize since matrix might have scale!
         }
