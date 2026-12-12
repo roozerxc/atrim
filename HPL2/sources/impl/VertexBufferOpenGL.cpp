@@ -695,6 +695,19 @@ void iVertexBufferOpenGL::ResizeIndices(int alSize)
 
 //-----------------------------------------------------------------------
 
+int iVertexBufferOpenGL::GetArraySize(eVertexBufferElement aElement)
+{
+    cVtxBufferGLElementArray *pElement = GetElementArray(aElement);
+    if(pElement == NULL)
+    {
+        return 0;
+    }
+
+    return (int)pElement->Size();
+}
+
+//-----------------------------------------------------------------------
+
 iVertexBuffer *iVertexBufferOpenGL::CreateCopy(    eVertexBufferType aType, eVertexBufferUsageType aUsageType,
         tVertexElementFlag alVtxToCopy)
 {

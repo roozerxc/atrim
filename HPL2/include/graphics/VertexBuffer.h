@@ -95,6 +95,10 @@ public:
      */
     virtual void ResizeArray(eVertexBufferElement aElement, int alSize) = 0;
     virtual void ResizeIndices(int alSize) = 0;
+    /**
+     * Size of an array, the size is number of elements and NOT number of vertices. 0 if there is no such array.
+     */
+    virtual int GetArraySize(eVertexBufferElement aElement) = 0;
 
     /**
      * Set the number of of elements to draw.

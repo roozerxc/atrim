@@ -91,6 +91,7 @@ public:
 
     void ResizeArray(eVertexBufferElement aElement, int alSize);
     void ResizeIndices(int alSize);
+    int GetArraySize(eVertexBufferElement aElement);
 
 protected:
     virtual void CompileSpecific() = 0;
