@@ -15,9 +15,11 @@
 - Added `ATRIM` and `REMODDED` script preprocessor words, so `#if REMODDED` blocks in scripts made for Amnesia: Remodded are compiled
 - Added auto-repeat when holding a D-pad or analog stick direction in menus
 - Added `CreateRope` script function from Amnesia: Remodded 1.2, creating ropes that are kept in save games and when returning to the map
+- Added debug settings for tracking down disappearing objects in the `GraphicsAdvanced` section of `main_settings.cfg`: `DebugDisableCulling`, `DebugGBufferDepthLessEqual`, `DebugLogFrameOnScreenshot`, `DebugVerifyVertexState` and `DebugVanishDetector`
 - Added engine frame profiler with render trace, spike logging, and sound and shader warming scopes (`F8` in the debug toolbar)
 - Added engine startup self-test for the deferred light fragment shader on older video cards
 - Added exclusive and borderless fullscreen setting (`FullscreenMode` in `main_settings.cfg`)
+- Added fallback for older video cards without non-power-of-two (NPOT) texture support, which draws a fullbright placeholder instead of NPOT textures on 3D surfaces rather than dropping to software rendering (e.g. Tenebris Lake, Penumbra: Necrologue and Sacrificium), while GUI and menu images are not affected
 - Added fallbacks for graphics drivers without stencil buffer, rectangle texture or alpha-only shadow map target support
 - Added GPU skinning for animated meshes, enabled automatically on newer video cards
 - Added hardware depth G-buffer mode (`GBufferMode` 2 in `main_settings.cfg`) with a startup self-test
@@ -25,6 +27,7 @@
 - Added missing file summary in `hpl.log` after a map loads, listing files that could not be found (e.g. from an incomplete or incorrectly installed mod)
 - Added missing texture placeholder, so objects with missing textures or materials show a solid, fullbright placeholder instead of disappearing
 - Added OpenGL error logging for problematic graphics drivers
+- Added optional main menu sounds for full conversions in `menu.cfg` (`TopMenuHoverSound`, `TopMenuSelectSound`, `GuiMenuButtonSound` and `GuiMenuClickSound`)
 - Added physics pre-settling when loading maps
 - Added Reduce Input Lag option in the advanced graphics settings (`MaxFramesAhead` in `main_settings.cfg`) to limit the render-ahead queue
 - Added "Run (toggle)" action, bound to clicking the left stick on gamepads by default
@@ -39,6 +42,7 @@
 - Added upscaled English main menu font from version 1.5
 - Added Xbox-style gamepad layout for controllers passed through by Wine
 - Allowed `B` to be bound in the gamepad input settings (`Start` cancels instead)
+- Changed the screenshot key from `F12` to `Print Screen`
 - Enabled the lite G-buffer by default, which drops the normals target when the lite light shader is used
 - Fixed A* path finding ignoring shorter paths it found later, which made enemies take roundabout routes
 - Fixed alert enemies looping between alert and search, or standing still, when the player is in sight but off the path nodes, they now go straight for the player and start hunting when they can't get closer
@@ -63,13 +67,18 @@
 - Fixed crash when a spotlight's animated gobo texture is missing
 - Fixed crash when an AI state machine changed state without a current state
 - Fixed crash when an animation has no length or an insane speed (e.g. `Speed="9223372036854775808"` in a character's .ent)
+- Fixed crash when combining static objects or placing decals on meshes with missing vertex arrays
+- Fixed crash when loading maps with large, dense mesh colliders (e.g. `12_1_base_entrance` in Penumbra: Necrologue)
 - Fixed crash when saving the cache of a DAE model without animations
+- Fixed crash when script errors or the final error message contain `%` characters (e.g. in a script or full conversion folder name)
+- Fixed crashes and memory corruption from broken or crafted mesh (`.msh`) and animation (`.anm`) files, which are now refused with an error in `hpl.log` (unknown, repeated or badly laid out vertex arrays, out of range indices, bone pairs and bone indices, huge counts, very deep bone and node trees and out of order key frames)
 - Fixed Custom Story menu activation and gamepad and keyboard navigation between its buttons
 - Fixed deactivated enemies still running their AI and playing their activation sound
 - Fixed debug toolbar input loss after the player died
 - Fixed decal bleeding caused by polygon offset
 - Fixed doors, drawers, levers, sliders and valves not responding properly at low frame rates
 - Fixed emotion flash text disappearing at some flashback intensity values
+- Fixed empty sub meshes in `.msh` files logging an error for every vertex element, they are now noted once as drawing nothing
 - Fixed enemies circling around path nodes inside their turning circle instead of reaching them
 - Fixed enemies created while playing (by scripts or props breaking into enemies) never getting path finding, so they walked straight into walls and spun in place (e.g. Madness Ch03 Demo's Dream1)
 - Fixed enemies crowding the same spot and walking into each other on their paths, they now pick a free spot nearby, step around each other or give way
@@ -77,10 +86,12 @@
 - Fixed enemies freezing when they lack an animation they were told to play (e.g. infected investigating sounds in Madness Ch03 Demo)
 - Fixed enemies getting counted as stuck while walking up stairs or slopes
 - Fixed enemies investigating a sound from inside a room stopping in the corridor outside, they now go in and break the door like in vanilla
+- Fixed enemies keeping their terror and their attack or search music after going back to patrolling
 - Fixed enemies not breaking closed doors they walk into, after cutting the corner past the doorway or pushing near the handle side
 - Fixed enemies placed below or partly inside the floor getting stuck or sinking through it
 - Fixed enemies spinning on the spot when their goal was right above or below them
 - Fixed enemies standing still where they gave up a search when they had no patrol nodes, they now roam around the path nodes
+- Fixed enemies stopping at gaps between path nodes, they now walk straight across a stretch without nodes when the other side has a full path to their goal (e.g. the chase corridor in Prison North of Fleeing Brennenburg)
 - Fixed enemies treating standing still as being stuck, which made them skip patrol nodes
 - Fixed enemies walking all the way back to their old patrol node after losing the player, they now continue from the closest one
 - Fixed enemies walking straight into walls when no path to the goal was found or after getting stuck, they now go as close as the path nodes allow
@@ -99,13 +110,17 @@
 - Fixed investigating enemies walking into the wall under sounds they can't reach and ignoring louder sounds, they now go to the closest reachable spot or give up
 - Fixed jagged edges, warping, swirling and shimmering on relief parallax surfaces
 - Fixed joint minimum limit speed fallback being applied to the maximum limit
+- Fixed key presses shorter than one game update being missed, which also made `Print Screen` do nothing when bound
 - Fixed main menu, inventory and journal crashing when their effect shaders failed to compile
 - Fixed map cache being saved while files were missing, which kept objects missing even after the mod was reinstalled
 - Fixed map cache corruption after skipping invalid vertex data
+- Fixed map caches shipped with mods being loaded: map caches are now signed with a key made for each install (`settings/map_cache.key`), and caches without a valid signature are rebuilt from the map once
 - Fixed map script `OnUpdate` not running after map changes or loading a save, and running twice per step or while paused
 - Fixed map script collide callbacks missing events while physics pre-settled on map load
 - Fixed `MaxExamineSanity` being ignored in full conversions that set it under `Player_Interaction` in `game.cfg`, where vanilla and Amnesia: Remodded read it
+- Fixed missing material placeholder covering whole rooms when used on lamp halos, billboards, beams, particles and decals, which now draw nothing like in vanilla (e.g. Penumbra: Necrologue)
 - Fixed music priority issues with event and enemy music
+- Fixed objects with broken (NaN) bounds making groups of other objects disappear for single frames, and spotlights faded to a radius of 0 producing such bounds (e.g. the hand flashlight in Penumbra: Necrologue)
 - Fixed Ogg Vorbis size check overflowing on corrupt or very long files
 - Fixed one-way path node connections that let enemies walk into corridors they could not path out of
 - Fixed pause menu background getting gamma applied twice
@@ -122,6 +137,7 @@
 - Improved Release build optimizations and linked the C runtime statically (no `msvcr80.dll` needed)
 - Limited game logic catch-up so the game keeps full speed down to 20 FPS and slows down below that instead of lagging further
 - Limited repeated errors and warnings in `hpl.log` to 5 copies each
+- Limited script `#include` paths and resource folders in `resources.cfg` and language files to the game folder, refusing absolute paths, other drives, network shares and `..` that leads outside it
 - Made mesh (`.msh`) and animation (`.anm`) cache saving mandatory, remaking broken or outdated caches through a temporary file
 - Made the ManPig also read the Amnesia: Remodded names of its quadruped speed variables (e.g. `Quadruped_Walk_ForwardSpeed`)
 - Moved internal and debug graphics settings (G-buffer mode, render trace, OpenGL error logging, etc.) to a new `GraphicsAdvanced` section in `main_settings.cfg`
