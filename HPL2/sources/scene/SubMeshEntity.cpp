@@ -276,7 +276,9 @@ void cSubMeshEntity::SkinOnCpu()
 
         const unsigned char *pBoneIdx = &mpSubMesh->mpVertexBones[vtx * 4];
 
-        const cMatrixf &mtxTransform = mpMeshEntity->mvBoneMatrices[*pBoneIdx];
+        //A bone index past the skeleton (only from a broken file) uses no bone movement
+        const std::vector<cMatrixf> &vBoneMatrices = mpMeshEntity->mvBoneMatrices;
+        const cMatrixf &mtxTransform = *pBoneIdx < vBoneMatrices.size() ? vBoneMatrices[*pBoneIdx] : cMatrixf::Identity;
 
 
         MatrixFloatTransformSet(pSkinPos, mtxTransform, pBindPos, *pWeight);
@@ -293,7 +295,7 @@ void cSubMeshEntity::SkinOnCpu()
         while(*pWeight != 0 && lCount < 4)
         {
             //Log("Boneidx: %d Count %d Weight: %f\n",(int)*pBoneIdx,lCount, *pWeight);
-            const cMatrixf &mtxTransform = mpMeshEntity->mvBoneMatrices[*pBoneIdx];
+            const cMatrixf &mtxTransform = *pBoneIdx < vBoneMatrices.size() ? vBoneMatrices[*pBoneIdx] : cMatrixf::Identity;
 
             //Transform with the local movement of the bone.
             MatrixFloatTransformAdd(pSkinPos, mtxTransform, pBindPos, *pWeight);
