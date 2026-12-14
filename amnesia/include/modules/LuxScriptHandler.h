@@ -124,6 +124,9 @@ private:
     static void __stdcall SetFogActive(bool abActive);
     static void __stdcall SetFogColor(float afR, float afG, float afB, float afA);
     static void __stdcall SetFogProperties(float afStart, float afEnd, float afFalloffExp, bool abCulling);
+    static void __stdcall SetFogType(int alType);
+    static void __stdcall SetFogDensity(float afDensity);
+    static void __stdcall SetFogHeight(float afHeight, float afFalloff);
 
     /**
      * If alRandomNum > 1, then it will randomize between 1 and alRandom for each LoadScreen giving entry the suffix XX (eg 01). If <=1 then no suffix is added

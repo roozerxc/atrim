@@ -38,6 +38,9 @@ namespace hpl
 #define kVar_avFresnelBiasPow                    7
 #define kVar_avRimLightMulPow                    8
 #define kVar_afLightLevel                        9
+#define kVar_afFogExpActive                     10
+#define kVar_avFogExpParams                     11
+#define kVar_avViewSpaceUp                      12
 
 
 //------------------------------
@@ -175,6 +178,9 @@ void cMaterialType_Translucent::LoadData()
         mpBlendProgramManager[i]->AddGenerateProgramVariableId("avFresnelBiasPow", kVar_avFresnelBiasPow, eMaterialRenderMode_Diffuse);
         mpBlendProgramManager[i]->AddGenerateProgramVariableId("avRimLightMulPow", kVar_avRimLightMulPow, eMaterialRenderMode_Diffuse);
         mpBlendProgramManager[i]->AddGenerateProgramVariableId("afLightLevel", kVar_afLightLevel, eMaterialRenderMode_Diffuse);
+        mpBlendProgramManager[i]->AddGenerateProgramVariableId("afFogExpActive", kVar_afFogExpActive, eMaterialRenderMode_Diffuse);
+        mpBlendProgramManager[i]->AddGenerateProgramVariableId("avFogExpParams", kVar_avFogExpParams, eMaterialRenderMode_Diffuse);
+        mpBlendProgramManager[i]->AddGenerateProgramVariableId("avViewSpaceUp", kVar_avViewSpaceUp, eMaterialRenderMode_Diffuse);
 
     }
 }
@@ -381,6 +387,22 @@ void cMaterialType_Translucent::SetupMaterialSpecificData(eMaterialRenderMode aR
         apProgram->SetVec2f(kVar_avFogStartAndLength, cVector2f(pWorld->GetFogStart(), pWorld->GetFogEnd() - pWorld->GetFogStart()));
         apProgram->SetFloat(kVar_afOneMinusFogAlpha, 1 - pWorld->GetFogColor().a);
         apProgram->SetFloat(kVar_afFalloffExp, pWorld->GetFogFalloffExp());
+
+        //Exponential and height fog (used by Shader Model 3 programs)
+        if(pWorld->GetExpFogActive())
+        {
+            cFrustum *pFrustum = apRenderer->GetCurrentFrustum();
+            cVector3f vUp = cMath::MatrixMul3x3(pFrustum->GetViewMatrix(), cVector3f(0, 1, 0));
+            vUp.Normalize();
+
+            apProgram->SetFloat(kVar_afFogExpActive, 1.0f);
+            apProgram->SetVec2f(kVar_avFogExpParams, pWorld->GetExpFogShaderParams(pFrustum->GetOrigin()));
+            apProgram->SetVec3f(kVar_avViewSpaceUp, vUp);
+        }
+        else
+        {
+            apProgram->SetFloat(kVar_afFogExpActive, 0.0f);
+        }
     }
 }
 

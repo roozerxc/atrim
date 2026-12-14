@@ -122,9 +122,28 @@ cWorld::cWorld(tString asName, cGraphics *apGraphics, cResources *apResources, c
     mfFogFalloffExp = 1;
     mFogColor = cColor(1, 1);
     mbFogCulling = true;
+    mFogType = eWorldFogType_Linear;
+    mfFogDensity = 0.05f;
+    mfFogHeight = 0;
+    mfFogHeightFalloff = 0.5f;
 
 
     msFilePath = _W("");
+}
+
+//-----------------------------------------------------------------------
+
+cVector2f cWorld::GetExpFogShaderParams(const cVector3f &avCameraPos)
+{
+    if(mFogType != eWorldFogType_Height)
+    {
+        return cVector2f(cMath::Max(mfFogDensity, 0.0f), 0.0f);
+    }
+
+    //Density at the camera height. The exponent is limited so it stays a valid float.
+    float fFalloff = cMath::Max(mfFogHeightFalloff, 0.0f);
+    float fExponent = cMath::Clamp(-fFalloff * (avCameraPos.y - mfFogHeight), -40.0f, 40.0f);
+    return cVector2f(cMath::Max(mfFogDensity, 0.0f) * exp(fExponent), fFalloff);
 }
 
 //-----------------------------------------------------------------------

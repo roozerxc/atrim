@@ -140,13 +140,15 @@ cProgramComboFeature gvLightFeatureVec[] =
 
 #define eFeature_FogArea_OutsideBox        eFlagBit_0
 #define eFeature_FogArea_Backside        eFlagBit_1
+#define eFeature_FogArea_ExpFog            eFlagBit_2
 
-#define kFogAreaFeatureNum 2
+#define kFogAreaFeatureNum 3
 
 cProgramComboFeature gvFogAreaFeatureVec[] =
 {
     cProgramComboFeature("OutsideBox", kPC_FragmentBit | kPC_VertexBit),
     cProgramComboFeature("UseBackside", kPC_FragmentBit | kPC_VertexBit),
+    cProgramComboFeature("UseExpFog", kPC_FragmentBit),
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -189,6 +191,9 @@ cProgramComboFeature gvFogAreaFeatureVec[] =
 #define kVar_avShadowMapSize                    33
 #define kVar_avGroundColor                      34
 #define kVar_avViewSpaceUp                      35
+#define kVar_avFogExpParams                     36
+#define kVar_avViewRayRect                      37
+#define kVar_avInvScreenSize                    38
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -648,6 +653,10 @@ bool cRendererDeferred::LoadData()
         mpFogProgramManager->AddGenerateProgramVariableId("avNegPlaneDistPos", kVar_avNegPlaneDistPos, 0);
         mpFogProgramManager->AddGenerateProgramVariableId("afFalloffExp", kVar_afFalloffExp, 0);
         mpFogProgramManager->AddGenerateProgramVariableId("avDepthUnproject", kVar_avDepthUnproject, 0);
+        mpFogProgramManager->AddGenerateProgramVariableId("avFogExpParams", kVar_avFogExpParams, 0);
+        mpFogProgramManager->AddGenerateProgramVariableId("avViewSpaceUp", kVar_avViewSpaceUp, 0);
+        mpFogProgramManager->AddGenerateProgramVariableId("avViewRayRect", kVar_avViewRayRect, 0);
+        mpFogProgramManager->AddGenerateProgramVariableId("avInvScreenSize", kVar_avInvScreenSize, 0);
     }
 
     ////////////////////////////////////
@@ -3857,6 +3866,11 @@ void cRendererDeferred::RenderFullScreenFog()
     //////////////////////////
     // Set up program
     int lFlags = 0;
+    bool bExpFog = mpCurrentWorld->GetExpFogActive();
+    if(bExpFog)
+    {
+        lFlags |= eFeature_FogArea_ExpFog;
+    }
     iGpuProgram *pProgram = mpFogProgramManager->GenerateProgram(0, lFlags);
     SetProgram(pProgram);
 
@@ -3873,6 +3887,23 @@ void cRendererDeferred::RenderFullScreenFog()
         pProgram->SetVec2f(kVar_avFogStartAndLength, cVector2f(mpCurrentWorld->GetFogStart(), mpCurrentWorld->GetFogEnd() - mpCurrentWorld->GetFogStart()));
         pProgram->SetColor4f(kVar_avFogColor, mpCurrentWorld->GetFogColor());
         pProgram->SetFloat(kVar_afFalloffExp, mpCurrentWorld->GetFogFalloffExp());
+
+        if(bExpFog)
+        {
+            pProgram->SetVec2f(kVar_avFogExpParams, mpCurrentWorld->GetExpFogShaderParams(mpCurrentFrustum->GetOrigin()));
+
+            cVector3f vUp = cMath::MatrixMul3x3(mpCurrentFrustum->GetViewMatrix(), cVector3f(0, 1, 0));
+            vUp.Normalize();
+            pProgram->SetVec3f(kVar_avViewSpaceUp, vUp);
+
+            //View ray at distance 1. mfFarTop is the lower (negative) y, see RenderSSAO.
+            float fInvFar = 1.0f / mfFarPlane;
+            pProgram->SetVec4f(kVar_avViewRayRect, mfFarLeft * fInvFar, mfFarTop * fInvFar,
+                               (mfFarRight - mfFarLeft) * fInvFar, (mfFarBottom - mfFarTop) * fInvFar);
+            //Render target size, not screen size: reflections render smaller
+            const cVector2l &vTargetSize = GetRenderTargetSize();
+            pProgram->SetVec2f(kVar_avInvScreenSize, 1.0f / (float)vTargetSize.x, 1.0f / (float)vTargetSize.y);
+        }
     }
 
     //////////////////////////

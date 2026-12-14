@@ -500,6 +500,9 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void SetFogActive(bool abActive)", (void *)SetFogActive);
     AddFunc("void SetFogColor(float afR, float afG, float afB, float afA)", (void *)SetFogColor);
     AddFunc("void SetFogProperties(float afStart, float afEnd, float afFalloffExp, bool abCulling)", (void *)SetFogProperties);
+    AddFunc("void SetFogType(int alType)", (void *)SetFogType);
+    AddFunc("void SetFogDensity(float afDensity)", (void *)SetFogDensity);
+    AddFunc("void SetFogHeight(float afHeight, float afFalloff)", (void *)SetFogHeight);
 
     AddFunc("void SetupLoadScreen(string &in asTextCat, string &in asTextEntry, int alRandomNum, string &in asImageFile)", (void *)SetupLoadScreen);
 
@@ -1385,6 +1388,50 @@ void __stdcall cLuxScriptHandler::SetFogProperties(float afStart, float afEnd, f
     pWorld->SetFogEnd(afEnd);
     pWorld->SetFogFalloffExp(afFalloffExp);
     pWorld->SetFogCulling(abCulling);
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::SetFogType(int alType)
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap == NULL)
+    {
+        return;
+    }
+    if(alType < 0 || alType >= eWorldFogType_LastEnum)
+    {
+        Error("SetFogType: %d is not a fog type (0 = linear, 1 = exponential, 2 = height)\n", alType);
+        return;
+    }
+
+    pMap->GetWorld()->SetFogType((eWorldFogType)alType);
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::SetFogDensity(float afDensity)
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap == NULL)
+    {
+        return;
+    }
+
+    pMap->GetWorld()->SetFogDensity(cMath::Max(afDensity, 0.0f));
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::SetFogHeight(float afHeight, float afFalloff)
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap == NULL)
+    {
+        return;
+    }
+
+    pMap->GetWorld()->SetFogHeight(afHeight, cMath::Max(afFalloff, 0.0f));
 }
 
 //-----------------------------------------------------------------------

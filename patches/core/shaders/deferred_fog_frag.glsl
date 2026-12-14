@@ -46,6 +46,15 @@ uniform vec2 avFogStartAndLength;
 uniform vec4 avFogColor;
 uniform float afFalloffExp;
 
+//Exponential and height world fog (full screen fog only)
+@ifdef UseExpFog
+    @include helper_fog.glsl
+
+    //The view ray rectangle at distance 1: xy = left/bottom, zw = width/height
+    uniform vec4 avViewRayRect;
+    uniform vec2 avInvScreenSize;
+@endif
+
 //--------------------------------------------------------------
 
 @ifdef OutsideBox
@@ -117,6 +126,12 @@ void main()
         @endif
     @endif
 
+    @ifdef UseExpFog
+        vec2 vUv = gl_FragCoord.xy * avInvScreenSize;
+        vec3 vViewPos = vec3(avViewRayRect.xy + vUv * avViewRayRect.zw, -1.0) * fDepth;
+        gl_FragColor.w = GetExpFogAmount(vViewPos, avFogStartAndLength.x) * avFogColor.w;
+    @else
+
     fDepth = min(fDepth - avFogStartAndLength.x, avFogStartAndLength.y);
     float fAmount = max(fDepth / avFogStartAndLength.y,0.0);
 
@@ -126,6 +141,8 @@ void main()
         gl_FragColor.w = pow(fogFactor * fAmount, afFalloffExp) * avFogColor.w;
     @else
         gl_FragColor.w = pow(fAmount, afFalloffExp) * avFogColor.w;
+    @endif
+
     @endif
 
     @ifdef UseDither

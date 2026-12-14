@@ -53,6 +53,11 @@ uniform float afRefractionScale;
     uniform vec2 avFogStartAndLength;
     uniform vec4 avFogColor;
     uniform float afFalloffExp;
+
+    @ifdef ShaderModel_3
+        @include helper_fog.glsl
+        uniform float afFogExpActive;   //1 for exponential and height fog
+    @endif
 @endif
 
 @ifdef UseReflection
@@ -105,6 +110,14 @@ void main()
         float fFogAmount = (-gvVertexPos.z - avFogStartAndLength.x)/ avFogStartAndLength.y;
         fFogAmount = clamp(fFogAmount, 0.0, 1.0);
         fFogAmount = pow(fFogAmount, afFalloffExp) * avFogColor.a;
+
+        //Exponential and height world fog (Shader Model 3 cards, linear on older ones)
+        @ifdef ShaderModel_3
+            if(afFogExpActive > 0.5)
+            {
+                fFogAmount = GetExpFogAmount(gvVertexPos, avFogStartAndLength.x) * avFogColor.a;
+            }
+        @endif
     @endif
 
     ///////////////////////////////

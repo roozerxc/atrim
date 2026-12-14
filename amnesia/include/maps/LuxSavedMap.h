@@ -43,6 +43,10 @@ public:
     float mfFogEnd;
     float mfFogFalloffExp;
     cColor mFogColor;
+    int mlFogType;
+    float mfFogDensity;
+    float mfFogHeight;
+    float mfFogHeightFalloff;
 
     cVector3f mvWorldGravity;
     bool mbPlayerGravitySet;

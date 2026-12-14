@@ -139,6 +139,20 @@ typedef std::list<cStartPosEntity *>::iterator tStartPosEntityListIt;
 
 //-------------------------------------------------------------------
 
+enum eWorldFogType
+{
+    //Linear between start and end, shaped by the falloff exponent (vanilla)
+    eWorldFogType_Linear,
+    //Thickens exponentially with distance after start, by density per meter
+    eWorldFogType_Exponential,
+    //Exponential, with the density falling off with height above a base height
+    eWorldFogType_Height,
+
+    eWorldFogType_LastEnum,
+};
+
+//------------------------------------------
+
 class cWorld
 {
 public:
@@ -301,6 +315,55 @@ public:
     {
         return mbFogCulling;
     }
+
+    void SetFogType(eWorldFogType aType)
+    {
+        mFogType = aType;
+    }
+    eWorldFogType GetFogType()
+    {
+        return mFogType;
+    }
+    /**
+     * Density per meter for exponential and height fog (at the base height for height fog).
+     */
+    void SetFogDensity(float afX)
+    {
+        mfFogDensity = afX;
+    }
+    float GetFogDensity()
+    {
+        return mfFogDensity;
+    }
+    /**
+     * Height fog: the world height where the density is as set, and how fast it thins out
+     * above it (per meter, larger is a thinner layer).
+     */
+    void SetFogHeight(float afHeight, float afFalloff)
+    {
+        mfFogHeight = afHeight;
+        mfFogHeightFalloff = afFalloff;
+    }
+    float GetFogHeight()
+    {
+        return mfFogHeight;
+    }
+    float GetFogHeightFalloff()
+    {
+        return mfFogHeightFalloff;
+    }
+    /**
+     * True if the fog is on and not linear, so shaders need the exponential fog variant.
+     */
+    bool GetExpFogActive()
+    {
+        return mbFogActive && mFogType != eWorldFogType_Linear;
+    }
+    /**
+     * Shader constants for exponential and height fog: x = density at the camera height,
+     * y = height falloff (0 for exponential fog). See helper_fog.glsl.
+     */
+    cVector2f GetExpFogShaderParams(const cVector3f &avCameraPos);
 
     ///// AREA ////////////////////////////////
 
@@ -485,6 +548,10 @@ private:
 
     bool mbFogActive;
     bool mbFogCulling;
+    eWorldFogType mFogType;
+    float mfFogDensity;
+    float mfFogHeight;
+    float mfFogHeightFalloff;
     float mfFogStart;
     float mfFogEnd;
     float mfFogFalloffExp;

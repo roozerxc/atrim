@@ -65,6 +65,11 @@ uniform float afLightLevel;
     uniform vec2 avFogStartAndLength;
     uniform float afOneMinusFogAlpha;
     uniform float afFalloffExp;
+
+    @ifdef ShaderModel_3
+        @include helper_fog.glsl
+        uniform float afFogExpActive;   //1 for exponential and height fog
+    @endif
 @endif
 
 @ifdef UseEnvMap
@@ -92,6 +97,14 @@ void main()
         float fFogAmount = (fFogDepth - avFogStartAndLength.x)/ avFogStartAndLength.y;
         fFogAmount = clamp(fFogAmount, 0.0, 1.0);
         fFogAmount = pow(fFogAmount, afFalloffExp);
+
+        //Exponential and height world fog (Shader Model 3 cards, linear on older ones)
+        @ifdef ShaderModel_3
+            if(afFogExpActive > 0.5)
+            {
+                fFogAmount = GetExpFogAmount(gvVertexPos, avFogStartAndLength.x);
+            }
+        @endif
 
         float fFinalAlpha = afOneMinusFogAlpha * fFogAmount + (1.0-fFogAmount);
         fFinalAlpha *= afAlpha;

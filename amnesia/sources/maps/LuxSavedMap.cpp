@@ -12,6 +12,12 @@
 
 cLuxSavedMap::cLuxSavedMap()
 {
+    // Defaults for saves made before fog types were saved
+    mlFogType = eWorldFogType_Linear;
+    mfFogDensity = 0.05f;
+    mfFogHeight = 0;
+    mfFogHeightFalloff = 0.5f;
+
     // Defaults for saves made before gravity was saved
     mvWorldGravity = cVector3f(0, -9.81f, 0);
     mbPlayerGravitySet = false;
@@ -81,6 +87,10 @@ void cLuxSavedMap::FromMap(cLuxMap *apMap)
     mfFogEnd = pWorld->GetFogEnd();
     mfFogFalloffExp = pWorld->GetFogFalloffExp();
     mFogColor = pWorld->GetFogColor();
+    mlFogType = pWorld->GetFogType();
+    mfFogDensity = pWorld->GetFogDensity();
+    mfFogHeight = pWorld->GetFogHeight();
+    mfFogHeightFalloff = pWorld->GetFogHeightFalloff();
 
     /////////////////////////////////
     // Gravity (SetWorldGravity / SetPlayerGravity)
@@ -256,6 +266,9 @@ void cLuxSavedMap::ToMap(cLuxMap *apMap)
     pWorld->SetFogEnd(mfFogEnd);
     pWorld->SetFogFalloffExp(mfFogFalloffExp);
     pWorld->SetFogColor(mFogColor);
+    pWorld->SetFogType(mlFogType >= 0 && mlFogType < eWorldFogType_LastEnum ? (eWorldFogType)mlFogType : eWorldFogType_Linear);
+    pWorld->SetFogDensity(mfFogDensity);
+    pWorld->SetFogHeight(mfFogHeight, mfFogHeightFalloff);
 
     /////////////////////////////////
     // Gravity. The player body already exists here (CreateWorldEntities
@@ -469,6 +482,10 @@ kSerializeVar(mfFogStart, eSerializeType_Float32)
 kSerializeVar(mfFogEnd, eSerializeType_Float32)
 kSerializeVar(mfFogFalloffExp, eSerializeType_Float32)
 kSerializeVar(mFogColor, eSerializeType_Color)
+kSerializeVar(mlFogType, eSerializeType_Int32)
+kSerializeVar(mfFogDensity, eSerializeType_Float32)
+kSerializeVar(mfFogHeight, eSerializeType_Float32)
+kSerializeVar(mfFogHeightFalloff, eSerializeType_Float32)
 
 kSerializeVar(mvWorldGravity, eSerializeType_Vector3f)
 kSerializeVar(mbPlayerGravitySet, eSerializeType_Bool)
