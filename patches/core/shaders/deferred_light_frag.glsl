@@ -76,6 +76,8 @@ uniform float afComplexity;
 
     @ifdef UseShadowMap
         @ifdef ShadowMapQuality_Low
+        @elseif ShadowFilter_Grid
+            uniform vec2 avShadowMapSize;    //In texels
         @else
             uniform vec2 avShadowMapOffsetMul;
         @endif
@@ -135,6 +137,7 @@ uniform sampler1D  aAttenuationMap;
     @define sampler_aShadowMap 6
 
     @ifdef ShadowMapQuality_Low
+    @elseif ShadowFilter_Grid
     @else
         uniform sampler2D aShadowOffsetMap;
         @define sampler_aShadowOffsetMap 7
@@ -280,87 +283,135 @@ void main()
             vec4 vProjectedUv = a_mtxSpotViewProj * vec4(vPos,1.0);
         @endif
 
+        float fShadowSum = 1.0;
+
+        ////////////////
+        // With dynamic branching, pixels facing away from the light get no light from it
+        // anyway, so they skip the shadow map lookups (and are fully shadowed).
+        @ifdef ShaderModel_4
+        if(dot(vNormal.xyz, vLightDir) <= 0.0)
+        {
+            fShadowSum = 0.0;
+        }
+        else
+        {
+        @endif
+
         ////////////////////////
         // No Smoothing
         @ifdef ShadowMapQuality_Low
     
-        fAttenuatuion *= shadow2DProj(aShadowMap, vProjectedUv).x;
+        fShadowSum = shadow2DProj(aShadowMap, vProjectedUv).x;
 
         ///////////////////////
-        // Smoothing
-        @else
-            //Set up variables
-            float fShadowSum = 0.0;
-            float fJitterZ =0.0;
-            vec2 vScreenJitterCoord = gl_FragCoord.xy * $ShadowJitterLookupMul;
+        // Grid filter: a box of $ShadowGridSize x $ShadowGridSize shadow map texels around the
+        // pixel. Each texel is compared once and weighted by how much of it the box covers,
+        // so the result is smooth below a texel and has no noise. No branching needed.
+        @elseif ShadowFilter_Grid
+            vec3 vShadowUv = vProjectedUv.xyz / vProjectedUv.w;
 
-            vScreenJitterCoord.y = fract(vScreenJitterCoord.y);     //Make sure the coord is in 0 - 1 range
-            vScreenJitterCoord.y *= 1.0 / float($ShadowJitterSamplesDiv2);     //Access only first texture piece
+            //Start of the box in texels, its whole part and fraction
+            vec2 vBoxStart = vShadowUv.xy * avShadowMapSize - vec2(float($ShadowGridSize) * 0.5);
+            vec2 vFirstTexel = floor(vBoxStart);
+            vec2 vFrac = vBoxStart - vFirstTexel;
+            vec2 vInvShadowMapSize = vec2(1.0) / avShadowMapSize;
 
-            ////////////////
-            // Shader Model 3, Dynamic Branching available
-            @ifdef ShaderModel_4
-            ////////////////
-            // Cheap pre-test
-            //  Note1: division must occur when getting samples else gfx card gets angry.)
-            //  Note2: It _must_ be division! doing sample * 1/8 will fail!!
-            for(int i=0; i<2; i++)
+            fShadowSum = 0.0;
+            for(int y=0; y<=$ShadowGridSize; y++)
             {
-                vec2 vJitterLookupCoord = vec2(vScreenJitterCoord.x, vScreenJitterCoord.y + fJitterZ);
-        
-                vec4 vOffset = texture2D(aShadowOffsetMap, vJitterLookupCoord) *2.0-1.0;
-        
-                fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.xy) * avShadowMapOffsetMul ) / 4.0;
-                fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.zw) * avShadowMapOffsetMul ) / 4.0;
-        
-                fJitterZ += 1.0 / float($ShadowJitterSamplesDiv2);
-            }
-        
-            ////////////////
-            // Check if in penumbra
-            if(fShadowSum > 0.0 && fShadowSum < 1.0)
-            {
-                //Multiply, so the X presamples only affect their part (X/all_samples) of samples taken.
-                fShadowSum *= 4.0 / float($ShadowJitterSamples);
-        
-                ////////////////
-                // Fullscale filtering
-                for(int i=0; i<$ShadowJitterSamplesDiv2-2; i++)
+                //Overlap of texel row y ([y, y+1]) with the box ([frac, frac+size])
+                float fWeightY = min(float(y) + 1.0, vFrac.y + float($ShadowGridSize)) - max(float(y), vFrac.y);
+
+                for(int x=0; x<=$ShadowGridSize; x++)
                 {
-                    vec2 vJitterLookupCoord = vec2(vScreenJitterCoord.x, vScreenJitterCoord.y + fJitterZ); //Not that coords are 0-1!
-        
-                    vec4 vOffset = texture2D(aShadowOffsetMap, vJitterLookupCoord) *2.0 - 1.0;
-        
-                    fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.xy) * avShadowMapOffsetMul ) / float($ShadowJitterSamples);
-                    fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.zw) * avShadowMapOffsetMul ) / float($ShadowJitterSamples);
-        
-                    fJitterZ += 1.0 / float($ShadowJitterSamplesDiv2);
+                    float fWeightX = min(float(x) + 1.0, vFrac.x + float($ShadowGridSize)) - max(float(x), vFrac.x);
+
+                    vec2 vTexelUv = (vFirstTexel + vec2(float(x), float(y)) + 0.5) * vInvShadowMapSize;
+                    fShadowSum += shadow2D(aShadowMap, vec3(vTexelUv, vShadowUv.z)).x * fWeightX * fWeightY;
                 }
-        
-                //vDiffuse.xyz = vec3(0,0,1);
             }
-            /////////////////////
-            // No Dynamic Branching
-            @else
-                for(int i=0; i<$ShadowJitterSamplesDiv2; i++)
+            fShadowSum *= 1.0 / float($ShadowGridSize * $ShadowGridSize);
+
+        ///////////////////////
+        // Jittered filter (vanilla): random offsets in a disk the size of the light's blur amount
+        @else
+                //Set up variables
+                fShadowSum = 0.0;
+                float fJitterZ =0.0;
+                vec2 vScreenJitterCoord = gl_FragCoord.xy * $ShadowJitterLookupMul;
+
+                vScreenJitterCoord.y = fract(vScreenJitterCoord.y);     //Make sure the coord is in 0 - 1 range
+                vScreenJitterCoord.y *= 1.0 / float($ShadowJitterSamplesDiv2);     //Access only first texture piece
+
+                ////////////////
+                // Shader Model 3, Dynamic Branching available
+                @ifdef ShaderModel_4
+                ////////////////
+                // Cheap pre-test
+                //  Note1: division must occur when getting samples else gfx card gets angry.)
+                //  Note2: It _must_ be division! doing sample * 1/8 will fail!!
+                for(int i=0; i<2; i++)
                 {
                     vec2 vJitterLookupCoord = vec2(vScreenJitterCoord.x, vScreenJitterCoord.y + fJitterZ);
-        
-                    vec4 vOffset = texture2D(aShadowOffsetMap, vJitterLookupCoord) *2.0 - 1.0;
-        
-                    fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.xy) * avShadowMapOffsetMul );
-                    fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.zw) * avShadowMapOffsetMul );
-        
+
+                    vec4 vOffset = texture2D(aShadowOffsetMap, vJitterLookupCoord) *2.0-1.0;
+
+                    fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.xy) * avShadowMapOffsetMul ) / 4.0;
+                    fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.zw) * avShadowMapOffsetMul ) / 4.0;
+
                     fJitterZ += 1.0 / float($ShadowJitterSamplesDiv2);
                 }
-        
-                fShadowSum /= float($ShadowJitterSamples);
-            @endif
 
-            /////////////////////
-            // Add shadow sum to attenuation
-            fAttenuatuion *= fShadowSum;
+                ////////////////
+                // Check if in penumbra
+                if(fShadowSum > 0.0 && fShadowSum < 1.0)
+                {
+                    //Multiply, so the X presamples only affect their part (X/all_samples) of samples taken.
+                    fShadowSum *= 4.0 / float($ShadowJitterSamples);
+
+                    ////////////////
+                    // Fullscale filtering
+                    for(int i=0; i<$ShadowJitterSamplesDiv2-2; i++)
+                    {
+                        vec2 vJitterLookupCoord = vec2(vScreenJitterCoord.x, vScreenJitterCoord.y + fJitterZ); //Not that coords are 0-1!
+
+                        vec4 vOffset = texture2D(aShadowOffsetMap, vJitterLookupCoord) *2.0 - 1.0;
+
+                        fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.xy) * avShadowMapOffsetMul ) / float($ShadowJitterSamples);
+                        fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.zw) * avShadowMapOffsetMul ) / float($ShadowJitterSamples);
+
+                        fJitterZ += 1.0 / float($ShadowJitterSamplesDiv2);
+                    }
+
+                    //vDiffuse.xyz = vec3(0,0,1);
+                }
+                /////////////////////
+                // No Dynamic Branching
+                @else
+                    for(int i=0; i<$ShadowJitterSamplesDiv2; i++)
+                    {
+                        vec2 vJitterLookupCoord = vec2(vScreenJitterCoord.x, vScreenJitterCoord.y + fJitterZ);
+
+                        vec4 vOffset = texture2D(aShadowOffsetMap, vJitterLookupCoord) *2.0 - 1.0;
+
+                        fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.xy) * avShadowMapOffsetMul );
+                        fShadowSum += ShadowOffsetLookup(aShadowMap, vProjectedUv, vec2(vOffset.zw) * avShadowMapOffsetMul );
+
+                        fJitterZ += 1.0 / float($ShadowJitterSamplesDiv2);
+                    }
+
+                    fShadowSum /= float($ShadowJitterSamples);
+                @endif
+
         @endif
+
+        @ifdef ShaderModel_4
+        }
+        @endif
+
+        /////////////////////
+        // Add shadow sum to attenuation
+        fAttenuatuion *= fShadowSum;
     @endif
         
     /////////////////////////////////

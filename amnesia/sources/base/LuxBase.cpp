@@ -1481,6 +1481,13 @@ bool cLuxBase::InitEngine()
     cRendererDeferred::SetDebugRenderFrameBuffers(mpMainConfig->GetBool("GraphicsAdvanced", "DebugRenderFrameBuffers", false));
     cRendererDeferred::SetLightColorGrade(mpConfigHandler->mlLightColorGradeMode == 2);
     cRendererDeferred::SetDithering(mpMainConfig->GetBool("Graphics", "Dithering", true));
+    int lShadowFilter = mpMainConfig->GetInt("Graphics", "ShadowFilter", eDeferredShadowFilter_Jitter);
+    if(lShadowFilter < 0 || lShadowFilter >= eDeferredShadowFilter_LastEnum)
+    {
+        Warning("ShadowFilter=%d is not supported, using 0 (soft).\n", lShadowFilter);
+        lShadowFilter = eDeferredShadowFilter_Jitter;
+    }
+    cRendererDeferred::SetShadowFilter((eDeferredShadowFilter)lShadowFilter);
     cLuxProp_MoveObject::mbLogMoveObjects = mpConfigHandler->mbLogMoveObjects;
     iRenderer::SetSmallObjectCullPixels(mpMainConfig->GetFloat("GraphicsAdvanced", "SmallObjectCullPixels", 0.0f));
     iRenderer::SetDebugDisableCulling(mpMainConfig->GetBool("GraphicsAdvanced", "DebugDisableCulling", false));

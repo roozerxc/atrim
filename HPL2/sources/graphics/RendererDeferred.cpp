@@ -64,6 +64,7 @@ bool cRendererDeferred::mbDepthCullLights = true;
 bool cRendererDeferred::mbLightSpecularEnabled = true;
 bool cRendererDeferred::mbLightColorGrade = false;
 bool cRendererDeferred::mbDithering = true;
+eDeferredShadowFilter cRendererDeferred::mShadowFilter = eDeferredShadowFilter_Jitter;
 bool cRendererDeferred::mbLiteLightShaderActive = false;
 bool cRendererDeferred::mbLiteGBufferActive = false;
 bool cRendererDeferred::mbLiteGBufferSparse = false;
@@ -183,6 +184,7 @@ cProgramComboFeature gvFogAreaFeatureVec[] =
 #define kVar_avFarPlaneRect                     30
 #define kVar_avNormalCoordMul                   31
 #define kVar_afSizeDiv                          32
+#define kVar_avShadowMapSize                    33
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -557,7 +559,29 @@ bool cRendererDeferred::LoadData()
         }
     }
 
-    if(mShadowMapQuality != eShadowMapQuality_Low)
+    //Grid filter box size in texels. Without dynamic branching (SM2 cards) the shader has
+    //an instruction limit, so the box stays small: 1 is plain bilinear filtering (4 compares).
+    bool bDynamicBranching = mpLowLevelGraphics->GetCaps(eGraphicCaps_ShaderModel_4) != 0;
+    if(mShadowMapQuality == eShadowMapQuality_Ultra)
+    {
+        mlShadowGridSize = bDynamicBranching ? 4 : 2;
+    }
+    else if(mShadowMapQuality == eShadowMapQuality_High)
+    {
+        mlShadowGridSize = bDynamicBranching ? 3 : 2;
+    }
+    else
+    {
+        mlShadowGridSize = bDynamicBranching ? 2 : 1;
+    }
+
+    if(mShadowMapQuality != eShadowMapQuality_Low && mShadowFilter == eDeferredShadowFilter_Grid)
+    {
+        //The grid filter needs no offset texture
+        mpShadowJitterTexture = NULL;
+        Log(" Shadow filter: grid, %dx%d texels\n", mlShadowGridSize, mlShadowGridSize);
+    }
+    else if(mShadowMapQuality != eShadowMapQuality_Low)
     {
         mpShadowJitterTexture = mpGraphics->CreateTexture("ShadowOffset", eTextureType_2D, eTextureUsage_Normal);
         mpGraphics->GetTextureCreator()->GenerateScatterDiskMap2D(mpShadowJitterTexture, mlShadowJitterSize, mlShadowJitterSamples, true);
@@ -798,6 +822,7 @@ bool cRendererDeferred::LoadData()
             mpProgramManager->AddGenerateProgramVariableId("a_mtxSpotViewProj", kVar_a_mtxSpotViewProj, eDefferredProgramMode_Lights);
             mpProgramManager->AddGenerateProgramVariableId("a_mtxInvViewRotation", kVar_a_mtxInvViewRotation, eDefferredProgramMode_Lights);
             mpProgramManager->AddGenerateProgramVariableId("avShadowMapOffsetMul", kVar_avShadowMapOffsetMul, eDefferredProgramMode_Lights);
+            mpProgramManager->AddGenerateProgramVariableId("avShadowMapSize", kVar_avShadowMapSize, eDefferredProgramMode_Lights);
             mpProgramManager->AddGenerateProgramVariableId("afFalloff",	kVar_afFalloff, eDefferredProgramMode_Lights);
             mpProgramManager->AddGenerateProgramVariableId("afComplexity",	kVar_afComplexity, eDefferredProgramMode_Lights);
             mpProgramManager->AddGenerateProgramVariableId("avLightPos2", kVar_avLightPos2, eDefferredProgramMode_Lights);
@@ -1786,6 +1811,11 @@ void cRendererDeferred::SetupLightProgramVariables(    iGpuProgram *apProgram, c
             if(mpShadowJitterTexture)
             {
                 apProgram->SetVec2f(kVar_avShadowMapOffsetMul, vInvShadowMapSize * pLight->GetShadowMapBlurAmount());
+            }
+            else if(mShadowMapQuality != eShadowMapQuality_Low && mShadowFilter == eDeferredShadowFilter_Grid)
+            {
+                apProgram->SetVec2f(kVar_avShadowMapSize, (float)apLightData->mpShadowTexture->GetWidth(),
+                                    (float)apLightData->mpShadowTexture->GetHeight());
             }
 
             apLightData->mpShadowTexture = NULL;
@@ -5165,6 +5195,11 @@ void cRendererDeferred::AddLightProgramDefaultVars(cParserVarContainer &aVars)
     aVars.Add("ShadowJitterLookupMul", 1.0f / (float)mlShadowJitterSize);
     aVars.Add("ShadowJitterSamplesDiv2", mlShadowJitterSamples / 2);
     aVars.Add("ShadowJitterSamples", mlShadowJitterSamples);
+    if(mShadowFilter == eDeferredShadowFilter_Grid)
+    {
+        aVars.Add("ShadowFilter_Grid");
+    }
+    aVars.Add("ShadowGridSize", mlShadowGridSize);
 
     if(mShadowMapQuality == eShadowMapQuality_Ultra)
     {

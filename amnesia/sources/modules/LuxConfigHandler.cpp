@@ -201,6 +201,7 @@ void cLuxConfigHandler::SaveMainConfig()
     gpBase->mpMainConfig->SetString("GraphicsAdvanced", "LiteLightShaderFile", cRendererDeferred::GetLiteLightFragShader());
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "LightSpecular", cRendererDeferred::GetLightSpecularEnabled());
     gpBase->mpMainConfig->SetBool("Graphics", "Dithering", cRendererDeferred::GetDithering());
+    gpBase->mpMainConfig->SetInt("Graphics", "ShadowFilter", cRendererDeferred::GetShadowFilter());
     gpBase->mpMainConfig->SetFloat("GraphicsAdvanced", "SmallObjectCullPixels", iRenderer::GetSmallObjectCullPixels());
     gpBase->mpMainConfig->SetInt("Main", "LogicUpdatesPerSec", cEngine::GetLogicUpdatesPerSec());
 

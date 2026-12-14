@@ -62,6 +62,18 @@ enum eDeferredGBuffer
 
 //---------------------------------------------
 
+enum eDeferredShadowFilter
+{
+    //Random offsets in a disk the size of the light's blur amount (vanilla, soft)
+    eDeferredShadowFilter_Jitter,
+    //Box of shadow map texels with exact coverage weights (sharper, no noise)
+    eDeferredShadowFilter_Grid,
+
+    eDeferredShadowFilter_LastEnum,
+};
+
+//---------------------------------------------
+
 enum eDeferredSSAO
 {
     eDeferredSSAO_InBoxLight,
@@ -306,6 +318,18 @@ public:
     /**
      * Adds less than half an 8 bit step of noise to light and fog output, against banding.
      */
+    /**
+     * How smooth shadows are filtered (all qualities but low).
+     */
+    static void SetShadowFilter(eDeferredShadowFilter aFilter)
+    {
+        mShadowFilter = aFilter;
+    }
+    static eDeferredShadowFilter GetShadowFilter()
+    {
+        return mShadowFilter;
+    }
+
     static void SetDithering(bool abX)
     {
         mbDithering = abX;
@@ -633,6 +657,7 @@ private:
     iTexture *mpShadowJitterTexture;
     int mlShadowJitterSize;
     int mlShadowJitterSamples;
+    int mlShadowGridSize;
 
     iTexture *mpLinearDepthTexture;
     iTexture *mpSSAOTexture;
@@ -681,6 +706,7 @@ private:
     static bool mbLightSpecularEnabled;
     static bool mbLightColorGrade;
     static bool mbDithering;
+    static eDeferredShadowFilter mShadowFilter;
     static bool mbLiteLightShaderActive;
     static bool mbLiteGBufferActive;
     static bool mbLiteGBufferSparse;
