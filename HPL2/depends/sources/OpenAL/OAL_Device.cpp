@@ -11,6 +11,7 @@
 #include "OpenAL/OAL_OggSample.h"
 #include "OpenAL/OAL_PCMSample.h"
 #include "OpenAL/OAL_OggStream.h"
+#include "OpenAL/OAL_PCMStream.h"
 #include "OpenAL/OAL_SourceManager.h"
 
 #include "OpenAL/OAL_Filter.h"
@@ -318,7 +319,7 @@ cOAL_Stream* cOAL_Device::LoadStream(const wstring &asFilename)
 {
    	cOAL_Stream *pStream = NULL;
 
-	wstring strExt = hpl::cString::GetFileExtW(asFilename);
+	wstring strExt = hpl::cString::ToLowerCaseW(hpl::cString::GetFileExtW(asFilename));
 
 	/////////////////////////////////
 	//Make sure extension is correct
@@ -326,9 +327,13 @@ cOAL_Stream* cOAL_Device::LoadStream(const wstring &asFilename)
 	{
 		pStream = hplNew(cOAL_OggStream,());
 	}
+	else if(strExt.compare(L"wav")==0)
+	{
+		pStream = hplNew(cOAL_PCMStream,(eOAL_PCMFileType_WAV));
+	}
 	else
 	{
-		hpl::Error("File '%s' does not have ogg as extension!\n", hpl::cString::To8Char(asFilename).c_str());
+		hpl::Error("File '%s' is not a sound format that can be streamed (ogg, wav)!\n", hpl::cString::To8Char(asFilename).c_str());
 		return NULL;
 	}
 	

@@ -1525,6 +1525,14 @@
 						>
 					</File>
 					<File
+						RelativePath=".\depends\sources\OpenAL\OAL_PCMStream.cpp"
+						>
+					</File>
+					<File
+						RelativePath=".\depends\include\OpenAL\OAL_PCMStream.h"
+						>
+					</File>
+					<File
 						RelativePath=".\depends\sources\OpenAL\OAL_Playback.cpp"
 						>
 					</File>
