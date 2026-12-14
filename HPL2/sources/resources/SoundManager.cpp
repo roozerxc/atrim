@@ -113,7 +113,18 @@ bool cSoundManager::ShouldAutoStream(const tString& asName)
     if(pData == NULL && sPath != _W(""))
     {
         unsigned long lSize = cPlatform::GetFileSize(sPath);
-        if(lSize >= mlAutoStreamMinBytes)
+
+        //The limit is meant for Ogg files. Lossless files are much larger for the same
+        //length, so they get a higher limit: about the same length of sound, and about the
+        //same memory once decoded (a WAV is close to its decoded size, FLAC about half).
+        unsigned long lMinBytes = mlAutoStreamMinBytes;
+        tWString sExt = cString::ToLowerCaseW(cString::GetFileExtW(sPath));
+        if(sExt == _W("wav"))
+            lMinBytes *= 10;
+        else if(sExt == _W("flac"))
+            lMinBytes *= 5;
+
+        if(lSize >= lMinBytes)
         {
             bStream = true;
             Log("Auto streaming sound '%s' (%lu KB)\n", asName.c_str(), lSize / 1024);
