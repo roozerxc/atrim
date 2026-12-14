@@ -26,6 +26,7 @@
 #include "SDL/SDL.h"
 
 #include "impl/scriptstring.h"
+#include "impl/scriptmath.h"
 
 #include "system/String.h"
 
@@ -528,6 +529,9 @@ cLowLevelSystemSDL::cLowLevelSystemSDL()
     {
         RegisterScriptString(mpLegacyScriptEngine);
     }
+
+    //Only in the full engine
+    RegisterScriptMath(mpScriptEngine);
 
     mlHandleCount = 0;
 

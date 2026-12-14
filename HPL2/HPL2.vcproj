@@ -1602,7 +1602,15 @@
 					>
 				</File>
 				<File
+					RelativePath=".\sources\impl\scriptmath.cpp"
+					>
+				</File>
+				<File
 					RelativePath=".\sources\impl\scriptstring.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\scriptmath.h"
 					>
 				</File>
 				<File
