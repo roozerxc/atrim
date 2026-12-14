@@ -180,25 +180,67 @@ vec3 GetParallaxEyeVec(out float afMetersPerUv)
 // Relief mapping helpers
 
 @ifdef UseParallax && Feature_TextureLod
-    //Linear search with the number of steps picked by view angle: few steps when
-    //looking straight at the surface, many at grazing angles where the ray is long.
-    //(Dynamic loop: fine here, since the gradients are given explicitly.)
-    //Not rounded: the step size changes smoothly as the view turns, so the hit points
-    //don't jump each time a whole step is added or removed (that shimmered when moving).
-    void RayLinearIntersection(sampler2D aHeightMap, float afViewZ, inout vec3 avPosition, inout vec3 avEyeVec)
+    //Relaxed search along the ray (t = 0 at the top, 1 at the deepest point), then a
+    //secant refinement. Each step is the average of a fixed step and the distance down
+    //to the surface below, so the ray moves quickly through empty space and slows down
+    //near the surface. It stops at the first point under the surface, so most pixels
+    //take far fewer samples than a plain linear search, and 3 secant steps between the
+    //last two points pinpoint the hit as well as 6 binary steps did.
+    //The number of fixed steps follows the view angle and is not rounded, so the step
+    //size changes smoothly as the view turns (whole steps appearing shimmered when moving).
+    //(Dynamic loops: fine here, since the gradients are given explicitly.)
+    vec3 RayRelaxedIntersection(sampler2D aHeightMap, float afViewZ, vec3 avStart, vec3 avEyeVec)
     {
-        const int lMaxSearchSteps = 32;
-        float fSearchSteps = mix(float(lMaxSearchSteps), 8.0, afViewZ);
+        const int lMaxSearchSteps = 24;
+        float fStepSize = 1.0 / mix(float(lMaxSearchSteps), 6.0, afViewZ);
 
-        avEyeVec /= fSearchSteps;     //Split up the eye vector into the number of steps
+        //Depth change per t, to turn a depth distance into a ray distance
+        float fInvEyeZ = 1.0 / max(avEyeVec.z, 0.0001);
+
+        float fT = 0.0;
+        float fDist = SampleUv(aHeightMap, avStart.xy).w - avStart.z;   //> 0 above the surface
+        float fPrevT = 0.0;
+        float fPrevDist = fDist;
 
         for(int i=0; i<lMaxSearchSteps; i++)
         {
-            if(float(i) >= fSearchSteps-1.0) break;
+            if(fDist <= 0.0 || fT >= 1.0) break;
 
-            float fDepth = SampleUv(aHeightMap, avPosition.xy).w;
-            if(avPosition.z < fDepth) avPosition += avEyeVec;
+            fPrevT = fT;
+            fPrevDist = fDist;
+
+            fT = min(fT + (fStepSize + fDist * fInvEyeZ) * 0.5, 1.0);
+            vec3 vPos = avStart + avEyeVec * fT;
+            fDist = SampleUv(aHeightMap, vPos.xy).w - vPos.z;
         }
+
+        //Never got under the surface (or started under it): nothing to refine
+        if(fDist > 0.0 || fT <= 0.0) return avStart + avEyeVec * fT;
+
+        //Secant steps between the last point above (fPrevT) and the first under (fT)
+        float fAboveT = fPrevT;
+        float fAboveDist = fPrevDist;
+        float fUnderT = fT;
+        float fUnderDist = fDist;
+        for(int i=0; i<3; i++)
+        {
+            float fNewT = fAboveT + (fUnderT - fAboveT) * fAboveDist / max(fAboveDist - fUnderDist, 0.00001);
+            vec3 vPos = avStart + avEyeVec * fNewT;
+            float fNewDist = SampleUv(aHeightMap, vPos.xy).w - vPos.z;
+
+            if(fNewDist > 0.0)
+            {
+                fAboveT = fNewT;
+                fAboveDist = fNewDist;
+            }
+            else
+            {
+                fUnderT = fNewT;
+                fUnderDist = fNewDist;
+            }
+        }
+
+        return avStart + avEyeVec * (fAboveT + (fUnderT - fAboveT) * fAboveDist / max(fAboveDist - fUnderDist, 0.00001));
     }
 @else
     //Fixed number of steps (unrolled), for cards without explicit gradients.
@@ -294,11 +336,15 @@ void main()
             vec3 vHeightMapPos = vec3(gl_TexCoord[0].xy, 0.0); 
             
             
-            //Do a linear search to find the first intersection.
-            RayLinearIntersection(aHeightMap, fViewZ, vHeightMapPos, vEyeVec);
-            
-            //Do a binary search between start and first intersection to pinpoint the postion.        
-            RayBinaryIntersection(aHeightMap,vHeightMapPos,  vEyeVec);
+            @ifdef Feature_TextureLod
+                vHeightMapPos = RayRelaxedIntersection(aHeightMap, fViewZ, vHeightMapPos, vEyeVec);
+            @else
+                //Do a linear search to find the first intersection.
+                RayLinearIntersection(aHeightMap, fViewZ, vHeightMapPos, vEyeVec);
+
+                //Do a binary search between start and first intersection to pinpoint the postion.
+                RayBinaryIntersection(aHeightMap,vHeightMapPos,  vEyeVec);
+            @endif
             
             vec2 vTexCoord = vHeightMapPos.xy;
         @else    
