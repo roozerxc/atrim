@@ -211,6 +211,26 @@ iSoundData *cSoundManager::FindSampleData(const tString &asName, tWString &asFil
     else
     {
         pData = static_cast<iSoundData *> (FindLoadedResource(asName, asFilePath));
+
+        //Named file missing: the same name in another sound format, so a mod can swap
+        //"music.ogg" for "music.flac" without changing the scripts and .snt files naming it
+        if(pData == NULL && asFilePath == _W("") && IsSoundFormat(cString::GetFileExt(asName)))
+        {
+            for(tStringListIt it = mlstFileFormats.begin(); it != mlstFileFormats.end(); ++it)
+            {
+                if(cString::ToLowerCase(*it) == cString::ToLowerCase(cString::GetFileExt(asName)))
+                {
+                    continue;
+                }
+                tString sNewName = cString::SetFileExt(asName, *it);
+
+                pData = static_cast<iSoundData *> (FindLoadedResource(sNewName, asFilePath));
+                if((pData == NULL && asFilePath != _W("")) || pData != NULL)
+                {
+                    break;
+                }
+            }
+        }
     }
 
     return pData;
@@ -238,7 +258,41 @@ void cSoundManager::FindStreamPath(const tString &asName, tWString &asFilePath)
     else
     {
         asFilePath = mpFileSearcher->GetFilePath(asName);
+
+        //Named file missing: the same name in another sound format (see FindSampleData)
+        if(asFilePath == _W("") && IsSoundFormat(cString::GetFileExt(asName)))
+        {
+            for(tStringListIt it = mlstFileFormats.begin(); it != mlstFileFormats.end(); ++it)
+            {
+                if(cString::ToLowerCase(*it) == cString::ToLowerCase(cString::GetFileExt(asName)))
+                {
+                    continue;
+                }
+                tString sNewName = cString::SetFileExt(asName, *it);
+
+                asFilePath = mpFileSearcher->GetFilePath(sNewName);
+                if(asFilePath != _W(""))
+                {
+                    break;
+                }
+            }
+        }
     }
+}
+
+//-----------------------------------------------------------------------
+
+bool cSoundManager::IsSoundFormat(const tString &asExt)
+{
+    tString sExt = cString::ToLowerCase(asExt);
+    for(tStringListIt it = mlstFileFormats.begin(); it != mlstFileFormats.end(); ++it)
+    {
+        if(cString::ToLowerCase(*it) == sExt)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 //-----------------------------------------------------------------------

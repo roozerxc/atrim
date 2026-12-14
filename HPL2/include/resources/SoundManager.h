@@ -68,6 +68,7 @@ private:
 
     iSoundData *FindSampleData(const tString &asName, tWString &asFilePath);
     void FindStreamPath(const tString &asName, tWString &asFilePath);
+    bool IsSoundFormat(const tString &asExt);
 
 };
 
