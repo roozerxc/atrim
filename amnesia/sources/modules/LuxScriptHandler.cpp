@@ -686,6 +686,7 @@ void cLuxScriptHandler::InitScriptFunctions()
 
     AddFunc("void SetLightVisible(string &in asLightName, bool abVisible)", (void *)SetLightVisible);
     AddFunc("void FadeLightTo(string &in asLightName, float afR, float afG, float afB, float afA, float afRadius, float afTime)", (void *)FadeLightTo);
+    AddFunc("void SetBoxLightGroundColor(string &in asLightName, float afR, float afG, float afB)", (void *)SetBoxLightGroundColor);
     AddFunc("void SetLightFlickerActive(string &in asLightName, bool abActive)", (void *)SetLightFlickerActive);
 
     AddFunc("void FadeLampTo(string &in asName, float afR, float afG, float afB, float afA, float afRadius, float afTime)",(void *)FadeLampTo);
@@ -2915,6 +2916,41 @@ void __stdcall cLuxScriptHandler::SetLightVisible(string& asLightName, bool abVi
     }
 
     pLight->SetVisible(abVisible);
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::SetBoxLightGroundColor(string& asLightName, float afR, float afG, float afB)
+{
+    cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+    if(pMap == NULL)
+    {
+        return;
+    }
+
+    iLight *pLight = pMap->GetWorld()->GetLight(asLightName);
+    if(pLight == NULL)
+    {
+        Error("Could not find light '%s'\n", asLightName.c_str());
+        return;
+    }
+    if(pLight->GetLightType() != eLightType_Box)
+    {
+        Error("SetBoxLightGroundColor: light '%s' is not a box light\n", asLightName.c_str());
+        return;
+    }
+
+    //Multipliers of the light color for surfaces facing down. Negative goes back to the
+    //default (flat, or the AmbientShading setting).
+    cLightBox *pLightBox = static_cast<cLightBox*>(pLight);
+    if(afR < 0 || afG < 0 || afB < 0)
+    {
+        pLightBox->ClearGroundColorMul();
+    }
+    else
+    {
+        pLightBox->SetGroundColorMul(cColor(afR, afG, afB, 1));
+    }
 }
 
 //-----------------------------------------------------------------------

@@ -325,7 +325,11 @@ public:
     float mfFlickerOffFadeMinLength;
     float mfFlickerOffFadeMaxLength;
 
-    cEngineLight_SaveData() {};
+    //Box lights: hemisphere ground color set by script
+    bool mbGroundColorMulSet;
+    cColor mGroundColorMul;
+
+    cEngineLight_SaveData() : mbGroundColorMulSet(false), mGroundColorMul(1, 1) {};
     ~cEngineLight_SaveData() {};
 };
 

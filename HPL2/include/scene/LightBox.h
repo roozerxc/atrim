@@ -40,12 +40,41 @@ public:
         return mlBoxLightPrio;
     }
 
+    /**
+     * Hemisphere ambient: surfaces facing down get the light color times this, surfaces
+     * facing up the plain light color, blended by the normal. Relative to the light color,
+     * so fades and flicker keep working. (1,1,1) is a flat box light, as in vanilla.
+     */
+    void SetGroundColorMul(const cColor &aColor)
+    {
+        mGroundColorMul = aColor;
+        mbGroundColorMulSet = true;
+    }
+    void ClearGroundColorMul()
+    {
+        mGroundColorMul = cColor(1, 1);
+        mbGroundColorMulSet = false;
+    }
+    const cColor &GetGroundColorMul() const
+    {
+        return mGroundColorMul;
+    }
+    /**
+     * False if never set, then the renderer's default applies (see AmbientShading).
+     */
+    bool GetGroundColorMulSet() const
+    {
+        return mbGroundColorMulSet;
+    }
+
 private:
     void UpdateBoundingVolume();
 
     cVector3f mvSize;
     eLightBoxBlendFunc mBlendFunc;
     int mlBoxLightPrio;
+    cColor mGroundColorMul;
+    bool mbGroundColorMulSet;
 };
 
 };

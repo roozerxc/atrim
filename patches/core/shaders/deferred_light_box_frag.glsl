@@ -41,6 +41,16 @@ uniform sampler2DRect  aDiffuseMap;
     @endif
 @endif
 
+//Hemisphere ambient: blend between the ground and light colors by how much the
+//surface faces up
+@ifdef UseHemisphere
+    uniform sampler2DRect aNormalMap;
+    @define sampler_aNormalMap 1
+
+    uniform vec3 avGroundColor;
+    uniform vec3 avViewSpaceUp;     //World up in view space
+@endif
+
 ////////////////////
 //Uniform varaibles
 uniform vec4 avLightColor;
@@ -79,7 +89,19 @@ void main()
     @endif
 
     //Multiply with light color and AO (w).
-    vec3 vLightVal = vColorVal.xyz * avLightColor.xyz;
+    @ifdef UseHemisphere
+        vec4 vNormalVal = texture2DRect(aNormalMap, vMapCoords);
+        @ifdef Deferred_32bit
+            vec3 vNormal = vNormalVal.xyz * 2.0 - 1.0;
+        @else
+            vec3 vNormal = vNormalVal.xyz;
+        @endif
+        //0 facing down, 1 facing up, 0.5 for walls
+        float fUp = dot(normalize(vNormal), avViewSpaceUp) * 0.5 + 0.5;
+        vec3 vLightVal = vColorVal.xyz * mix(avGroundColor, avLightColor.xyz, fUp);
+    @else
+        vec3 vLightVal = vColorVal.xyz * avLightColor.xyz;
+    @endif
     @ifdef UseDither
         vLightVal = DitherColor(vLightVal, gl_FragCoord.xy);
     @endif

@@ -915,6 +915,13 @@ void cEngineLight_SaveData::FromLight(iLight *apLight)
     mbActive = apLight->IsActive();
     mbVisible = apLight->GetVisibleVar();
 
+    if(apLight->GetLightType() == eLightType_Box)
+    {
+        cLightBox *pLightBox = static_cast<cLightBox*>(apLight);
+        mbGroundColorMulSet = pLightBox->GetGroundColorMulSet();
+        mGroundColorMul = pLightBox->GetGroundColorMul();
+    }
+
 
     if(bHasParent == false)
     {
@@ -993,6 +1000,19 @@ void cEngineLight_SaveData::ToLight(iLight *apLight)
         apLight->SetActive(mbActive);
         apLight->SetVisible(mbVisible);
     }
+
+    if(apLight->GetLightType() == eLightType_Box)
+    {
+        cLightBox *pLightBox = static_cast<cLightBox*>(apLight);
+        if(mbGroundColorMulSet)
+        {
+            pLightBox->SetGroundColorMul(mGroundColorMul);
+        }
+        else
+        {
+            pLightBox->ClearGroundColorMul();
+        }
+    }
     if(bHasParent == false)
     {
         apLight->SetDiffuseColor(mDiffuseColor);
@@ -1043,6 +1063,9 @@ kSerializeVar(mfFlickerOnFadeMinLength, eSerializeType_Float32)
 kSerializeVar(mfFlickerOnFadeMaxLength, eSerializeType_Float32)
 kSerializeVar(mfFlickerOffFadeMinLength, eSerializeType_Float32)
 kSerializeVar(mfFlickerOffFadeMaxLength, eSerializeType_Float32)
+
+kSerializeVar(mbGroundColorMulSet, eSerializeType_Bool)
+kSerializeVar(mGroundColorMul, eSerializeType_Color)
 kEndSerialize()
 
 //------------------------------------------------------------------------

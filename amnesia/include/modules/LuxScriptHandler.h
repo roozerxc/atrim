@@ -424,6 +424,7 @@ private:
      * -1 for color or radius means keeping the value.
      */
     static void __stdcall FadeLightTo(string& asLightName, float afR, float afG, float afB, float afA, float afRadius, float afTime);
+    static void __stdcall SetBoxLightGroundColor(string& asLightName, float afR, float afG, float afB);
     static void __stdcall SetLightFlickerActive(string& asLightName, bool abActive);
 
     static void __stdcall FadeLampTo(string& asName, float afR, float afG, float afB, float afA, float afRadius, float afTime);

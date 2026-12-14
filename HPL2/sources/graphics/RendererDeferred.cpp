@@ -65,6 +65,7 @@ bool cRendererDeferred::mbLightSpecularEnabled = true;
 bool cRendererDeferred::mbLightColorGrade = false;
 bool cRendererDeferred::mbDithering = true;
 bool cRendererDeferred::mbImprovedSpecular = false;
+bool cRendererDeferred::mbAmbientShading = false;
 eDeferredShadowFilter cRendererDeferred::mShadowFilter = eDeferredShadowFilter_Jitter;
 bool cRendererDeferred::mbLiteLightShaderActive = false;
 bool cRendererDeferred::mbLiteGBufferActive = false;
@@ -186,6 +187,8 @@ cProgramComboFeature gvFogAreaFeatureVec[] =
 #define kVar_avNormalCoordMul                   31
 #define kVar_afSizeDiv                          32
 #define kVar_avShadowMapSize                    33
+#define kVar_avGroundColor                      34
+#define kVar_avViewSpaceUp                      35
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -236,6 +239,11 @@ cRendererDeferred::cRendererDeferred(cGraphics *apGraphics, cResources* apResour
 
     mpLightBoxClipProgram[0] = NULL;
     mpLightBoxClipProgram[1] = NULL;
+    for(int i = 0; i < 2; ++i)
+    {
+        mpLightBoxHemiProgram[i] = NULL;
+        mpLightBoxHemiClipProgram[i] = NULL;
+    }
 
     mpDepthStencil[0] = NULL;
     mpDepthStencil[1] = NULL;
@@ -681,6 +689,38 @@ bool cRendererDeferred::LoadData()
                 }
             }
 
+            //Hemisphere ambient variants, for box lights with a ground color. They read the
+            //G-buffer normals, so they are only used when there are any (see RenderBoxLight).
+            if(mbFullbrightActive == false && mbHardwareDepthActive == false)
+            {
+                for(int i = 0; i < 2; ++i)
+                {
+                    vars.Clear();
+                    if(i == 1)
+                    {
+                        vars.Add("UseSSAO");
+                    }
+                    if(mbDithering)
+                    {
+                        vars.Add("UseDither");
+                    }
+                    vars.Add("UseHemisphere");
+                    vars.Add(mGBufferType == eDeferredGBuffer_32Bit ? "Deferred_32bit" : "Deferred_64bit");
+
+                    mpLightBoxHemiProgram[i] = mpProgramManager->CreateProgramFromShaders("LightBoxHemisphere",
+                                               "deferred_base_vtx.glsl",
+                                               "deferred_light_box_frag.glsl",
+                                               &vars, true);
+                    if(mpLightBoxHemiProgram[i])
+                    {
+                        mpLightBoxHemiProgram[i]->GetVariableAsId("avLightColor", kVar_avLightColor);
+                        mpLightBoxHemiProgram[i]->GetVariableAsId("avGroundColor", kVar_avGroundColor);
+                        mpLightBoxHemiProgram[i]->GetVariableAsId("avViewSpaceUp", kVar_avViewSpaceUp);
+                    }
+                }
+                vars.Clear();
+            }
+
             //No stencil: variants that discard pixels outside the box, for boxes seen from outside.
             if(mbStencilAvailable == false)
             {
@@ -723,6 +763,25 @@ bool cRendererDeferred::LoadData()
                     else
                     {
                         Warning("Could not create light box clip program, box lights seen from outside may leak.\n");
+                    }
+
+                    //Same with hemisphere ambient
+                    if(mbFullbrightActive == false && mbHardwareDepthActive == false)
+                    {
+                        vars.Add("UseHemisphere");
+                        mpLightBoxHemiClipProgram[i] = mpProgramManager->CreateProgramFromShaders("LightBoxHemisphereClip",
+                                                       "deferred_base_vtx.glsl",
+                                                       "deferred_light_box_frag.glsl",
+                                                       &vars, true);
+                        if(mpLightBoxHemiClipProgram[i])
+                        {
+                            mpLightBoxHemiClipProgram[i]->GetVariableAsId("avLightColor", kVar_avLightColor);
+                            mpLightBoxHemiClipProgram[i]->GetVariableAsId("afNegFarPlane", kVar_afNegFarPlane);
+                            mpLightBoxHemiClipProgram[i]->GetVariableAsId("a_mtxInvBoxViewSpace", kVar_a_mtxInvBoxViewSpace);
+                            mpLightBoxHemiClipProgram[i]->GetVariableAsId("avDepthUnproject", kVar_avDepthUnproject);
+                            mpLightBoxHemiClipProgram[i]->GetVariableAsId("avGroundColor", kVar_avGroundColor);
+                            mpLightBoxHemiClipProgram[i]->GetVariableAsId("avViewSpaceUp", kVar_avViewSpaceUp);
+                        }
                     }
                 }
             }
@@ -1705,6 +1764,9 @@ void cRendererDeferred::RenderSSAO()
 }
 
 //-----------------------------------------------------------------------
+
+//Ground color of box lights without their own, when ambient shading is on (times the light color)
+#define kfAmbientShadingGroundMul    0.6f
 
 //Definitions used when rendering lights
 #define kLightRadiusMul_High        1.08f
@@ -3199,6 +3261,24 @@ void cRendererDeferred::RenderBoxLight(cDeferredLight* apLightData)
         SetTexture(5, mpSSAOTexture);
     }
 
+    //Hemisphere ambient: with a ground color of its own, or the default one when ambient
+    //shading is on. Needs the G-buffer normals (not in lite, fullbright or color only modes).
+    cColor groundColorMul(1, 1);
+    bool bHemisphere = false;
+    if(lProgramNum < 2 && mbLiteGBufferActive == false && GetBufferTexture(1) != NULL)
+    {
+        if(pLightBox->GetGroundColorMulSet())
+        {
+            groundColorMul = pLightBox->GetGroundColorMul();
+            bHemisphere = groundColorMul.r != 1 || groundColorMul.g != 1 || groundColorMul.b != 1;
+        }
+        else if(mbAmbientShading)
+        {
+            groundColorMul = cColor(kfAmbientShadingGroundMul, 1);
+            bHemisphere = true;
+        }
+    }
+
     //Set up program
     iGpuProgram *pProgram = mpLightBoxProgram[lProgramNum];
     bool bClip = apLightData->mbClipInShader && lProgramNum < 2 && mpLightBoxClipProgram[lProgramNum] != NULL;
@@ -3206,12 +3286,34 @@ void cRendererDeferred::RenderBoxLight(cDeferredLight* apLightData)
     {
         pProgram = mpLightBoxClipProgram[lProgramNum];
     }
+    if(bHemisphere)
+    {
+        iGpuProgram *pHemiProgram = bClip ? mpLightBoxHemiClipProgram[lProgramNum] : mpLightBoxHemiProgram[lProgramNum];
+        if(pHemiProgram)
+        {
+            pProgram = pHemiProgram;
+        }
+        else
+        {
+            bHemisphere = false;
+        }
+    }
     SetProgram(pProgram);
 
     //Set up Light specific variables
     if(pProgram)
     {
         pProgram->SetColor4f(kVar_avLightColor, pLight->GetDiffuseColor());
+
+        if(bHemisphere)
+        {
+            const cColor &diffuse = pLight->GetDiffuseColor();
+            pProgram->SetVec3f(kVar_avGroundColor, diffuse.r * groundColorMul.r, diffuse.g * groundColorMul.g, diffuse.b * groundColorMul.b);
+
+            cVector3f vUp = cMath::MatrixMul3x3(mpCurrentFrustum->GetViewMatrix(), cVector3f(0, 1, 0));
+            vUp.Normalize();
+            pProgram->SetVec3f(kVar_avViewSpaceUp, vUp);
+        }
 
         if(bClip)
         {

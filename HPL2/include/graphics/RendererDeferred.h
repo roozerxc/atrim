@@ -342,6 +342,19 @@ public:
         return mbImprovedSpecular;
     }
 
+    /**
+     * Hemisphere ambient for box lights without their own ground color: surfaces facing
+     * down get kfAmbientShadingGroundMul of the light color.
+     */
+    static void SetAmbientShading(bool abX)
+    {
+        mbAmbientShading = abX;
+    }
+    static bool GetAmbientShading()
+    {
+        return mbAmbientShading;
+    }
+
     static void SetDithering(bool abX)
     {
         mbDithering = abX;
@@ -695,6 +708,8 @@ private:
     iGpuProgram *mpLightStencilProgram;
     iGpuProgram *mpLightBoxProgram[3];//0=no SSAO, 1=SSAO used, 2=light debug
     iGpuProgram *mpLightBoxClipProgram[2]; //no stencil: 0=normal, 1=ssao
+    iGpuProgram *mpLightBoxHemiProgram[2];//hemisphere ambient: 0=no SSAO, 1=SSAO used
+    iGpuProgram *mpLightBoxHemiClipProgram[2]; //hemisphere ambient, no stencil: 0=normal, 1=ssao
     bool mbStencilAvailable;
 
     //Hardware depth mode: linear depth = 1 / dot(vec4(depth, gl_FragCoord.xy, 1), this). Set per frame.
@@ -719,6 +734,7 @@ private:
     static bool mbLightColorGrade;
     static bool mbDithering;
     static bool mbImprovedSpecular;
+    static bool mbAmbientShading;
     static eDeferredShadowFilter mShadowFilter;
     static bool mbLiteLightShaderActive;
     static bool mbLiteGBufferActive;

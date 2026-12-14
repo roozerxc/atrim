@@ -25,6 +25,8 @@ cLightBox::cLightBox(tString asName, cResources *apResources) : iLight(asName, a
     mvSize = 1;
     mBlendFunc = eLightBoxBlendFunc_Replace;
     mlBoxLightPrio = 0;
+    mGroundColorMul = cColor(1, 1);
+    mbGroundColorMulSet = false;
 
     UpdateBoundingVolume();
 }
