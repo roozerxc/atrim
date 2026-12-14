@@ -1357,6 +1357,18 @@
 					Name="OpenAL"
 					>
 					<File
+						RelativePath=".\depends\include\dr_libs\dr_flac.h"
+						>
+					</File>
+					<File
+						RelativePath=".\depends\include\dr_libs\dr_mp3.h"
+						>
+					</File>
+					<File
+						RelativePath=".\depends\include\dr_libs\dr_wav.h"
+						>
+					</File>
+					<File
 						RelativePath=".\depends\sources\OpenAL\OAL_AudioData.cpp"
 						>
 					</File>
@@ -1378,6 +1390,10 @@
 					</File>
 					<File
 						RelativePath=".\depends\include\OpenAL\OAL_Device.h"
+						>
+					</File>
+					<File
+						RelativePath=".\depends\sources\OpenAL\OAL_DrLibs.cpp"
 						>
 					</File>
 					<File
