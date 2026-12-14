@@ -417,6 +417,15 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
     vPos.y += pLabel->GetSize().y + 15;
 
     ///////////////////////////////////////////////
+    // Movement style Combobox
+    pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("OptionsMenu", "MovementStyle"), apTab);
+    mpCBMovementStyle = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5, -2, 0), cVector2f(150, 25), _W(""), apTab);
+    SetUpInput(pLabel, mpCBMovementStyle, false, kTranslate("OptionsMenu", "MovementStyleTip"));
+    mpCBMovementStyle->AddItem(kTranslate("OptionsMenu", "MovementStyleAmnesia"));
+    mpCBMovementStyle->AddItem(kTranslate("OptionsMenu", "MovementStylePenumbra"));
+    vPos.y += pLabel->GetSize().y + 15;
+
+    ///////////////////////////////////////////////
     // Field of view (per profile, in game only; the menu cameras keep theirs)
     pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("OptionsMenu", "FieldOfView"), apTab);
     mpSFOV = mpGuiSet->CreateWidgetSlider(eWidgetSliderOrientation_Horizontal, cVector3f(pLabel->GetSize().x + 5, -1, 0), cVector2f(150, 20), 0, pLabel);
@@ -456,7 +465,8 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
     mpChBShowDeathHints->SetFocusNavigation(eUIArrow_Down, mpChBShowCrosshair);
     mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Down, mpCBFocusIconStyle);
     mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Down, mpCBHandOrientation);
-    mpCBHandOrientation->SetFocusNavigation(eUIArrow_Down, mpSFOV);
+    mpCBHandOrientation->SetFocusNavigation(eUIArrow_Down, mpCBMovementStyle);
+    mpCBMovementStyle->SetFocusNavigation(eUIArrow_Down, mpSFOV);
     mpSFOV->SetFocusNavigation(eUIArrow_Down, mpSFlash);
     if(mbShowCommentary)
     {
@@ -483,7 +493,8 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
     mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Up, mpChBShowHints);
     mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Up, mpChBShowCrosshair);
     mpCBHandOrientation->SetFocusNavigation(eUIArrow_Up, mpCBFocusIconStyle);
-    mpSFOV->SetFocusNavigation(eUIArrow_Up, mpCBHandOrientation);
+    mpCBMovementStyle->SetFocusNavigation(eUIArrow_Up, mpCBHandOrientation);
+    mpSFOV->SetFocusNavigation(eUIArrow_Up, mpCBMovementStyle);
     mpSFlash->SetFocusNavigation(eUIArrow_Up, mpSFOV);
     if(mbShowCommentary)
     {
@@ -1371,6 +1382,12 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
             mpCBHandOrientation->SetSelectedItem(0, false, true);
         }
 
+        mpCBMovementStyle->SetSelectedItem(aObj.GetVarInt("MovementStyle"), false, false);
+        if(mpCBMovementStyle->GetSelectedItem() == -1)
+        {
+            mpCBMovementStyle->SetSelectedItem(0, false, true);
+        }
+
         if(mbShowCommentary)
         {
             mpChBShowCommentary->SetChecked(aObj.GetVarBool("ShowCommentary"), false);
@@ -1765,6 +1782,8 @@ void cLuxMainMenu_Options::ApplyChanges()
 
         gpBase->mpPlayer->SetHandOrientation((eLuxHandOrientation)mpCBHandOrientation->GetSelectedItem());
 
+        gpBase->mpPlayer->SetMovementStyle((eLuxMovementStyle)mpCBMovementStyle->GetSelectedItem());
+
         gpBase->mpEffectHandler->SetFlashIntensity(GetFlash());
 
         gpBase->mpPlayer->SetFOVDegrees(GetFOV());
@@ -2110,6 +2129,7 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
         aObj.AddVarBool("ShowCrosshair", gpBase->mpPlayer->GetShowCrosshair());
         aObj.AddVarInt("FocusIconStyle", gpBase->mpPlayer->GetFocusIconStyle());
         aObj.AddVarInt("HandOrientation", gpBase->mpPlayer->GetHandOrientation());
+        aObj.AddVarInt("MovementStyle", gpBase->mpPlayer->GetMovementStyle());
         aObj.AddVarBool("ShowCommentary", gpBase->mpMapHandler->GetShowCommentary());
         aObj.AddVarFloat("FlashIntensity", gpBase->mpEffectHandler->GetFlashIntensity());
         aObj.AddVarFloat("FOV", (float)cMath::RoundToInt(gpBase->mpPlayer->GetFOVDegrees()));
@@ -2217,6 +2237,7 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
         aObj.AddVarBool("ShowCrosshair",    mpChBShowCrosshair->IsChecked());
         aObj.AddVarInt("FocusIconStyle",    mpCBFocusIconStyle->GetSelectedItem());
         aObj.AddVarInt("HandOrientation",    mpCBHandOrientation->GetSelectedItem());
+        aObj.AddVarInt("MovementStyle",      mpCBMovementStyle->GetSelectedItem());
         aObj.AddVarBool("ShowCommentary",   mpChBShowCommentary->IsChecked());
         aObj.AddVarFloat("FlashIntensity",  GetFlash());
         aObj.AddVarFloat("FOV",             GetFOV());

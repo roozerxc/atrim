@@ -114,6 +114,10 @@
 
         <Entry Name="HandOrientation">Käden suunta</Entry>
         <Entry Name="HandOrientationTip">Asetus, jolla voi peilata pelaajan käsien suunnan. Oletuksena pelaaja on vasenkätinen.</Entry>
+        <Entry Name="MovementStyle">Liikkumistyyli</Entry>
+        <Entry Name="MovementStyleTip">Muuttaa liikkumisen ulkoasua: pään heilunta, alastulo, kallistuminen sekä lyhdyn ja muiden käsiesineiden esiin ottaminen. Penumbra käyttää Penumbra-pelien yksinkertaista pystysuuntaista heiluntaa. Ei muuta nopeuksia eikä pelattavuutta.</Entry>
+        <Entry Name="MovementStyleAmnesia">Amnesia</Entry>
+        <Entry Name="MovementStylePenumbra">Penumbra</Entry>
 
         <Entry Name="FlashIntensity">Flashback-intensiteetti</Entry>
         <Entry Name="FlashIntensityTip">Säädä flashback- ja emotion stone -efektien voimakkuutta. Laske tätä, jos sinulla on usein migreeniä tai valoherkkyyttä.</Entry>

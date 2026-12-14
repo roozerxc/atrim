@@ -61,6 +61,8 @@ cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackConta
     mfFOV = cMath::ToRad(kfDefaultFOVDegrees);
     mfFOVMul = 1.0f; //Reset() sets it again, but LoadUserConfig() may run first
 
+    mMovementStyle = eLuxMovementStyle_Amnesia; //Per profile, set by LoadUserConfig()
+
     mpCamera->SetFOV(mfFOV);
     mpCamera->SetAspect(mfAspect);
     mpCamera->SetFarClipPlane(gpBase->mpGameCfg->GetFloat("Player_General", "FarClipPlane", 0));
@@ -443,6 +445,7 @@ void cLuxPlayer::LoadUserConfig()
     mbShowCrossHair = gpBase->mpUserConfig->GetBool("Game", "ShowCrossHair", true);
     mFocusIconStyle = StringToFocusIconStyle(gpBase->mpUserConfig->GetString("Game", "FocusIconStyle", "Default"));
     mHandOrientation = StringToHandOrientation(gpBase->mpUserConfig->GetString("Game", "HandOrientation", "Default"));
+    SetMovementStyle(StringToMovementStyle(gpBase->mpUserConfig->GetString("Game", "MovementStyle", "Amnesia")));
     SetFOVDegrees(gpBase->mpUserConfig->GetFloat("Game", "FOV", kfDefaultFOVDegrees));
 
     RunHelperLuxMessage(eLuxUpdateableMessage_LoadUserConfig, 0);
@@ -453,6 +456,7 @@ void cLuxPlayer::SaveUserConfig()
     gpBase->mpUserConfig->SetBool("Game", "ShowCrossHair", mbShowCrossHair);
     gpBase->mpUserConfig->SetString("Game", "FocusIconStyle", FocusIconStyleToString(mFocusIconStyle));
     gpBase->mpUserConfig->SetString("Game", "HandOrientation", HandOrientationToString(mHandOrientation));
+    gpBase->mpUserConfig->SetString("Game", "MovementStyle", MovementStyleToString(mMovementStyle));
     gpBase->mpUserConfig->SetInt("Game", "FOV", cMath::RoundToInt(GetFOVDegrees()));
 
     RunHelperLuxMessage(eLuxUpdateableMessage_SaveUserConfig, 0);
@@ -1277,6 +1281,48 @@ tString cLuxPlayer::HandOrientationToString(eLuxHandOrientation aX)
     }
 
     return "Left";
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayer::SetMovementStyle(eLuxMovementStyle aX)
+{
+    if(aX < 0 || aX >= eLuxMovementStyle_LastEnum)
+    {
+        aX = eLuxMovementStyle_Amnesia;
+    }
+
+    mMovementStyle = aX;
+}
+
+eLuxMovementStyle cLuxPlayer::StringToMovementStyle(const tString& asX)
+{
+    tString sLowCase = cString::ToLowerCase(asX);
+
+    if(sLowCase == "amnesia")
+    {
+        return eLuxMovementStyle_Amnesia;
+    }
+    else if(sLowCase == "penumbra")
+    {
+        return eLuxMovementStyle_Penumbra;
+    }
+    else
+    {
+        Log("Error converting string to MovementStyle : '%s'\n", asX.c_str());
+    }
+
+    return eLuxMovementStyle_Amnesia;
+}
+
+tString cLuxPlayer::MovementStyleToString(eLuxMovementStyle aX)
+{
+    if(aX == eLuxMovementStyle_Penumbra)
+    {
+        return "Penumbra";
+    }
+
+    return "Amnesia";
 }
 
 //-----------------------------------------------------------------------

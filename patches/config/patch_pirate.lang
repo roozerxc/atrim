@@ -114,6 +114,10 @@
 
         <Entry Name="HandOrientation">Hand orientation</Entry>
         <Entry Name="HandOrientationTip">A setting to flip the orientation o' the player's hands. By default, the player be left-handed.</Entry>
+        <Entry Name="MovementStyle">Movement style</Entry>
+        <Entry Name="MovementStyleTip">Changes how yer sea legs look: head bob, landin', leanin' and drawin' the lantern. Penumbra uses the plain up-an'-down bob o' the Penumbra games. It don't change speeds or gameplay, arr.</Entry>
+        <Entry Name="MovementStyleAmnesia">Amnesia</Entry>
+        <Entry Name="MovementStylePenumbra">Penumbra</Entry>
 
         <Entry Name="FlashIntensity">Flashback intensity</Entry>
         <Entry Name="FlashIntensityTip">Adjust the intensity o' flashback and emotion stone effects. Lower this if ye frequently suffer migraines or photosensitivity.</Entry>

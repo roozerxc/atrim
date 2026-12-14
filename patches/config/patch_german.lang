@@ -114,6 +114,10 @@
 
         <Entry Name="HandOrientation">Hand Orientierung</Entry>
         <Entry Name="HandOrientationTip">Eine Einstellung zum Umkehren der Handorientierung des Spielers. Standardmäßig ist der Spieler Linkshänder.</Entry>
+        <Entry Name="MovementStyle">Bewegungsstil</Entry>
+        <Entry Name="MovementStyleTip">Ändert, wie die Bewegung aussieht: Kopfwippen, Landen, Lehnen und das Ziehen der Laterne oder anderer Handobjekte. Penumbra nutzt das einfache senkrechte Wippen der Penumbra-Spiele. Geschwindigkeiten und Spielablauf bleiben gleich.</Entry>
+        <Entry Name="MovementStyleAmnesia">Amnesia</Entry>
+        <Entry Name="MovementStylePenumbra">Penumbra</Entry>
 
         <Entry Name="FlashIntensity">Flashback-Intensität</Entry>
         <Entry Name="FlashIntensityTip">Passen Sie die Intensität der Flashback- und Emotionsstein-Effekte an. Verringern Sie diese, wenn Sie häufig unter Migräne oder Lichtempfindlichkeit leiden.</Entry>

@@ -166,6 +166,7 @@ private:
     cWidgetCheckBox *mpChBShowCrosshair;
     cWidgetComboBox *mpCBFocusIconStyle;
     cWidgetComboBox *mpCBHandOrientation;
+    cWidgetComboBox *mpCBMovementStyle;
     cWidgetCheckBox *mpChBShowCommentary;
 
     cWidgetLabel    *mpLFlash;

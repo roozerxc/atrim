@@ -50,6 +50,18 @@ enum eLuxHandOrientation
 
 //----------------------------------------------
 
+// How the player's movement looks: head bob, landing, leaning and drawing or
+// holstering hand objects. Purely visual, it never changes speeds or game logic.
+enum eLuxMovementStyle
+{
+    eLuxMovementStyle_Amnesia,
+    eLuxMovementStyle_Penumbra,
+
+    eLuxMovementStyle_LastEnum
+};
+
+//----------------------------------------------
+
 class cLuxPlayer : public iLuxUpdateable, public iLuxCollideCallbackContainer
 {
     friend class cLuxPlayer_SaveData;
@@ -520,6 +532,12 @@ public:
         mHandOrientation = aX;
     }
 
+    eLuxMovementStyle GetMovementStyle()
+    {
+        return mMovementStyle;
+    }
+    void SetMovementStyle(eLuxMovementStyle aX);
+
     void SetFOVDegrees(float afDegrees);
     float GetFOVDegrees();
 
@@ -532,6 +550,9 @@ public:
 
     static eLuxHandOrientation StringToHandOrientation(const tString& asX);
     static tString HandOrientationToString(eLuxHandOrientation aX);
+
+    static eLuxMovementStyle StringToMovementStyle(const tString& asX);
+    static tString MovementStyleToString(eLuxMovementStyle aX);
 
     ////////////////////
     // Free cam
@@ -746,6 +767,7 @@ private:
 
     eLuxFocusIconStyle mFocusIconStyle;
     eLuxHandOrientation mHandOrientation;
+    eLuxMovementStyle mMovementStyle;
 
     std::list<float> mlstPrevSpeeds;
     int mlMaxPrevSpeeds;
