@@ -51,7 +51,7 @@
 				OmitFramePointers="false"
 				EnableFiberSafeOptimizations="false"
 				WholeProgramOptimization="false"
-				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
+				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\depends\sources\AngelScript\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
 				PreprocessorDefinitions="WIN32;_DEBUG;_WINDOWS;MEMORY_MANAGER_ACTIVE;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;USE_GAMEPAD=1"
 				MinimalRebuild="false"
 				ExceptionHandling="2"
@@ -149,7 +149,7 @@
 				OmitFramePointers="false"
 				EnableFiberSafeOptimizations="false"
 				WholeProgramOptimization="false"
-				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
+				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\depends\sources\AngelScript\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
 				PreprocessorDefinitions="_DEBUG;_WINDOWS;MEMORY_MANAGER_ACTIVE;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;USE_GAMEPAD=1"
 				MinimalRebuild="false"
 				ExceptionHandling="2"
@@ -247,7 +247,7 @@
 				OmitFramePointers="false"
 				EnableFiberSafeOptimizations="false"
 				WholeProgramOptimization="true"
-				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
+				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\depends\sources\AngelScript\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
 				PreprocessorDefinitions="WIN32;NDEBUG;_WINDOWS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;_SECURE_SCL=0;USE_GAMEPAD=1"
 				StringPooling="true"
 				MinimalRebuild="false"
@@ -353,7 +353,7 @@
 				OmitFramePointers="false"
 				EnableFiberSafeOptimizations="false"
 				WholeProgramOptimization="true"
-				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
+				AdditionalIncludeDirectories="..\HPL2\depends\include;..\HPL2\depends\sources\AngelScript\include;..\HPL2\include;.\include\areas;.\include\areas\AreaTypes;.\include\base;.\include\base\Resource;.\include\effects;.\include\entities;.\include\entities\Critter;.\include\entities\Enemy;.\include\helpers;.\include\maps;.\include\menu\Credits;.\include\menu\MainMenu;.\include\menu\PreMenu;.\include\modules;.\include\player;.\include\player\HandObject;.\include\player\MoveState;.\include\player\PlayerState;.\include\props;.\include\props\PropTypes"
 				PreprocessorDefinitions="NDEBUG;_WINDOWS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;_SECURE_SCL=0;USE_GAMEPAD=1"
 				StringPooling="true"
 				MinimalRebuild="false"
@@ -1184,6 +1184,14 @@
 			</File>
 			<File
 				RelativePath=".\include\modules\LuxScriptHandler.h"
+				>
+			</File>
+			<File
+				RelativePath=".\sources\modules\LuxScriptTypes.cpp"
+				>
+			</File>
+			<File
+				RelativePath=".\include\modules\LuxScriptTypes.h"
 				>
 			</File>
 		</Filter>

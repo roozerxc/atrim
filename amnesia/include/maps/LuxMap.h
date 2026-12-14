@@ -54,6 +54,15 @@ public:
     cLuxMap(const tString& asName);
     ~cLuxMap();
 
+    /**
+     * Unique for every map loaded during this run, so script references can tell a reloaded
+     * map (whose entity IDs start over) from the one they were made in.
+     */
+    int GetInstanceNum()
+    {
+        return mlInstanceNum;
+    }
+
     const tString &GetName()
     {
         return msName;
@@ -300,6 +309,8 @@ private:
     tLuxEventTimerList mlstTimers;
 
     tLuxScriptVarMap m_mapVars;
+
+    int mlInstanceNum;
 
     tLuxEntityNameMap m_mapEntitiesByName;
     tLuxEntityIDMap m_mapEntitiesByID;

@@ -50,9 +50,13 @@ cLuxDissolveEntity::~cLuxDissolveEntity()
 
 //-----------------------------------------------------------------------
 
+static int glMapInstanceCount = 0;
+
 cLuxMap::cLuxMap(const tString& asName)
 {
     mpEngine = gpBase->mpEngine;
+
+    mlInstanceNum = glMapInstanceCount++;
 
     msName = asName;
 

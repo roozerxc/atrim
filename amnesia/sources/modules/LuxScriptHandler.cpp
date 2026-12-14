@@ -1,4 +1,5 @@
 #include "LuxScriptHandler.h"
+#include "LuxScriptTypes.h"
 
 #include "LuxMap.h"
 #include "LuxMapHelper.h"
@@ -436,6 +437,9 @@ iPhysicsBody *cLuxScriptHandler::GetBodyInEntity(iLuxEntity* apEntity, const tSt
 
 void cLuxScriptHandler::InitScriptFunctions()
 {
+    //Object types (cEntity...), before any function that could use them
+    LuxRegisterScriptTypes(mpLowLevelSystem);
+
     AddFunc("void Print(string &in asString)", (void *)Print);
     AddFunc("void AddDebugMessage(string &in asString, bool abCheckForDuplicates)", (void *)AddDebugMessage);
     AddFunc("void ProgLog(string &in asLevel, string &in asMessage)", (void *)ProgLog);
