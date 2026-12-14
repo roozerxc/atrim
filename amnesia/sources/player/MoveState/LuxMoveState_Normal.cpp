@@ -109,6 +109,20 @@ cLuxMoveState_Normal::cLuxMoveState_Normal(cLuxPlayer *apPlayer) : iLuxMoveState
     mfMinHitGroundBounceSpeed = gpBase->mpGameCfg->GetFloat("Player_Movement_Normal", "MinHitGroundBounceSpeed", 0);
 
     ////////////////////////////
+    // Set up the Penumbra movement style.
+    // The defaults are the Movement_Walk/Run/Crouch head move values in Penumbra Overture's game.cfg.
+    LoadPenumbraHeadMoveData(mPenumbraWalkHeadMove, "Walk", 0.05f, -0.06f, 0.38f);
+    LoadPenumbraHeadMoveData(mPenumbraRunHeadMove, "Run", 0.07f, -0.08f, 0.81f);
+    LoadPenumbraHeadMoveData(mPenumbraCrouchHeadMove, "Crouch", 0.04f, -0.04f, 0.28f);
+
+    mfPenumbraHeadMoveBackSpeed = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", "HeadMoveBackSpeed", 0.23f);
+    mfPenumbraInAirHeadMoveBackSpeed = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", "InAirHeadMoveBackSpeed", 0.33f);
+    mfPenumbraCrouchHeightSpeed = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", "CrouchHeightSpeed", 1.8f);
+    mfPenumbraStandHeightSpeed = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", "StandHeightSpeed", 1.5f);
+
+    ResetPenumbraHeadMove();
+
+    ////////////////////////////
     // Set up ledge climbing
     mfMaxClimbLedgeCount =  1.0f / gpBase->mpGameCfg->GetFloat("Player_Movement_ClimbLedge", "CheckUpdatesPerSecond", 0);
 
@@ -193,6 +207,8 @@ void cLuxMoveState_Normal::OnEnterState(eLuxMoveState aPrevState)
     mbBobbing = false;
     mvBobMaxGoal = mvWalkBobMax;
     mvCurrentBobMax = mvBobMaxGoal;
+
+    ResetPenumbraHeadMove();
 
     if(aPrevState != eLuxMoveState_Normal)
     {
@@ -363,7 +379,15 @@ void cLuxMoveState_Normal::SetCrouch(bool abActive)
 
         //Move the main size add to the size crouch size.
         float fSizeDiff = mpPlayer->GetBodySize().y - mpPlayer->GetBodyCrouchSize().y;
-        mpPlayer->MoveHeadPosAdd(eLuxHeadPosAdd_Main, cVector3f(0, -fSizeDiff, 0), 1.3f, 0.05f);
+        if(mpPlayer->GetMovementStyle() == eLuxMovementStyle_Penumbra)
+        {
+            //Penumbra moves the head down at a constant speed, without slowing down at the end.
+            mpPlayer->MoveHeadPosAdd(eLuxHeadPosAdd_Main, cVector3f(0, -fSizeDiff, 0), mfPenumbraCrouchHeightSpeed, 0);
+        }
+        else
+        {
+            mpPlayer->MoveHeadPosAdd(eLuxHeadPosAdd_Main, cVector3f(0, -fSizeDiff, 0), 1.3f, 0.05f);
+        }
     }
     //////////////////////
     //Stand up
@@ -397,7 +421,14 @@ void cLuxMoveState_Normal::SetCrouch(bool abActive)
             mbCrouching = false;
             pCharBody->SetPosition(pCharBody->GetPosition()+vPosTestAdd[lCurrentFitTest], true); //Make sure to move the player to the fitting positon!
             pCharBody->SetActiveSize(0);
-            mpPlayer->MoveHeadPosAdd(eLuxHeadPosAdd_Main, 0, 1.6f, 0.05f);
+            if(mpPlayer->GetMovementStyle() == eLuxMovementStyle_Penumbra)
+            {
+                mpPlayer->MoveHeadPosAdd(eLuxHeadPosAdd_Main, 0, mfPenumbraStandHeightSpeed, 0);
+            }
+            else
+            {
+                mpPlayer->MoveHeadPosAdd(eLuxHeadPosAdd_Main, 0, 1.6f, 0.05f);
+            }
         }
         else
         {
@@ -701,7 +732,138 @@ void cLuxMoveState_Normal::UpdateHeadBob(double adFixedDelta)
         }
     }
 
+    /////////////////////////
+    //Penumbra movement style
+    //The bob count above keeps running, so footsteps (and the noise enemies
+    //hear) come at the same times in both styles. Only the head position is
+    //replaced: a vertical bob and no landing bounce.
+    {
+        bool bPenumbraMoving = pCharBody->IsOnGround() && pCharBody->GetMovedLastUpdate();
+        float fPenumbraPos = UpdatePenumbraHeadMove(adFixedDelta, bPenumbraMoving);
+
+        if(mpPlayer->GetMovementStyle() == eLuxMovementStyle_Penumbra)
+        {
+            mvHeadBob = cVector3f(0, fPenumbraPos, 0);
+        }
+    }
+
     mpPlayer->SetHeadPosAdd(eLuxHeadPosAdd_Bob, mvHeadBob);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxMoveState_Normal::LoadPenumbraHeadMoveData(cLuxPenumbraHeadMoveData &aData, const tString& asPrefix,
+                                                    float afDefaultMax, float afDefaultMin, float afDefaultSpeed)
+{
+    aData.mfMax = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", asPrefix + "MaxHeadMove", afDefaultMax);
+    aData.mfMin = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", asPrefix + "MinHeadMove", afDefaultMin);
+    aData.mfSpeed = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", asPrefix + "HeadMoveSpeed", afDefaultSpeed);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxMoveState_Normal::ResetPenumbraHeadMove()
+{
+    mfPenumbraHeadMovePos = 0;
+    mfPenumbraHeadMoveAdd = 0;
+    mfPenumbraClimbCount = 0;
+    mfPenumbraClimbPos = 0;
+}
+
+//-----------------------------------------------------------------------
+
+// Port of cPlayerHeadMove::Update (and Start/Stop) from Penumbra Overture.
+// Always updated, so switching style while walking doesn't make the head jump.
+float cLuxMoveState_Normal::UpdatePenumbraHeadMove(double adFixedDelta, bool abMoving)
+{
+    iCharacterBody *pCharBody = mpPlayer->GetCharacterBody();
+    float fTimeStep = (float)adFixedDelta;
+
+    const cLuxPenumbraHeadMoveData *pData = &mPenumbraWalkHeadMove;
+    if(mbCrouching)
+    {
+        pData = &mPenumbraCrouchHeadMove;
+    }
+    else if(mbRunning)
+    {
+        pData = &mPenumbraRunHeadMove;
+    }
+
+    ///////////////////////////////
+    //Climbing (stairs): hold the head still for a moment so it doesn't shake
+    if(pCharBody->IsClimbing() && mfPenumbraClimbCount == 0)
+    {
+        mfPenumbraClimbCount = 0.5f;
+        mfPenumbraClimbPos = mfPenumbraHeadMovePos;
+    }
+    else if(mfPenumbraClimbCount > 0)
+    {
+        mfPenumbraClimbCount -= fTimeStep;
+        if(mfPenumbraClimbCount < 0)
+        {
+            mfPenumbraClimbCount = 0;
+            mfPenumbraHeadMovePos = mfPenumbraClimbPos;
+            mfPenumbraHeadMoveAdd = pData->mfSpeed;
+        }
+    }
+
+    ///////////////////////////////
+    //Moving: go up and down between min and max at a constant speed
+    if(abMoving)
+    {
+        //Start: a new speed (walk/run/crouch change) always starts going up
+        if(fabsf(fabsf(mfPenumbraHeadMoveAdd) - pData->mfSpeed) > 0.001f)
+        {
+            mfPenumbraHeadMoveAdd = pData->mfSpeed;
+        }
+
+        mfPenumbraHeadMovePos += mfPenumbraHeadMoveAdd * fTimeStep;
+        if(mfPenumbraHeadMoveAdd < 0)
+        {
+            if(mfPenumbraHeadMovePos <= pData->mfMin)
+            {
+                mfPenumbraHeadMovePos = pData->mfMin;
+                mfPenumbraHeadMoveAdd = pData->mfSpeed;
+            }
+        }
+        else
+        {
+            if(mfPenumbraHeadMovePos >= pData->mfMax)
+            {
+                mfPenumbraHeadMovePos = pData->mfMax;
+                mfPenumbraHeadMoveAdd = -pData->mfSpeed;
+            }
+        }
+    }
+    ///////////////////////////////
+    //Stopped: move back to 0 at a constant speed
+    else if(mfPenumbraHeadMovePos != 0)
+    {
+        float fBackSpeed = pCharBody->IsOnGround() ? mfPenumbraHeadMoveBackSpeed : mfPenumbraInAirHeadMoveBackSpeed;
+
+        if(mfPenumbraHeadMovePos < 0)
+        {
+            mfPenumbraHeadMovePos += fBackSpeed * fTimeStep;
+            if(mfPenumbraHeadMovePos > 0)
+            {
+                mfPenumbraHeadMovePos = 0;
+            }
+        }
+        else
+        {
+            mfPenumbraHeadMovePos -= fBackSpeed * fTimeStep;
+            if(mfPenumbraHeadMovePos < 0)
+            {
+                mfPenumbraHeadMovePos = 0;
+            }
+        }
+    }
+
+    if(mfPenumbraClimbCount > 0)
+    {
+        return mfPenumbraClimbPos;
+    }
+    return mfPenumbraHeadMovePos;
 }
 
 

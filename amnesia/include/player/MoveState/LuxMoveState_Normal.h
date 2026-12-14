@@ -31,6 +31,18 @@ enum eLuxFootSound
 
 //----------------------------------------------
 
+// Head move limits for one kind of movement in the Penumbra movement style
+// (the Movement_Walk/Run/Crouch head move values of Penumbra Overture).
+class cLuxPenumbraHeadMoveData
+{
+public:
+    float mfMax;
+    float mfMin;
+    float mfSpeed;
+};
+
+//----------------------------------------------
+
 class cLuxMoveState_Normal : public iLuxMoveState
 {
     friend class cLuxMoveState_Normal_Callback;
@@ -86,6 +98,10 @@ private:
     void UpdateSpeedMultipliers(double adFixedDelta);
     void UpdateJumpAndGroundCheck(double adFixedDelta);
     void UpdateHeadBob(double adFixedDelta);
+    float UpdatePenumbraHeadMove(double adFixedDelta, bool abMoving);
+    void ResetPenumbraHeadMove();
+    void LoadPenumbraHeadMoveData(cLuxPenumbraHeadMoveData &aData, const tString& asPrefix,
+                                  float afDefaultMax, float afDefaultMin, float afDefaultSpeed);
 
     void FootSound(eLuxFootSound aType);
 
@@ -156,6 +172,23 @@ private:
 
     float mfGroundBounceSize;
     float mfGroundBounceSpeed;
+
+    ////////////////////
+    // Penumbra movement style (cPlayerHeadMove in Penumbra Overture):
+    // a plain vertical bob going linearly between a min and a max, and no
+    // bounce when landing.
+    cLuxPenumbraHeadMoveData mPenumbraWalkHeadMove;
+    cLuxPenumbraHeadMoveData mPenumbraRunHeadMove;
+    cLuxPenumbraHeadMoveData mPenumbraCrouchHeadMove;
+    float mfPenumbraHeadMoveBackSpeed;
+    float mfPenumbraInAirHeadMoveBackSpeed;
+    float mfPenumbraCrouchHeightSpeed;
+    float mfPenumbraStandHeightSpeed;
+
+    float mfPenumbraHeadMovePos;
+    float mfPenumbraHeadMoveAdd;
+    float mfPenumbraClimbCount;
+    float mfPenumbraClimbPos;
 
     float mfBounceSizeMul;
     float mfBounceSpeedMul;

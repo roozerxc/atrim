@@ -1583,7 +1583,6 @@ void cLuxPlayer::UpdateHeadPosAdd(double adFixedDelta)
         {
             cVector3f vDir = pPosAdd->mvMoveGoal - pPosAdd->mvAdd;
             float fDist = vDir.Length();
-            vDir = vDir / fDist;
 
             //If close enough to goal, slow down.
             float fSpeed = pPosAdd->mfMoveSpeed;
@@ -1592,12 +1591,17 @@ void cLuxPlayer::UpdateHeadPosAdd(double adFixedDelta)
                 fSpeed *= fDist / pPosAdd->mfMoveSlowDownDist;
             }
 
-            pPosAdd->mvAdd += vDir * fSpeed * (float)adFixedDelta;
-
-            if(fDist < 0.001f)
+            //Snap to the goal instead of going past it. Moves without a slow down
+            //distance (Penumbra movement style) would otherwise shake around the goal.
+            float fStep = fSpeed * (float)adFixedDelta;
+            if(fDist < 0.001f || fStep >= fDist)
             {
                 pPosAdd->mbMoving = false;
                 pPosAdd->mvAdd = pPosAdd->mvMoveGoal;
+            }
+            else
+            {
+                pPosAdd->mvAdd += (vDir / fDist) * fStep;
             }
         }
 
