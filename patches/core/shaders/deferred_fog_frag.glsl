@@ -10,6 +10,10 @@
 
 @include helper_float_packing.glsl
 
+@ifdef UseDither
+    @include helper_dither.glsl
+@endif
+
 //--------------------------------------------------------------
 
 varying vec3 gvVertexPos;
@@ -122,6 +126,10 @@ void main()
         gl_FragColor.w = pow(fogFactor * fAmount, afFalloffExp) * avFogColor.w;
     @else
         gl_FragColor.w = pow(fAmount, afFalloffExp) * avFogColor.w;
+    @endif
+
+    @ifdef UseDither
+        gl_FragColor.w = DitherValue(gl_FragColor.w, gl_FragCoord.xy);
     @endif
 
     gl_FragColor.xyz = avFogColor.xyz;

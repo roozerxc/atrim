@@ -10,6 +10,10 @@
     @include helper_hardware_depth.glsl
 @endif
 
+@ifdef UseDither
+    @include helper_dither.glsl
+@endif
+
 //--------------------------------------------------------------
 
 varying vec3 gvFarPlanePos;
@@ -97,6 +101,10 @@ void main()
         gl_FragColor.xyz = vColorVal.xyz * (avLightColor.xyz * fAttenuation + avLightColor2.xyz * fAttenuation2);
     @else
         gl_FragColor.xyz = vColorVal.xyz * avLightColor.xyz * fAttenuation;
+    @endif
+
+    @ifdef UseDither
+        gl_FragColor.xyz = DitherColor(gl_FragColor.xyz, gl_FragCoord.xy);
     @endif
 }
 

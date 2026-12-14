@@ -63,6 +63,7 @@ int cRendererDeferred::mlNumOfGBufferTextures = 4;
 bool cRendererDeferred::mbDepthCullLights = true;
 bool cRendererDeferred::mbLightSpecularEnabled = true;
 bool cRendererDeferred::mbLightColorGrade = false;
+bool cRendererDeferred::mbDithering = true;
 bool cRendererDeferred::mbLiteLightShaderActive = false;
 bool cRendererDeferred::mbLiteGBufferActive = false;
 bool cRendererDeferred::mbLiteGBufferSparse = false;
@@ -593,6 +594,10 @@ bool cRendererDeferred::LoadData()
         {
             vars.Add("HardwareDepth");
         }
+        if(mbDithering)
+        {
+            vars.Add("UseDither");
+        }
 
         mpFogProgramManager = hplNew(    cProgramComboManager, ("FogArea", mpGraphics, mpResources, 1));
 
@@ -635,6 +640,10 @@ bool cRendererDeferred::LoadData()
                 {
                     vars.Add("UseSSAO");
                 }
+                if(mbDithering)
+                {
+                    vars.Add("UseDither");
+                }
                 mpLightBoxProgram[i] = mpProgramManager->CreateProgramFromShaders("LightBoxNormal",
                                        "deferred_base_vtx.glsl",
                                        "deferred_light_box_frag.glsl",
@@ -660,6 +669,10 @@ bool cRendererDeferred::LoadData()
                             continue;
                         }
                         vars.Add("UseSSAO");
+                    }
+                    if(mbDithering)
+                    {
+                        vars.Add("UseDither");
                     }
                     vars.Add("UseBoxClip");
                     vars.Add("DeferredLight");
@@ -762,6 +775,10 @@ bool cRendererDeferred::LoadData()
             if(mbLightColorGrade)
             {
                 defaultVars.Add("UseLightColorGrade");
+            }
+            if(mbDithering)
+            {
+                defaultVars.Add("UseDither");
             }
             if(mbHardwareDepthActive)
             {

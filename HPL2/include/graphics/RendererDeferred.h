@@ -303,6 +303,17 @@ public:
     {
         mbLightColorGrade = abX;
     }
+    /**
+     * Adds less than half an 8 bit step of noise to light and fog output, against banding.
+     */
+    static void SetDithering(bool abX)
+    {
+        mbDithering = abX;
+    }
+    static bool GetDithering()
+    {
+        return mbDithering;
+    }
     static bool GetLightColorGrade()
     {
         return mbLightColorGrade;
@@ -669,6 +680,7 @@ private:
     static bool mbDepthCullLights;
     static bool mbLightSpecularEnabled;
     static bool mbLightColorGrade;
+    static bool mbDithering;
     static bool mbLiteLightShaderActive;
     static bool mbLiteGBufferActive;
     static bool mbLiteGBufferSparse;

@@ -1480,6 +1480,7 @@ bool cLuxBase::InitEngine()
     cRendererDeferred::SetLightSpecularEnabled(mpMainConfig->GetBool("GraphicsAdvanced", "LightSpecular", true));
     cRendererDeferred::SetDebugRenderFrameBuffers(mpMainConfig->GetBool("GraphicsAdvanced", "DebugRenderFrameBuffers", false));
     cRendererDeferred::SetLightColorGrade(mpConfigHandler->mlLightColorGradeMode == 2);
+    cRendererDeferred::SetDithering(mpMainConfig->GetBool("Graphics", "Dithering", true));
     cLuxProp_MoveObject::mbLogMoveObjects = mpConfigHandler->mbLogMoveObjects;
     iRenderer::SetSmallObjectCullPixels(mpMainConfig->GetFloat("GraphicsAdvanced", "SmallObjectCullPixels", 0.0f));
     iRenderer::SetDebugDisableCulling(mpMainConfig->GetBool("GraphicsAdvanced", "DebugDisableCulling", false));

@@ -16,6 +16,7 @@
 #extension GL_ARB_texture_rectangle : enable
 
 @include helper_float_packing.glsl
+@include helper_dither.glsl
 
 //--------------------------------------------------------------
 
@@ -376,6 +377,10 @@ void main()
         @else
             gl_FragColor.xyz = vDiffuse * fAttenuatuion;
         @endif
+    @endif
+
+    @ifdef UseDither
+        gl_FragColor.xyz = DitherColor(gl_FragColor.xyz, gl_FragCoord.xy);
     @endif
 }
 

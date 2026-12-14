@@ -8,6 +8,10 @@
 
 #extension GL_ARB_texture_rectangle : enable
 
+@ifdef UseDither
+    @include helper_dither.glsl
+@endif
+
 ////////////////////
 //Textures
 uniform sampler2DRect  aDiffuseMap;
@@ -75,8 +79,12 @@ void main()
     @endif
 
     //Multiply with light color and AO (w).
-    gl_FragData[0].xyz = vColorVal.xyz * avLightColor.xyz;
-    gl_FragData[1].xyz = vColorVal.xyz * avLightColor.xyz;
+    vec3 vLightVal = vColorVal.xyz * avLightColor.xyz;
+    @ifdef UseDither
+        vLightVal = DitherColor(vLightVal, gl_FragCoord.xy);
+    @endif
+    gl_FragData[0].xyz = vLightVal;
+    gl_FragData[1].xyz = vLightVal;
 
     @ifdef DebugComplexity
         gl_FragData[0].xyz = vec3(afComplexity);
