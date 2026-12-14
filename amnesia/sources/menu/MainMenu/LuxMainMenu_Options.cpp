@@ -369,26 +369,28 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
     mpChBShowSubtitles = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("OptionsMenu", "ShowSubtitles"), apTab);
     SetUpInput(NULL, mpChBShowSubtitles, false, kTranslate("OptionsMenu", "ShowSubtitlesTip"));
 
-    ///////////////////////////////////////////////
-    // Effect subtitles Checkbox
-    mpChBShowEffectSubtitles = mpGuiSet->CreateWidgetCheckBox(vPos + cVector3f(mpChBShowSubtitles->GetSize().x + 15, 0, 0), 0, kTranslate("OptionsMenu", "ShowEffectSubtitles"), apTab);
-    SetUpInput(NULL, mpChBShowEffectSubtitles, false, kTranslate("OptionsMenu", "ShowEffectSubtitlesTip"));
-
-    vPos.y += mpChBShowSubtitles->GetSize().y + 15;
+    cVector3f vHintsPos = vPos + cVector3f(0, mpChBShowSubtitles->GetSize().y + 15, 0);
 
     ///////////////////////////////////////////////
-    // Hints Checkbox
-    mpChBShowHints = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("OptionsMenu", "ShowHints"), apTab);
+    // Hints Checkbox (row below the subtitles)
+    mpChBShowHints = mpGuiSet->CreateWidgetCheckBox(vHintsPos, 0, kTranslate("OptionsMenu", "ShowHints"), apTab);
     SetUpInput(NULL, mpChBShowHints, false, kTranslate("OptionsMenu", "ShowHintsTip"));
 
-    vPos.y += mpChBShowHints->GetSize().y + 15;
+    //Effect subtitles and death hints share a second column, right of the wider
+    //of the two checkboxes on the left
+    float fSecondColumnX = cMath::Max(mpChBShowSubtitles->GetSize().x, mpChBShowHints->GetSize().x) + 15;
 
     ///////////////////////////////////////////////
-    // Death Hints subtitles Checkbox
-    mpChBShowDeathHints = mpGuiSet->CreateWidgetCheckBox(vPos, 0, kTranslate("OptionsMenu", "ShowDeathHints"), apTab);
+    // Effect subtitles Checkbox
+    mpChBShowEffectSubtitles = mpGuiSet->CreateWidgetCheckBox(vPos + cVector3f(fSecondColumnX, 0, 0), 0, kTranslate("OptionsMenu", "ShowEffectSubtitles"), apTab);
+    SetUpInput(NULL, mpChBShowEffectSubtitles, false, kTranslate("OptionsMenu", "ShowEffectSubtitlesTip"));
+
+    ///////////////////////////////////////////////
+    // Death Hints Checkbox (next to hints)
+    mpChBShowDeathHints = mpGuiSet->CreateWidgetCheckBox(vHintsPos + cVector3f(fSecondColumnX, 0, 0), 0, kTranslate("OptionsMenu", "ShowDeathHints"), apTab);
     SetUpInput(NULL, mpChBShowDeathHints, false, kTranslate("OptionsMenu", "ShowDeathHintsTip"));
 
-    vPos.y += mpChBShowDeathHints->GetSize().y + 15;
+    vPos.y = vHintsPos.y + mpChBShowHints->GetSize().y + 15;
 
     ///////////////////////////////////////////////
     // Crosshair Checkbox
@@ -449,8 +451,8 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
     // Down
     mpCBLanguage->SetFocusNavigation(eUIArrow_Down, mpChBShowSubtitles);
     mpChBShowSubtitles->SetFocusNavigation(eUIArrow_Down, mpChBShowHints);
-    mpChBShowEffectSubtitles->SetFocusNavigation(eUIArrow_Down, mpChBShowHints);
-    mpChBShowHints->SetFocusNavigation(eUIArrow_Down, mpChBShowDeathHints);
+    mpChBShowEffectSubtitles->SetFocusNavigation(eUIArrow_Down, mpChBShowDeathHints);
+    mpChBShowHints->SetFocusNavigation(eUIArrow_Down, mpChBShowCrosshair);
     mpChBShowDeathHints->SetFocusNavigation(eUIArrow_Down, mpChBShowCrosshair);
     mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Down, mpCBFocusIconStyle);
     mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Down, mpCBHandOrientation);
@@ -477,8 +479,8 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
     mpChBShowSubtitles->SetFocusNavigation(eUIArrow_Up, mpCBLanguage);
     mpChBShowEffectSubtitles->SetFocusNavigation(eUIArrow_Up, mpCBLanguage);
     mpChBShowHints->SetFocusNavigation(eUIArrow_Up, mpChBShowSubtitles);
-    mpChBShowDeathHints->SetFocusNavigation(eUIArrow_Up, mpChBShowHints);
-    mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Up, mpChBShowDeathHints);
+    mpChBShowDeathHints->SetFocusNavigation(eUIArrow_Up, mpChBShowEffectSubtitles);
+    mpChBShowCrosshair->SetFocusNavigation(eUIArrow_Up, mpChBShowHints);
     mpCBFocusIconStyle->SetFocusNavigation(eUIArrow_Up, mpChBShowCrosshair);
     mpCBHandOrientation->SetFocusNavigation(eUIArrow_Up, mpCBFocusIconStyle);
     mpSFOV->SetFocusNavigation(eUIArrow_Up, mpCBHandOrientation);
@@ -491,6 +493,8 @@ void cLuxMainMenu_Options::AddGameOptions(cWidgetTab* apTab)
     // Left/Right
     mpChBShowSubtitles->SetFocusNavigation(eUIArrow_Right, mpChBShowEffectSubtitles);
     mpChBShowEffectSubtitles->SetFocusNavigation(eUIArrow_Left, mpChBShowSubtitles);
+    mpChBShowHints->SetFocusNavigation(eUIArrow_Right, mpChBShowDeathHints);
+    mpChBShowDeathHints->SetFocusNavigation(eUIArrow_Left, mpChBShowHints);
 }
 
 //-----------------------------------------------------------------------
