@@ -635,6 +635,7 @@ private:
     iGpuProgram *mpUnpackDepthProgram;
     iGpuProgram *mpSSAOBlurProgram[2];
     iGpuProgram *mpSSAORenderProgram;
+    iGpuProgram *mpSSAOApplyProgram;
 
     iGpuProgram *mpOverdrawProgram;
     iGpuProgram *mpHeatMapProgram;

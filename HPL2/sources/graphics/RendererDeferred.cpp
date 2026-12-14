@@ -179,6 +179,9 @@ cProgramComboFeature gvFogAreaFeatureVec[] =
 #define kVar_avLightColor2                      27
 #define kVar_afInvLightRadius2                  28
 #define kVar_avDepthUnproject                   29
+#define kVar_avFarPlaneRect                     30
+#define kVar_avNormalCoordMul                   31
+#define kVar_afSizeDiv                          32
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -866,8 +869,9 @@ bool cRendererDeferred::LoadData()
             }
         }
 
-        //SSAO Rendering
+        //SSAO Rendering (uses the G-buffer normals)
         programVars.Add("SampleNumDiv2", mlSSAONumOfSamples / 2);
+        programVars.Add(mGBufferType == eDeferredGBuffer_32Bit ? "Deferred_32bit" : "Deferred_64bit");
         mpSSAORenderProgram = mpGraphics->CreateGpuProgramFromShaders(    "SSAORender", "deferred_ssao_render_vtx.glsl",
                               "deferred_ssao_render_frag.glsl", &programVars);
         if(mpSSAORenderProgram)
@@ -878,6 +882,19 @@ bool cRendererDeferred::LoadData()
             mpSSAORenderProgram->GetVariableAsId("avScreenSize", kVar_avScreenSize);
             mpSSAORenderProgram->GetVariableAsId("afDepthDiffMul", kVar_afDepthDiffMul);
             mpSSAORenderProgram->GetVariableAsId("afSkipEdgeLimit", kVar_afSkipEdgeLimit);
+            mpSSAORenderProgram->GetVariableAsId("avFarPlaneRect", kVar_avFarPlaneRect);
+            mpSSAORenderProgram->GetVariableAsId("avNormalCoordMul", kVar_avNormalCoordMul);
+        }
+        programVars.Clear();
+
+        //Applying SSAO to the color buffer, with depth aware upsampling
+        programVars.Add(mGBufferType == eDeferredGBuffer_32Bit ? "Deferred_32bit" : "Deferred_64bit");
+        mpSSAOApplyProgram = mpGraphics->CreateGpuProgramFromShaders(    "SSAOApply", "deferred_ssao_render_vtx.glsl",
+                             "deferred_ssao_apply_frag.glsl", &programVars);
+        if(mpSSAOApplyProgram)
+        {
+            mpSSAOApplyProgram->GetVariableAsId("afSizeDiv", kVar_afSizeDiv);
+            mpSSAOApplyProgram->GetVariableAsId("afNegInvFarPlane", kVar_afNegInvFarPlane);
         }
     }
 
@@ -1003,6 +1020,7 @@ void cRendererDeferred::DestroyData()
             mpGraphics->DestroyGpuProgram(mpSSAOBlurProgram[i]);
         }
         mpGraphics->DestroyGpuProgram(mpSSAORenderProgram);
+        mpGraphics->DestroyGpuProgram(mpSSAOApplyProgram);
     }
 
     /////////////////////////
@@ -1451,6 +1469,18 @@ void cRendererDeferred::RenderSSAO()
         return;
     }
 
+    //SSAO reads the G-buffer normals, which the lite G-buffer does not have
+    if(mbLiteGBufferActive || GetBufferTexture(1) == NULL)
+    {
+        static bool bLogged = false;
+        if(bLogged == false)
+        {
+            Log(" SSAO skipped: the lite G-buffer has no normals\n");
+            bLogged = true;
+        }
+        return;
+    }
+
     //Check so any box lights are to be rendered, else return
     if(mSSAOType == eDeferredSSAO_InBoxLight)
     {
@@ -1509,10 +1539,15 @@ void cRendererDeferred::RenderSSAO()
     SetFrameBuffer(mpSSAOBuffer);
     SetTexture(0, mpLinearDepthTexture);
     SetTexture(1, mpSSAOScatterDisk);
+    SetTexture(2, GetBufferTexture(1));    //G-buffer normals
 
 
     if(mpSSAORenderProgram)
     {
+        //mfFarTop is the negative (lower) y and mfFarBottom the positive one. Rows of the
+        //textures start at the bottom of the screen, so they start at mfFarTop.
+        mpSSAORenderProgram->SetVec4f(kVar_avFarPlaneRect, mfFarLeft, mfFarTop, mfFarRight - mfFarLeft, mfFarBottom - mfFarTop);
+        mpSSAORenderProgram->SetVec2f(kVar_avNormalCoordMul, vGBufferDepthSize.x / vSSAOSize.x, vGBufferDepthSize.y / vSSAOSize.y);
         mpSSAORenderProgram->SetFloat(kVar_afFarPlane, mfFarPlane);
         mpSSAORenderProgram->SetFloat(kVar_afScatterLengthMul, mfSSAOScatterLengthMul);
         mpSSAORenderProgram->SetVec2f(kVar_avScatterLengthLimits, mfSSAOScatterLengthMin, mfSSAOScatterLengthMax);
@@ -1524,6 +1559,7 @@ void cRendererDeferred::RenderSSAO()
     SetProgram(mpSSAORenderProgram);
 
     DrawQuad(vQuadPos, vQuadSize, 0, vSSAOSize, true);
+    SetTexture(2, NULL);
 
 
     //////////////////////////////
@@ -1583,14 +1619,34 @@ void cRendererDeferred::RenderSSAO()
         SetGBuffer(eGBufferComponents_Color);
 
         SetFlatProjection();
-        SetProgram(NULL);
 
         SetBlendMode(eMaterialBlendMode_Mul);
 
-        SetTexture(0, mpSSAOTexture);
-        SetTexture(1, NULL);
+        //Depth aware upsampling, so objects do not get a dark halo from the background
+        if(mpSSAOApplyProgram)
+        {
+            mpSSAOApplyProgram->SetFloat(kVar_afSizeDiv, vGBufferDepthSize.x / vSSAOSize.x);
+            if(mGBufferType == eDeferredGBuffer_64Bit)
+            {
+                mpSSAOApplyProgram->SetFloat(kVar_afNegInvFarPlane, -1.0f / mfFarPlane);
+            }
+            SetProgram(mpSSAOApplyProgram);
+
+            SetTexture(0, mpSSAOTexture);
+            SetTexture(1, mpLinearDepthTexture);
+            SetTexture(2, pGBufferDepthTexture);
+        }
+        else
+        {
+            SetProgram(NULL);
+
+            SetTexture(0, mpSSAOTexture);
+            SetTexture(1, NULL);
+        }
 
         DrawQuad(0, 1, 0, vSSAOSize, true);
+        SetTexture(1, NULL);
+        SetTexture(2, NULL);
         SetChannelMode(eMaterialChannelMode_RGBA);
     }
 
