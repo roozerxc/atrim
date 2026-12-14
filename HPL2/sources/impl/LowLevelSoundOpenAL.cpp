@@ -57,9 +57,11 @@ void iLowLevelSound::PopulateAvailableSoundDevices(tSoundDeviceVec& avSoundDevic
 
 cLowLevelSoundOpenAL::cLowLevelSoundOpenAL()
 {
+    //Order sounds named without an extension are looked for in: lossless first
     mvFormats[0] = "WAV";
-    mvFormats[1] = "OGG";
-    mvFormats[2] = "";
+    mvFormats[1] = "FLAC";
+    mvFormats[2] = "OGG";
+    mvFormats[3] = "";
     mbInitialized = false;
     mbEnvAudioEnabled = false;
     mbNullEffectAttached = false;

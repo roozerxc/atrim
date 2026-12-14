@@ -299,6 +299,8 @@ cOAL_Sample* cOAL_Device::LoadSample(const wstring& asFilename)
 		pSample = hplNew(cOAL_OggSample,());
 	else if(strExt.compare(L"wav")==0)				// Load a .WAV sample (dr_wav)
 		pSample = hplNew(cOAL_PCMSample,(eOAL_PCMFileType_WAV));
+	else if(strExt.compare(L"flac")==0)				// Load a FLAC sample (dr_flac)
+		pSample = hplNew(cOAL_PCMSample,(eOAL_PCMFileType_FLAC));
 	
 	if(pSample && pSample->CreateFromFile(asFilename) )
 		mlstSamples.push_back(pSample);
@@ -331,9 +333,13 @@ cOAL_Stream* cOAL_Device::LoadStream(const wstring &asFilename)
 	{
 		pStream = hplNew(cOAL_PCMStream,(eOAL_PCMFileType_WAV));
 	}
+	else if(strExt.compare(L"flac")==0)
+	{
+		pStream = hplNew(cOAL_PCMStream,(eOAL_PCMFileType_FLAC));
+	}
 	else
 	{
-		hpl::Error("File '%s' is not a sound format that can be streamed (ogg, wav)!\n", hpl::cString::To8Char(asFilename).c_str());
+		hpl::Error("File '%s' is not a sound format that can be streamed (ogg, wav, flac)!\n", hpl::cString::To8Char(asFilename).c_str());
 		return NULL;
 	}
 	

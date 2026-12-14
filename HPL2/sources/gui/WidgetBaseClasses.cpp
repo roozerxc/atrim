@@ -318,6 +318,7 @@ iFileBrowser::iFileBrowser(const tWString& asStartPath, bool abAddHiddenFiles)
 
     mvFileTypeExtensions[eFileBrowserFileType_Sounds].push_back(_W("ogg"));
     mvFileTypeExtensions[eFileBrowserFileType_Sounds].push_back(_W("wav"));
+    mvFileTypeExtensions[eFileBrowserFileType_Sounds].push_back(_W("flac"));
 
     mvFileTypeExtensions[eFileBrowserFileType_Text].push_back(_W("txt"));
     mvFileTypeExtensions[eFileBrowserFileType_Text].push_back(_W("hps"));
