@@ -32,6 +32,27 @@ enum eSqFuncLookup
 
 //-----------------------------------------------------------------------
 
+static bool IsPlainFuncName(const tString& asName)
+{
+    if(asName.empty())
+    {
+        return false;
+    }
+    for(size_t i = 0; i < asName.size(); ++i)
+    {
+        char ch = asName[i];
+        bool bAlpha = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_';
+        bool bDigit = ch >= '0' && ch <= '9';
+        if(bAlpha == false && (bDigit == false || i == 0))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
 //////////////////////////////////////////////////////////////////////////
@@ -327,7 +348,51 @@ bool cSqScript::RunFunc(const tString& asFuncName, const cScriptArgs& aArgs, boo
         return true;
     }
 
+    //Objects can not be written into a line of code
+    if(aArgs.HasObjects())
+    {
+        if(lFuncId == eSqFuncLookup_UseText && abWarnIfMissing)
+        {
+            Warning("Script function '%s' in '%s' does not take the arguments it is called with\n",
+                    asFuncName.c_str(), GetName().c_str());
+        }
+        return false;
+    }
+
     return Run(aArgs.ToFuncLine(asFuncName));
+}
+
+//-----------------------------------------------------------------------
+
+iScriptObject *cSqScript::CreateObject(const tString& asClassName)
+{
+    if(mpModule == NULL || IsPlainFuncName(asClassName) == false)
+    {
+        return NULL;
+    }
+
+    int lTypeId = mpModule->GetTypeIdByDecl(asClassName.c_str());
+    if(lTypeId < 0)
+    {
+        Error("Script class '%s' does not exist in '%s'\n", asClassName.c_str(), GetName().c_str());
+        return NULL;
+    }
+
+    asIObjectType *pType = mpScriptEngine->GetObjectTypeById(lTypeId);
+    if(pType == NULL || (pType->GetFlags() & asOBJ_SCRIPT_OBJECT) == 0)
+    {
+        Error("'%s' in '%s' is not a script class\n", asClassName.c_str(), GetName().c_str());
+        return NULL;
+    }
+
+    asIScriptObject *pObject = static_cast<asIScriptObject*>(mpScriptEngine->CreateScriptObject(lTypeId));
+    if(pObject == NULL)
+    {
+        Error("Couldn't create script class '%s' in '%s'\n", asClassName.c_str(), GetName().c_str());
+        return NULL;
+    }
+
+    return hplNew(cSqScriptObject, (this, pObject, asClassName));
 }
 
 //-----------------------------------------------------------------------
@@ -351,23 +416,41 @@ bool cSqScript::Run(int alHandle)
 
 //-----------------------------------------------------------------------
 
-static bool IsPlainFuncName(const tString& asName)
+int cSqScript::GetMethodId(asIObjectType *apType, const tString& asMethodName, const cScriptArgs& aArgs)
 {
-    if(asName.empty())
+    tString sKey = tString("@") + apType->GetName() + "::" + asMethodName + "|" + aArgs.GetSignature();
+    std::map<tString, int>::iterator it = m_mapFuncIds.find(sKey);
+    if(it != m_mapFuncIds.end())
     {
-        return false;
+        return it->second;
     }
-    for(size_t i = 0; i < asName.size(); ++i)
+
+    int lFuncId = eSqFuncLookup_Missing;
+    bool bFoundName = false;
+    for(int i = 0; i < apType->GetMethodCount(); ++i)
     {
-        char ch = asName[i];
-        bool bAlpha = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_';
-        bool bDigit = ch >= '0' && ch <= '9';
-        if(bAlpha == false && (bDigit == false || i == 0))
+        asIScriptFunction *pFunc = apType->GetMethodDescriptorByIndex(i);
+        if(pFunc == NULL || asMethodName != pFunc->GetName())
         {
-            return false;
+            continue;
+        }
+
+        bFoundName = true;
+        if(ParamsMatch(pFunc, aArgs))
+        {
+            lFuncId = pFunc->GetId();
+            break;
         }
     }
-    return true;
+
+    if(lFuncId < 0 && bFoundName)
+    {
+        Warning("Method '%s::%s' in '%s' does not take the arguments it is called with\n",
+                apType->GetName(), asMethodName.c_str(), GetName().c_str());
+    }
+
+    m_mapFuncIds.insert(std::map<tString, int>::value_type(sKey, lFuncId));
+    return lFuncId;
 }
 
 //-----------------------------------------------------------------------
@@ -468,6 +551,17 @@ bool cSqScript::ParamsMatch(asIScriptFunction *apFunc, const cScriptArgs& aArgs)
             continue;
         }
 
+        if(aArgs.GetType(i) == eScriptArgType_Object)
+        {
+            //By value, &in or const &in
+            int lObjTypeId = mpScriptEngine->GetTypeIdByDecl(aArgs.GetObjectTypeName(i).c_str());
+            if(lObjTypeId < 0 || lTypeId != lObjTypeId || (lFlags & asTM_OUTREF))
+            {
+                return false;
+            }
+            continue;
+        }
+
         //Primitives only by value, references take an address
         if(lFlags != 0)
         {
@@ -505,7 +599,8 @@ bool cSqScript::ParamsMatch(asIScriptFunction *apFunc, const cScriptArgs& aArgs)
 
 //-----------------------------------------------------------------------
 
-bool cSqScript::CallFunc(int alFuncId, const tString& asFuncName, const cScriptArgs& aArgs)
+bool cSqScript::CallFunc(int alFuncId, const tString& asFuncName, const cScriptArgs& aArgs,
+                         asIScriptObject *apObject, bool *apReturnBool)
 {
     asIScriptFunction *pFunc = mpScriptEngine->GetFunctionDescriptorById(alFuncId);
     if(pFunc == NULL)
@@ -527,7 +622,7 @@ bool cSqScript::CallFunc(int alFuncId, const tString& asFuncName, const cScriptA
         bTempContext = true;
     }
 
-    if(pContext->Prepare(alFuncId) < 0)
+    if(pContext->Prepare(alFuncId) < 0 || (apObject && pContext->SetObject(apObject) < 0))
     {
         if(bTempContext)
         {
@@ -580,6 +675,10 @@ bool cSqScript::CallFunc(int alFuncId, const tString& asFuncName, const cScriptA
         case eScriptArgType_Bool:
             lRet = pContext->SetArgByte((asUINT)i, aArgs.GetBool(i) ? 1 : 0);
             break;
+        case eScriptArgType_Object:
+            //Copied by the engine for by value parameters, referenced for &in
+            lRet = aArgs.GetObject(i) ? pContext->SetArgObject((asUINT)i, aArgs.GetObject(i)) : -1;
+            break;
         }
 
         bArgsOk = lRet >= 0;
@@ -587,7 +686,11 @@ bool cSqScript::CallFunc(int alFuncId, const tString& asFuncName, const cScriptA
 
     if(bArgsOk)
     {
-        ExecuteContext(pContext, asFuncName);
+        int lRet = ExecuteContext(pContext, asFuncName);
+        if(lRet == asEXECUTION_FINISHED && apReturnBool && pFunc->GetReturnTypeId() == asTYPEID_BOOL)
+        {
+            *apReturnBool = pContext->GetReturnByte() != 0;
+        }
     }
 
     for(size_t i = 0; i < vStrings.size(); ++i)
@@ -604,15 +707,123 @@ bool cSqScript::CallFunc(int alFuncId, const tString& asFuncName, const cScriptA
 
 //-----------------------------------------------------------------------
 
-void cSqScript::ExecuteContext(asIScriptContext *apContext, const tString& asFuncName)
+int cSqScript::ExecuteContext(asIScriptContext *apContext, const tString& asFuncName)
 {
     int lRet = apContext->Execute();
     if(lRet == asEXECUTION_EXCEPTION)
     {
         const char *pException = apContext->GetExceptionString();
-        Error("Script exception in '%s' (%s): %s\n", asFuncName.c_str(), GetName().c_str(),
-              pException ? pException : "");
+        asIScriptFunction *pFunc = mpScriptEngine->GetFunctionDescriptorById(apContext->GetExceptionFunction());
+        const char *pDecl = pFunc ? pFunc->GetDeclaration() : NULL;
+        Error("Script exception in '%s' (%s), in '%s' line %d: %s\n", asFuncName.c_str(), GetName().c_str(),
+              pDecl ? pDecl : "", apContext->GetExceptionLineNumber(), pException ? pException : "");
     }
+    return lRet;
+}
+
+//-----------------------------------------------------------------------
+
+//////////////////////////////////////////////////////////////////////////
+// SCRIPT OBJECT
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+cSqScriptObject::cSqScriptObject(cSqScript *apScript, asIScriptObject *apObject, const tString& asClassName)
+{
+    mpScript = apScript;
+    mpObject = apObject;
+    msClassName = asClassName;
+}
+
+cSqScriptObject::~cSqScriptObject()
+{
+    if(mpObject)
+    {
+        mpObject->Release();
+    }
+}
+
+//-----------------------------------------------------------------------
+
+bool cSqScriptObject::HasMethod(const tString& asName)
+{
+    asIObjectType *pType = mpObject->GetObjectType();
+    for(int i = 0; i < pType->GetMethodCount(); ++i)
+    {
+        asIScriptFunction *pFunc = pType->GetMethodDescriptorByIndex(i);
+        if(pFunc && asName == pFunc->GetName())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+//-----------------------------------------------------------------------
+
+bool cSqScriptObject::RunMethod(const tString& asName, const cScriptArgs& aArgs, bool *apReturnBool)
+{
+    int lFuncId = mpScript->GetMethodId(mpObject->GetObjectType(), asName, aArgs);
+    if(lFuncId < 0)
+    {
+        return false;
+    }
+
+    return mpScript->CallFunc(lFuncId, msClassName + "::" + asName, aArgs, mpObject, apReturnBool);
+}
+
+//-----------------------------------------------------------------------
+
+int cSqScriptObject::GetMethodHandle(const tString& asName, const cScriptArgs& aArgs)
+{
+    int lFuncId = mpScript->GetMethodId(mpObject->GetObjectType(), asName, aArgs);
+    return lFuncId >= 0 ? lFuncId : -1;
+}
+
+//-----------------------------------------------------------------------
+
+bool cSqScriptObject::RunMethodHandle(int alHandle, const cScriptArgs& aArgs, bool *apReturnBool)
+{
+    if(alHandle < 0)
+    {
+        return false;
+    }
+
+    //Only methods of this class, a handle from another object type would run on the wrong object
+    asIScriptFunction *pFunc = mpScript->mpScriptEngine->GetFunctionDescriptorById(alHandle);
+    if(pFunc == NULL || pFunc->GetObjectType() != mpObject->GetObjectType() ||
+       (int)aArgs.GetNum() != pFunc->GetParamCount())
+    {
+        return false;
+    }
+
+    //The exception log names the function, so no name is built for every call
+    return mpScript->CallFunc(alHandle, msClassName, aArgs, mpObject, apReturnBool);
+}
+
+//-----------------------------------------------------------------------
+
+int cSqScriptObject::GetVarNum()
+{
+    return mpObject->GetPropertyCount();
+}
+
+tString cSqScriptObject::GetVarName(int alIdx)
+{
+    const char *pName = mpObject->GetPropertyName((asUINT)alIdx);
+    return pName ? pName : "";
+}
+
+tString cSqScriptObject::GetVarTypeName(int alIdx)
+{
+    const char *pDecl = mpScript->mpScriptEngine->GetTypeDeclaration(mpObject->GetPropertyTypeId((asUINT)alIdx));
+    return pDecl ? pDecl : "";
+}
+
+void *cSqScriptObject::GetVarAddress(int alIdx)
+{
+    return mpObject->GetAddressOfProperty((asUINT)alIdx);
 }
 
 //-----------------------------------------------------------------------
