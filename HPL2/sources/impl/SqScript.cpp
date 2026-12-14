@@ -200,9 +200,17 @@ void cSqScript::AddArg(const tString& asArg)
 
 bool cSqScript::Run(const tString& asFuncLine)
 {
-    ExecuteString(mpScriptEngine, asFuncLine.c_str(), mpModule);
+    int lRet = ExecuteString(mpScriptEngine, asFuncLine.c_str(), mpModule);
 
-    return true;
+    //Compile messages from the line were never shown or cleared, so they piled up in the
+    //output and came out in the compile messages of the next script.
+    if(lRet < 0)
+    {
+        Warning("Couldn't run script line '%s' in '%s'\n", asFuncLine.c_str(), GetName().c_str());
+    }
+    mpScriptOutput->Clear();
+
+    return lRet >= 0;
 }
 
 //-----------------------------------------------------------------------
