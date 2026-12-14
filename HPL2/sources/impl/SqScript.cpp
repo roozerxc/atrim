@@ -21,6 +21,15 @@ namespace hpl
 
 #define kEncryptKey 0x4516FFDD
 
+//Codes for function lookups that did not give a function to call directly
+enum eSqFuncLookup
+{
+    //No function with this name in the script or the engine, nothing is run
+    eSqFuncLookup_Missing = -1,
+    //Run the call as a line of code (conversions, overloads, engine functions...)
+    eSqFuncLookup_UseText = -2,
+};
+
 //-----------------------------------------------------------------------
 
 //////////////////////////////////////////////////////////////////////////
@@ -39,6 +48,7 @@ cSqScript::cSqScript(const tString& asName, asIScriptEngine *apScriptEngine,
 
     mpContext = mpScriptEngine->CreateContext();
     mpModule = NULL;
+    mlStringTypeId = mpScriptEngine->GetTypeIdByDecl("string");
 
     //Create a unique module name
     msModuleName = "Module_" + cString::ToString(cMath::RandRectl(0, 1000000)) +
@@ -63,6 +73,7 @@ cSqScript::~cSqScript()
 bool cSqScript::CreateFromFile(const tWString& asFileName, tString *apCompileMessages)
 {
     SetFullPath(asFileName);
+    m_mapFuncIds.clear();
 
     tWString sExt = cString::ToLowerCaseW(cString::GetFileExtW(asFileName));
 
@@ -217,35 +228,55 @@ bool cSqScript::Run(const tString& asFuncLine)
 
 bool cSqScript::RunFuncString(const tString& asFuncName, tString& asStringArg0)
 {
-    if(PrepareSingleArgFunc(asFuncName, mpScriptEngine->GetTypeIdByDecl("string")) == false)
+    //Only direct calls: the caller has its own fallback
+    cScriptArgs args;
+    args.AddString(asStringArg0);
+    int lFuncId = GetFuncId(asFuncName, args, false);
+    if(lFuncId < 0)
     {
         return false;
     }
 
-    //The script 'string' type is the ref counted CScriptString (see RegisterScriptString), so
-    //the argument must be one. Passing a std::string* only worked because 'buffer' happens to
-    //be CScriptString's first member; anything touching the ref count read past the object.
-    CScriptString *pArg = new CScriptString(asStringArg0);
-    mpContext->SetArgObject(0, pArg);
-    ExecutePrepared(asFuncName);
-    pArg->Release();
-
-    return true;
+    return CallFunc(lFuncId, asFuncName, args);
 }
 
 //-----------------------------------------------------------------------
 
 bool cSqScript::RunFuncFloat(const tString& asFuncName, float asFloatArg0)
 {
-    if(PrepareSingleArgFunc(asFuncName, asTYPEID_FLOAT) == false)
+    //Only direct calls, a missing function is fine (OnUpdate is optional)
+    cScriptArgs args;
+    args.AddFloat(asFloatArg0);
+    int lFuncId = GetFuncId(asFuncName, args, false);
+    if(lFuncId < 0)
     {
         return false;
     }
 
-    mpContext->SetArgFloat(0, asFloatArg0);
-    ExecutePrepared(asFuncName);
+    return CallFunc(lFuncId, asFuncName, args);
+}
 
-    return true;
+//-----------------------------------------------------------------------
+
+bool cSqScript::RunFunc(const tString& asFuncName, const cScriptArgs& aArgs, bool abWarnIfMissing)
+{
+    if(mpModule == NULL || asFuncName == "")
+    {
+        return false;
+    }
+
+    int lFuncId = GetFuncId(asFuncName, aArgs, abWarnIfMissing);
+    if(lFuncId == eSqFuncLookup_Missing)
+    {
+        return false;
+    }
+
+    if(lFuncId >= 0 && CallFunc(lFuncId, asFuncName, aArgs))
+    {
+        return true;
+    }
+
+    return Run(aArgs.ToFuncLine(asFuncName));
 }
 
 //-----------------------------------------------------------------------
@@ -269,46 +300,266 @@ bool cSqScript::Run(int alHandle)
 
 //-----------------------------------------------------------------------
 
-bool cSqScript::PrepareSingleArgFunc(const tString& asFuncName, int alArgTypeId)
+static bool IsPlainFuncName(const tString& asName)
 {
-    if(mpModule == NULL || mpContext == NULL || alArgTypeId < 0)
+    if(asName.empty())
     {
         return false;
     }
-
-    //A script is already running on this context (nested call): let the caller use the text path
-    if(mpContext->GetState() == asEXECUTION_ACTIVE)
+    for(size_t i = 0; i < asName.size(); ++i)
     {
-        return false;
+        char ch = asName[i];
+        bool bAlpha = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_';
+        bool bDigit = ch >= '0' && ch <= '9';
+        if(bAlpha == false && (bDigit == false || i == 0))
+        {
+            return false;
+        }
     }
-
-    //Negative for a missing function and for several overloads with this name
-    int lFuncId = mpModule->GetFunctionIdByName(asFuncName.c_str());
-    if(lFuncId < 0)
-    {
-        return false;
-    }
-
-    //Only call functions with exactly one argument of the expected type, otherwise the
-    //SetArg call fails (or writes the wrong type) and Execute runs with a bad argument
-    asIScriptFunction *pFunc = mpScriptEngine->GetFunctionDescriptorById(lFuncId);
-    if(pFunc == NULL || pFunc->GetParamCount() != 1 || pFunc->GetParamTypeId(0) != alArgTypeId)
-    {
-        return false;
-    }
-
-    return mpContext->Prepare(lFuncId) >= 0;
+    return true;
 }
 
 //-----------------------------------------------------------------------
 
-void cSqScript::ExecutePrepared(const tString& asFuncName)
+int cSqScript::GetFuncId(const tString& asFuncName, const cScriptArgs& aArgs, bool abWarnIfMissing)
 {
-    int lRet = mpContext->Execute();
+    if(mpModule == NULL)
+    {
+        return eSqFuncLookup_Missing;
+    }
+
+    tString sKey = asFuncName + "|" + aArgs.GetSignature();
+    std::map<tString, int>::iterator it = m_mapFuncIds.find(sKey);
+    if(it != m_mapFuncIds.end())
+    {
+        return it->second;
+    }
+
+    int lFuncId = FindFuncId(asFuncName, aArgs);
+    m_mapFuncIds.insert(std::map<tString, int>::value_type(sKey, lFuncId));
+
+    if(lFuncId == eSqFuncLookup_Missing && abWarnIfMissing)
+    {
+        Warning("Script function '%s' called with %d argument(s) does not exist in '%s'\n",
+                asFuncName.c_str(), (int)aArgs.GetNum(), GetName().c_str());
+    }
+
+    return lFuncId;
+}
+
+//-----------------------------------------------------------------------
+
+int cSqScript::FindFuncId(const tString& asFuncName, const cScriptArgs& aArgs)
+{
+    //Anything but a plain name (old scripts may have relied on the line being pasted
+    //together) is left to the compiler
+    if(IsPlainFuncName(asFuncName) == false)
+    {
+        return eSqFuncLookup_UseText;
+    }
+
+    bool bFoundName = false;
+    for(int i = 0; i < mpModule->GetFunctionCount(); ++i)
+    {
+        asIScriptFunction *pFunc = mpModule->GetFunctionDescriptorByIndex(i);
+        if(pFunc == NULL || asFuncName != pFunc->GetName())
+        {
+            continue;
+        }
+
+        bFoundName = true;
+        if(ParamsMatch(pFunc, aArgs))
+        {
+            return pFunc->GetId();
+        }
+    }
+
+    //Overloads that need conversions are resolved by the compiler
+    if(bFoundName)
+    {
+        return eSqFuncLookup_UseText;
+    }
+
+    //The line could also have called an engine function
+    for(int i = 0; i < mpScriptEngine->GetGlobalFunctionCount(); ++i)
+    {
+        asIScriptFunction *pFunc = mpScriptEngine->GetFunctionDescriptorById(mpScriptEngine->GetGlobalFunctionIdByIndex(i));
+        if(pFunc && asFuncName == pFunc->GetName())
+        {
+            return eSqFuncLookup_UseText;
+        }
+    }
+
+    return eSqFuncLookup_Missing;
+}
+
+//-----------------------------------------------------------------------
+
+bool cSqScript::ParamsMatch(asIScriptFunction *apFunc, const cScriptArgs& aArgs)
+{
+    if(apFunc->GetParamCount() != (int)aArgs.GetNum())
+    {
+        return false;
+    }
+
+    for(size_t i = 0; i < aArgs.GetNum(); ++i)
+    {
+        asDWORD lFlags = 0;
+        int lTypeId = apFunc->GetParamTypeId((int)i, &lFlags);
+
+        if(aArgs.GetType(i) == eScriptArgType_String)
+        {
+            //'string', 'string &in' and 'const string &in'. Not handles or out references.
+            if(lTypeId != mlStringTypeId || (lFlags & asTM_OUTREF))
+            {
+                return false;
+            }
+            continue;
+        }
+
+        //Primitives only by value, references take an address
+        if(lFlags != 0)
+        {
+            return false;
+        }
+
+        switch(aArgs.GetType(i))
+        {
+        case eScriptArgType_Int:
+            if(lTypeId != asTYPEID_INT32 && lTypeId != asTYPEID_UINT32 &&
+               lTypeId != asTYPEID_FLOAT && lTypeId != asTYPEID_DOUBLE)
+            {
+                return false;
+            }
+            break;
+        case eScriptArgType_Float:
+            if(lTypeId != asTYPEID_FLOAT && lTypeId != asTYPEID_DOUBLE)
+            {
+                return false;
+            }
+            break;
+        case eScriptArgType_Bool:
+            if(lTypeId != asTYPEID_BOOL)
+            {
+                return false;
+            }
+            break;
+        default:
+            return false;
+        }
+    }
+
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+bool cSqScript::CallFunc(int alFuncId, const tString& asFuncName, const cScriptArgs& aArgs)
+{
+    asIScriptFunction *pFunc = mpScriptEngine->GetFunctionDescriptorById(alFuncId);
+    if(pFunc == NULL)
+    {
+        return false;
+    }
+
+    //A callback can fire while a script is running (a script function moving the player into
+    //an area, say). The running context can not be reused, so the call gets its own.
+    asIScriptContext *pContext = mpContext;
+    bool bTempContext = false;
+    if(pContext->GetState() == asEXECUTION_ACTIVE || pContext->GetState() == asEXECUTION_SUSPENDED)
+    {
+        pContext = mpScriptEngine->CreateContext();
+        if(pContext == NULL)
+        {
+            return false;
+        }
+        bTempContext = true;
+    }
+
+    if(pContext->Prepare(alFuncId) < 0)
+    {
+        if(bTempContext)
+        {
+            pContext->Release();
+        }
+        return false;
+    }
+
+    std::vector<CScriptString*> vStrings;
+    bool bArgsOk = true;
+    for(size_t i = 0; i < aArgs.GetNum() && bArgsOk; ++i)
+    {
+        int lTypeId = pFunc->GetParamTypeId((int)i);
+        int lRet = 0;
+
+        switch(aArgs.GetType(i))
+        {
+        case eScriptArgType_String:
+        {
+            //The script 'string' is the ref counted CScriptString (see RegisterScriptString)
+            CScriptString *pArg = new CScriptString(aArgs.GetString(i));
+            vStrings.push_back(pArg);
+            lRet = pContext->SetArgObject((asUINT)i, pArg);
+            break;
+        }
+        case eScriptArgType_Int:
+            if(lTypeId == asTYPEID_FLOAT)
+            {
+                lRet = pContext->SetArgFloat((asUINT)i, (float)aArgs.GetInt(i));
+            }
+            else if(lTypeId == asTYPEID_DOUBLE)
+            {
+                lRet = pContext->SetArgDouble((asUINT)i, (double)aArgs.GetInt(i));
+            }
+            else
+            {
+                lRet = pContext->SetArgDWord((asUINT)i, (asDWORD)aArgs.GetInt(i));
+            }
+            break;
+        case eScriptArgType_Float:
+            if(lTypeId == asTYPEID_DOUBLE)
+            {
+                lRet = pContext->SetArgDouble((asUINT)i, (double)aArgs.GetFloat(i));
+            }
+            else
+            {
+                lRet = pContext->SetArgFloat((asUINT)i, aArgs.GetFloat(i));
+            }
+            break;
+        case eScriptArgType_Bool:
+            lRet = pContext->SetArgByte((asUINT)i, aArgs.GetBool(i) ? 1 : 0);
+            break;
+        }
+
+        bArgsOk = lRet >= 0;
+    }
+
+    if(bArgsOk)
+    {
+        ExecuteContext(pContext, asFuncName);
+    }
+
+    for(size_t i = 0; i < vStrings.size(); ++i)
+    {
+        vStrings[i]->Release();
+    }
+    if(bTempContext)
+    {
+        pContext->Release();
+    }
+
+    return bArgsOk;
+}
+
+//-----------------------------------------------------------------------
+
+void cSqScript::ExecuteContext(asIScriptContext *apContext, const tString& asFuncName)
+{
+    int lRet = apContext->Execute();
     if(lRet == asEXECUTION_EXCEPTION)
     {
-        const char *pException = mpContext->GetExceptionString();
-        Error("Script exception in '%s' (%s): %s\n", asFuncName.c_str(), msModuleName.c_str(),
+        const char *pException = apContext->GetExceptionString();
+        Error("Script exception in '%s' (%s): %s\n", asFuncName.c_str(), GetName().c_str(),
               pException ? pException : "");
     }
 }

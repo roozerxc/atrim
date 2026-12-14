@@ -4,6 +4,7 @@
 #include "system/Script.h"
 #include "impl/LowLevelSystemSDL.h"
 #include <angelscript.h>
+#include <map>
 
 
 namespace hpl
@@ -24,6 +25,7 @@ public:
     bool Run(int alHandle);
     bool RunFuncString(const tString& asFuncName, tString& asStringArg0);
     bool RunFuncFloat(const tString& asFuncName, float asFloatArg0);
+    bool RunFunc(const tString& asFuncName, const cScriptArgs& aArgs, bool abWarnIfMissing = true);
 private:
     asIScriptEngine *mpScriptEngine;
     cScriptOutput *mpScriptOutput;
@@ -34,9 +36,17 @@ private:
     int mlHandle;
     tString msModuleName;
 
+    //Function ids looked up by RunFunc, keyed by name and argument signature.
+    //Values below 0 are one of the eSqFuncLookup codes.
+    std::map<tString, int> m_mapFuncIds;
+    int mlStringTypeId;
+
     char *LoadCharBuffer(const tWString& asFileName, int &alLength);
-    bool PrepareSingleArgFunc(const tString& asFuncName, int alArgTypeId);
-    void ExecutePrepared(const tString& asFuncName);
+    int GetFuncId(const tString& asFuncName, const cScriptArgs& aArgs, bool abWarnIfMissing);
+    int FindFuncId(const tString& asFuncName, const cScriptArgs& aArgs);
+    bool ParamsMatch(asIScriptFunction *apFunc, const cScriptArgs& aArgs);
+    bool CallFunc(int alFuncId, const tString& asFuncName, const cScriptArgs& aArgs);
+    void ExecuteContext(asIScriptContext *apContext, const tString& asFuncName);
 };
 };
 #endif // HPL_SCRIPT_H
