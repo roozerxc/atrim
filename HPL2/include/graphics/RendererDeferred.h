@@ -330,6 +330,18 @@ public:
         return mShadowFilter;
     }
 
+    /**
+     * Energy conserving Blinn-Phong with Fresnel instead of the vanilla specular.
+     */
+    static void SetImprovedSpecular(bool abX)
+    {
+        mbImprovedSpecular = abX;
+    }
+    static bool GetImprovedSpecular()
+    {
+        return mbImprovedSpecular;
+    }
+
     static void SetDithering(bool abX)
     {
         mbDithering = abX;
@@ -706,6 +718,7 @@ private:
     static bool mbLightSpecularEnabled;
     static bool mbLightColorGrade;
     static bool mbDithering;
+    static bool mbImprovedSpecular;
     static eDeferredShadowFilter mShadowFilter;
     static bool mbLiteLightShaderActive;
     static bool mbLiteGBufferActive;

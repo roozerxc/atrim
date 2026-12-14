@@ -64,6 +64,7 @@ bool cRendererDeferred::mbDepthCullLights = true;
 bool cRendererDeferred::mbLightSpecularEnabled = true;
 bool cRendererDeferred::mbLightColorGrade = false;
 bool cRendererDeferred::mbDithering = true;
+bool cRendererDeferred::mbImprovedSpecular = false;
 eDeferredShadowFilter cRendererDeferred::mShadowFilter = eDeferredShadowFilter_Jitter;
 bool cRendererDeferred::mbLiteLightShaderActive = false;
 bool cRendererDeferred::mbLiteGBufferActive = false;
@@ -803,6 +804,10 @@ bool cRendererDeferred::LoadData()
             if(mbDithering)
             {
                 defaultVars.Add("UseDither");
+            }
+            if(mbImprovedSpecular)
+            {
+                defaultVars.Add("SpecularModel_Improved");
             }
             if(mbHardwareDepthActive)
             {

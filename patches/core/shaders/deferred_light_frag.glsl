@@ -267,9 +267,33 @@ void main()
             float fSpecPower = vDepthVal.w;
         @endif
 
-        vec3 vHalfVec = normalize(vLightDir + normalize(-vPos));
+        vec3 vEyeDir = normalize(-vPos);
+        vec3 vHalfVec = normalize(vLightDir + vEyeDir);
         fSpecPower = exp2(fSpecPower * 10.0) + 1.0;//Range 0 - 1024
-        vec3 vSpecular = vec3(avLightColor.w * fSpecIntensity *  pow( clamp( dot( vHalfVec, vNormal.xyz), 0.0, 1.0),fSpecPower ) );
+        @ifdef SpecularModel_Improved
+            ////////////////
+            // Energy conserving Blinn-Phong with Schlick's Fresnel.
+            // Normalized: (n + 8) / 8pi keeps the energy of the highlight the same at any gloss,
+            // so sharp highlights get brighter and broad ones dimmer. Divided by its value at
+            // power 32, so mid gloss materials keep about their vanilla brightness.
+            const float kfReferencePower = 32.0;
+            float fNormalization = (fSpecPower + 8.0) / (kfReferencePower + 8.0);
+
+            // Fresnel: reflection rises towards 1 at grazing angles. Materials with (almost) no
+            // specular stay without, the rise is scaled down below an intensity of 0.02.
+            float fEyeDotHalf = clamp(dot(vEyeDir, vHalfVec), 0.0, 1.0);
+            float fFresnelEdge = pow(1.0 - fEyeDotHalf, 5.0);
+            float fSpecReflect = fSpecIntensity + (min(fSpecIntensity * 50.0, 1.0) - fSpecIntensity) * fFresnelEdge;
+
+            // Fade out where the surface turns away from the light, so no highlight shows on
+            // the dark side
+            float fFacingFade = clamp(dot(vLightDir, vNormal.xyz) * 32.0, 0.0, 1.0);
+
+            float fSpec = pow(clamp(dot(vHalfVec, vNormal.xyz), 0.0, 1.0), fSpecPower) * fNormalization;
+            vec3 vSpecular = vec3(avLightColor.w * min(fSpecReflect * fSpec, 1.0) * fFacingFade);
+        @else
+            vec3 vSpecular = vec3(avLightColor.w * fSpecIntensity *  pow( clamp( dot( vHalfVec, vNormal.xyz), 0.0, 1.0),fSpecPower ) );
+        @endif
         vSpecular *= avLightColor.xyz;
     @endif
 

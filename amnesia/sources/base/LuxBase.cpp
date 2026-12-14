@@ -1481,6 +1481,8 @@ bool cLuxBase::InitEngine()
     cRendererDeferred::SetDebugRenderFrameBuffers(mpMainConfig->GetBool("GraphicsAdvanced", "DebugRenderFrameBuffers", false));
     cRendererDeferred::SetLightColorGrade(mpConfigHandler->mlLightColorGradeMode == 2);
     cRendererDeferred::SetDithering(mpMainConfig->GetBool("Graphics", "Dithering", true));
+    //0 = vanilla, 1 = energy conserving Blinn-Phong with Fresnel
+    cRendererDeferred::SetImprovedSpecular(mpMainConfig->GetInt("Graphics", "SpecularModel", 0) == 1);
     int lShadowFilter = mpMainConfig->GetInt("Graphics", "ShadowFilter", eDeferredShadowFilter_Jitter);
     if(lShadowFilter < 0 || lShadowFilter >= eDeferredShadowFilter_LastEnum)
     {
