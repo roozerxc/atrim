@@ -78,6 +78,7 @@ enum eLuxPropType
     eLuxPropType_MultiSlider,
     eLuxPropType_PhoneBox,
     eLuxPropType_VoiceFlashbackTrigger,
+    eLuxPropType_Script,
 
     eLuxPropType_LastEnum
 };

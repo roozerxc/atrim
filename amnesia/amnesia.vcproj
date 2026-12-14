@@ -682,6 +682,14 @@
 					>
 				</File>
 				<File
+					RelativePath=".\sources\props\PropTypes\LuxProp_Script.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\props\PropTypes\LuxProp_Script.h"
+					>
+				</File>
+				<File
 					RelativePath=".\sources\props\PropTypes\LuxProp_SwingDoor.cpp"
 					>
 				</File>

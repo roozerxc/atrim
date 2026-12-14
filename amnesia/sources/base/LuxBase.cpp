@@ -45,6 +45,7 @@
 #include "LuxProp_Wheel.h"
 #include "LuxProp_Lamp.h"
 #include "LuxProp_Photocell.h"
+#include "LuxProp_Script.h"
 #include "LuxProp_MoveObject.h"
 #include "LuxProp_Item.h"
 #include "LuxProp_Chest.h"
@@ -2028,6 +2029,7 @@ bool cLuxBase::InitGame()
     //MFP types. Names must match the Type attribute in the .ent files.
     mpEngine->GetResources()->AddEntityLoader(hplNew(cLuxPropLoader_PhoneBox, ("PhoneBox")));
     mpEngine->GetResources()->AddEntityLoader(hplNew(cLuxPropLoader_VoiceFlashbackTrigger, ("VoiceFlashbackTrigger")));
+    mpEngine->GetResources()->AddEntityLoader(hplNew(cLuxPropLoader_Script, ("ScriptProp")));
     mpEngine->GetResources()->AddEntityLoader(hplNew(cLuxAnimatedPropLoader, ("AnimatedProp")));
 
     mpEngine->GetResources()->AddEntityLoader(hplNew(cLuxEnemyLoader_Grunt, ("Enemy_Grunt")));
