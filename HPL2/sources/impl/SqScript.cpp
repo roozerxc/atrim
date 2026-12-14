@@ -38,11 +38,13 @@ enum eSqFuncLookup
 
 //-----------------------------------------------------------------------
 
-cSqScript::cSqScript(const tString& asName, asIScriptEngine *apScriptEngine,
+cSqScript::cSqScript(const tString& asName, asIScriptEngine *apScriptEngine, asIScriptEngine *apLegacyScriptEngine,
                      cScriptOutput *apScriptOutput, int alHandle)
     : iScript(asName, _W(""))
 {
     mpScriptEngine = apScriptEngine;
+    mpFullScriptEngine = apScriptEngine;
+    mpLegacyScriptEngine = apLegacyScriptEngine ? apLegacyScriptEngine : apScriptEngine;
     mpScriptOutput = apScriptOutput;
     mlHandle = alHandle;
 
@@ -60,6 +62,44 @@ cSqScript::~cSqScript()
 {
     mpScriptEngine->DiscardModule(msModuleName.c_str());
     mpContext->Release();
+}
+
+//-----------------------------------------------------------------------
+
+void cSqScript::UseScriptEngine(asIScriptEngine *apEngine)
+{
+    if(apEngine == mpScriptEngine)
+    {
+        return;
+    }
+
+    mpContext->Release();
+    mpScriptEngine = apEngine;
+    mpContext = mpScriptEngine->CreateContext();
+    mlStringTypeId = mpScriptEngine->GetTypeIdByDecl("string");
+}
+
+//-----------------------------------------------------------------------
+
+int cSqScript::BuildModule(asIScriptEngine *apEngine, const std::string& asScriptData, const std::string& asFileName)
+{
+    CScriptBuilder builder;
+    if(builder.StartNewModule(apEngine, msModuleName.c_str()) < 0)
+    {
+        Error("Couldn't start new module '%s'!\n", msModuleName.c_str());
+        return -1;
+    }
+
+    builder.DefineWord("ATRIM");
+    builder.DefineWord("REMODDED");
+
+    if(builder.AddSectionFromMemory(asScriptData.c_str(), asFileName.c_str()) < 0)
+    {
+        Error("Couldn't add script section '%s'!\n", asFileName.c_str());
+        return -1;
+    }
+
+    return builder.BuildModule();
 }
 
 //-----------------------------------------------------------------------
@@ -143,30 +183,43 @@ bool cSqScript::CreateFromFile(const tWString& asFileName, tString *apCompileMes
         }
     }
 
-    /////////////////////////////////////////
-    // Create module
-    CScriptBuilder builder;
-    if(builder.StartNewModule(mpScriptEngine, msModuleName.c_str()) < 0)
-    {
-        Error("Couldn't start new module '%s'!\n", msModuleName.c_str());
-        hplDeleteArray(pCharBuffer);
-        return false;
-    }
-
-    builder.DefineWord("ATRIM");
-    builder.DefineWord("REMODDED");
-
     std::string sFileName = cString::To8Char(asFileName);
     std::string sScriptData(pCharBuffer, lLength);
+    hplDeleteArray(pCharBuffer);
 
-    if(builder.AddSectionFromMemory(sScriptData.c_str(), sFileName.c_str()) < 0)
+    /////////////////////////////////////////
+    // Create module
+    //Built with the full script API first. Scripts from before atrim may declare classes or
+    //functions with the same names as the atrim script types (cVector3f, cEntity...), which
+    //fails to build. Those are built again with the API they were written for.
+    UseScriptEngine(mpFullScriptEngine);
+    mpScriptOutput->Clear();
+    int lBuildOutput = BuildModule(mpScriptEngine, sScriptData, sFileName);
+
+    if(lBuildOutput < 0 && mpLegacyScriptEngine != mpFullScriptEngine)
     {
-        Error("Couldn't add script section '%s'!\n", sFileName.c_str());
-        hplDeleteArray(pCharBuffer);
-        return false;
-    }
+        tString sFullMessages = mpScriptOutput->GetMessage();
+        mpScriptOutput->Clear();
+        mpScriptEngine->DiscardModule(msModuleName.c_str());
 
-    int lBuildOutput = builder.BuildModule();
+        UseScriptEngine(mpLegacyScriptEngine);
+        lBuildOutput = BuildModule(mpScriptEngine, sScriptData, sFileName);
+
+        if(lBuildOutput >= 0)
+        {
+            Log("Script '%s' only builds without the atrim script types, so they are not available in it. "
+                "It probably declares a class or function with the same name.\n", sFileName.c_str());
+        }
+        else
+        {
+            //A script that does not build either way: report the errors from the full API,
+            //which also lists any name conflicts
+            mpScriptEngine->DiscardModule(msModuleName.c_str());
+            UseScriptEngine(mpFullScriptEngine);
+            mpScriptOutput->Clear();
+            mpScriptOutput->GetMessage() = sFullMessages;
+        }
+    }
 
     // do not pass GM_ALWAYS_CREATE, only if it exists...
     mpModule = mpScriptEngine->GetModule(msModuleName.c_str());
@@ -178,18 +231,16 @@ bool cSqScript::CreateFromFile(const tWString& asFileName, tString *apCompileMes
 
     if(lBuildOutput < 0)
     {
-        Error("Couldn't build script '%s'!\n", cString::To8Char(asFileName).c_str());
+        Error("Couldn't build script '%s'!\n", sFileName.c_str());
         Log("------- SCRIPT OUTPUT BEGIN --------------------------\n");
         mpScriptOutput->Display();
         mpScriptOutput->Clear();
         Log("------- SCRIPT OUTPUT END ----------------------------\n");
 
-        hplDeleteArray(pCharBuffer);
         return false;
     }
     mpScriptOutput->Clear();
 
-    hplDeleteArray(pCharBuffer);
     return true;
 }
 

@@ -62,9 +62,14 @@ public:
 
     bool AddScriptFunc(const tString& asFuncDecl, void* pFunc);
     bool AddScriptVar(const tString& asVarDecl, void *pVar);
+    asIScriptEngine *GetScriptEngine()
+    {
+        return mpScriptEngine;
+    }
 
 private:
     asIScriptEngine *mpScriptEngine;
+    asIScriptEngine *mpLegacyScriptEngine;
     cScriptOutput *mpScriptOutput;
     int mlHandleCount;
 };

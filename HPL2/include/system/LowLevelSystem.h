@@ -9,6 +9,8 @@
 #define NORETURN
 #endif
 
+class asIScriptEngine;
+
 namespace hpl
 {
 
@@ -94,6 +96,13 @@ public:
      */
     virtual bool AddScriptVar(const tString& asVarDecl, void *pVar) = 0;
 
+    /**
+     * The AngelScript engine, for registering object types and methods that AddScriptFunc
+     * can not express. Register before any script is built. What is registered here directly
+     * is left out of the legacy engine that old scripts fall back to, so new names can not
+     * break them. Functions added with AddScriptFunc go to both.
+     */
+    virtual asIScriptEngine *GetScriptEngine() = 0;
 
 };
 };

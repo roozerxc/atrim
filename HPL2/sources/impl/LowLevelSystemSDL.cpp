@@ -509,10 +509,25 @@ cLowLevelSystemSDL::cLowLevelSystemSDL()
         Error("Failed to start AngelScript!\n");
     }
 
+    //Same API without the atrim script types, for old scripts that use their names (see cSqScript)
+    mpLegacyScriptEngine = asCreateScriptEngine(ANGELSCRIPT_VERSION);
+    if(mpLegacyScriptEngine == NULL)
+    {
+        Error("Failed to start the legacy AngelScript engine!\n");
+    }
+
     mpScriptOutput = hplNew( cScriptOutput, () );
     mpScriptEngine->SetMessageCallback(asMETHOD(cScriptOutput, AddMessage), mpScriptOutput, asCALL_THISCALL);
+    if(mpLegacyScriptEngine)
+    {
+        mpLegacyScriptEngine->SetMessageCallback(asMETHOD(cScriptOutput, AddMessage), mpScriptOutput, asCALL_THISCALL);
+    }
 
     RegisterScriptString(mpScriptEngine);
+    if(mpLegacyScriptEngine)
+    {
+        RegisterScriptString(mpLegacyScriptEngine);
+    }
 
     mlHandleCount = 0;
 
@@ -531,6 +546,10 @@ cLowLevelSystemSDL::~cLowLevelSystemSDL()
     /*Release all runnings contexts */
 
     mpScriptEngine->Release();
+    if(mpLegacyScriptEngine)
+    {
+        mpLegacyScriptEngine->Release();
+    }
     hplDelete(mpScriptOutput);
 
     //perhaps not the best thing to skip :)
@@ -549,7 +568,7 @@ cLowLevelSystemSDL::~cLowLevelSystemSDL()
 
 iScript *cLowLevelSystemSDL::CreateScript(const tString& asName)
 {
-    return hplNew( cSqScript, (asName, mpScriptEngine, mpScriptOutput, mlHandleCount++) );
+    return hplNew( cSqScript, (asName, mpScriptEngine, mpLegacyScriptEngine, mpScriptOutput, mlHandleCount++) );
 }
 
 //-----------------------------------------------------------------------
@@ -560,6 +579,12 @@ bool cLowLevelSystemSDL::AddScriptFunc(const tString& asFuncDecl, void* pFunc)
     {
         Error("Couldn't add func '%s'\n", asFuncDecl.c_str());
         return false;
+    }
+
+    //A function using an atrim script type does not exist in the legacy engine, which is fine
+    if(mpLegacyScriptEngine)
+    {
+        mpLegacyScriptEngine->RegisterGlobalFunction(asFuncDecl.c_str(), asFUNCTION(pFunc), asCALL_STDCALL);
     }
 
     return true;
@@ -573,6 +598,10 @@ bool cLowLevelSystemSDL::AddScriptVar(const tString& asVarDecl, void *pVar)
     {
         Error("Couldn't add var '%s'\n", asVarDecl.c_str());
         return false;
+    }
+    if(mpLegacyScriptEngine)
+    {
+        mpLegacyScriptEngine->RegisterGlobalProperty(asVarDecl.c_str(), pVar);
     }
 
     return true;

@@ -13,7 +13,12 @@ namespace hpl
 class cSqScript : public iScript
 {
 public:
-    cSqScript(const tString& asName, asIScriptEngine *apScriptEngine, cScriptOutput *apScriptOutput, int alHandle);
+    /**
+     * \param apLegacyScriptEngine engine with only the script API from before the atrim script types,
+     * used for old scripts that declare the same names (see CreateFromFile). Can be the same engine.
+     */
+    cSqScript(const tString& asName, asIScriptEngine *apScriptEngine, asIScriptEngine *apLegacyScriptEngine,
+              cScriptOutput *apScriptOutput, int alHandle);
     ~cSqScript();
 
     bool CreateFromFile(const tWString& asFileName, tString *apCompileMessages = NULL);
@@ -27,7 +32,10 @@ public:
     bool RunFuncFloat(const tString& asFuncName, float asFloatArg0);
     bool RunFunc(const tString& asFuncName, const cScriptArgs& aArgs, bool abWarnIfMissing = true);
 private:
+    //The engine the module was built in, mpFullScriptEngine unless the legacy one was needed
     asIScriptEngine *mpScriptEngine;
+    asIScriptEngine *mpFullScriptEngine;
+    asIScriptEngine *mpLegacyScriptEngine;
     cScriptOutput *mpScriptOutput;
 
     asIScriptContext *mpContext;
@@ -42,6 +50,8 @@ private:
     int mlStringTypeId;
 
     char *LoadCharBuffer(const tWString& asFileName, int &alLength);
+    int BuildModule(asIScriptEngine *apEngine, const std::string& asScriptData, const std::string& asFileName);
+    void UseScriptEngine(asIScriptEngine *apEngine);
     int GetFuncId(const tString& asFuncName, const cScriptArgs& aArgs, bool abWarnIfMissing);
     int FindFuncId(const tString& asFuncName, const cScriptArgs& aArgs);
     bool ParamsMatch(asIScriptFunction *apFunc, const cScriptArgs& aArgs);
