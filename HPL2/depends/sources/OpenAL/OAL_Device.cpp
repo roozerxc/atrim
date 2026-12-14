@@ -9,7 +9,7 @@
 #include "OpenAL/OAL_Device.h"
 #include "OpenAL/OAL_Source.h"
 #include "OpenAL/OAL_OggSample.h"
-#include "OpenAL/OAL_WAVSample.h"
+#include "OpenAL/OAL_PCMSample.h"
 #include "OpenAL/OAL_OggStream.h"
 #include "OpenAL/OAL_SourceManager.h"
 
@@ -293,11 +293,11 @@ cOAL_Sample* cOAL_Device::LoadSample(const wstring& asFilename)
 	cOAL_Sample *pSample = NULL;
 
 	// Check file format and load the sample data according to it
-	wstring strExt = hpl::cString::GetFileExtW(asFilename);
+	wstring strExt = hpl::cString::ToLowerCaseW(hpl::cString::GetFileExtW(asFilename));
 	if(strExt.compare(L"ogg") == 0 )						// Load an Ogg Vorbis sample
 		pSample = hplNew(cOAL_OggSample,());
-	else if(strExt.compare(L"wav")==0)				// Load a .WAV sample
-		pSample = hplNew(cOAL_WAVSample,());
+	else if(strExt.compare(L"wav")==0)				// Load a .WAV sample (dr_wav)
+		pSample = hplNew(cOAL_PCMSample,(eOAL_PCMFileType_WAV));
 	
 	if(pSample && pSample->CreateFromFile(asFilename) )
 		mlstSamples.push_back(pSample);

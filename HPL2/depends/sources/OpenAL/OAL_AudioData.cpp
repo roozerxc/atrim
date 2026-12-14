@@ -47,14 +47,13 @@ void iOAL_AudioData::Reset()
 
 int iOAL_AudioData::GetBytesPerSample()
 {
-	int lBytesPerSample;
-	if(mFormat==AL_FORMAT_MONO16 || 
-		mFormat==AL_FORMAT_STEREO16)
-		lBytesPerSample = 2;
-	else
-		lBytesPerSample = 1;
+	//Only the 8 bit formats are 1 byte. Everything else made here is 16 bit, including the
+	//multichannel formats from AL_EXT_MCFORMATS (no fixed enum values to compare against).
+	if(mFormat==AL_FORMAT_MONO8 || 
+		mFormat==AL_FORMAT_STEREO8)
+		return 1;
 
-	return lBytesPerSample;
+	return 2;
 }
 
 //-------------------------------------------------------------------------------

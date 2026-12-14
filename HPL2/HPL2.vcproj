@@ -1509,6 +1509,22 @@
 						>
 					</File>
 					<File
+						RelativePath=".\depends\sources\OpenAL\OAL_PCMDecoder.cpp"
+						>
+					</File>
+					<File
+						RelativePath=".\depends\include\OpenAL\OAL_PCMDecoder.h"
+						>
+					</File>
+					<File
+						RelativePath=".\depends\sources\OpenAL\OAL_PCMSample.cpp"
+						>
+					</File>
+					<File
+						RelativePath=".\depends\include\OpenAL\OAL_PCMSample.h"
+						>
+					</File>
+					<File
 						RelativePath=".\depends\sources\OpenAL\OAL_Playback.cpp"
 						>
 					</File>
@@ -1554,14 +1570,6 @@
 					</File>
 					<File
 						RelativePath=".\depends\include\OpenAL\OAL_Types.h"
-						>
-					</File>
-					<File
-						RelativePath=".\depends\sources\OpenAL\OAL_WAVSample.cpp"
-						>
-					</File>
-					<File
-						RelativePath=".\depends\include\OpenAL\OAL_WAVSample.h"
 						>
 					</File>
 				</Filter>
