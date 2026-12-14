@@ -161,6 +161,8 @@ public:
     ////////////////////
     // Variables Properties
     void SetHeadPosAdd(eLuxHeadPosAdd aType, const cVector3f& avVector);
+    // Cancels a MoveHeadPosAdd, so SetHeadPosAdd values are kept.
+    void StopHeadPosAddMove(eLuxHeadPosAdd aType);
     const cVector3f &GetHeadPosAdd(eLuxHeadPosAdd aType);
     const cVector3f &GetHeadPosAddSum()
     {
@@ -494,6 +496,8 @@ public:
     void FadeRollTo(float afX, float afSpeedMul, float afMaxSpeed);
     void FadePitchTo(float afX, float afSpeedMul, float afMaxSpeed);
     void FadeLeanRollTo(float afX, float afSpeedMul, float afMaxSpeed);
+    // Sets the lean roll right away, without fading (Penumbra movement style).
+    void SetLeanRoll(float afX);
     void SetRoll(float afX);
 
     bool GetNoFallDamage()

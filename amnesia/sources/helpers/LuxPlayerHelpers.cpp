@@ -2974,6 +2974,8 @@ void cLuxPlayerLean::Update(double adFixedDelta)
         return;
     }
 
+    bool bPenumbraStyle = mpPlayer->GetMovementStyle() == eLuxMovementStyle_Penumbra;
+
     ////////////////////////////////
     //If pressed move in direction
     if(mbPressed)
@@ -3068,8 +3070,45 @@ void cLuxPlayerLean::Update(double adFixedDelta)
             }
         }
 
-        mpPlayer->FadeLeanRollTo(mfRotation, 5, 3);
-        mpPlayer->MoveHeadPosAdd(eLuxHeadPosAdd_Lean, cVector3f(mfMovement, 0, 0), 2, 0.05f);
+        if(bPenumbraStyle)
+        {
+            //Penumbra puts the lean straight on the camera, no extra fading.
+            mpPlayer->StopHeadPosAddMove(eLuxHeadPosAdd_Lean);
+            mpPlayer->SetHeadPosAdd(eLuxHeadPosAdd_Lean, cVector3f(mfMovement, 0, 0));
+            mpPlayer->SetLeanRoll(mfRotation);
+        }
+        else
+        {
+            mpPlayer->FadeLeanRollTo(mfRotation, 5, 3);
+            mpPlayer->MoveHeadPosAdd(eLuxHeadPosAdd_Lean, cVector3f(mfMovement, 0, 0), 2, 0.05f);
+        }
+    }
+    ////////////////////////////
+    // Not pressed move back (Penumbra style, from cPlayerLean::Update)
+    else if (bPenumbraStyle)
+    {
+        mfDir = 0;
+        mfDirAdd = 0;
+
+        if(mfMovement != 0 || mfRotation != 0)
+        {
+            mfMovement += (0 - mfMovement) * (float)adFixedDelta * 6;
+            mfRotation += (0 - mfRotation) * (float)adFixedDelta * 3;
+
+            //Penumbra never quite reaches 0, stop when it no longer shows.
+            if(fabsf(mfMovement) < 0.0005f)
+            {
+                mfMovement = 0;
+            }
+            if(fabsf(mfRotation) < 0.0005f)
+            {
+                mfRotation = 0;
+            }
+
+            mpPlayer->StopHeadPosAddMove(eLuxHeadPosAdd_Lean);
+            mpPlayer->SetHeadPosAdd(eLuxHeadPosAdd_Lean, cVector3f(mfMovement, 0, 0));
+            mpPlayer->SetLeanRoll(mfRotation);
+        }
     }
     ////////////////////////////
     // Not pressed move back

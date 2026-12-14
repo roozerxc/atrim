@@ -962,6 +962,11 @@ void cLuxPlayer::SetHeadPosAdd(eLuxHeadPosAdd aType, const cVector3f& avVector)
     mvHeadPosAdds[aType].mvAdd = avVector;
 }
 
+void cLuxPlayer::StopHeadPosAddMove(eLuxHeadPosAdd aType)
+{
+    mvHeadPosAdds[aType].mbMoving = false;
+}
+
 const cVector3f &cLuxPlayer::GetHeadPosAdd(eLuxHeadPosAdd aType)
 {
     return mvHeadPosAdds[aType].mvAdd;
@@ -1202,6 +1207,13 @@ void cLuxPlayer::FadeLeanRollTo(float afX, float afSpeedMul, float afMaxSpeed)
     mfLeanRollGoal = afX;
     mfLeanRollSpeedMul = afSpeedMul;
     mfLeanRollMaxSpeed = afMaxSpeed;
+}
+
+void cLuxPlayer::SetLeanRoll(float afX)
+{
+    mfLeanRoll = afX;
+    mfLeanRollGoal = afX;
+    mpCamera->SetRoll(mfRoll + mfLeanRoll);
 }
 
 void cLuxPlayer::SetRoll(float afX)
