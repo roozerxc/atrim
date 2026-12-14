@@ -67,6 +67,25 @@ cLuxPlayerHands::cLuxPlayerHands(cLuxPlayer *apPlayer) : iLuxPlayerHelper(apPlay
     mlMaxCamRotations = gpBase->mpGameCfg->GetInt("Player_General", "HandsRotationSmoothNum", 0);
     mfPosAddMul = gpBase->mpGameCfg->GetFloat("Player_General", "HandsPosAddMul", 0);
 
+    ////////////////////
+    //Penumbra movement style. Defaults: times from Overture's flashlight (0.3 / 0.3),
+    //the rotation between the flashlight (-45) and the glowstick (-39.2) hud models,
+    //and an offset that takes the bigger Amnesia hands out of view. Hand objects
+    //can set their own in the .ho file (PenumbraDrawTime, PenumbraHolsterTime,
+    //PenumbraHolsterOffset and PenumbraHolsterRotation).
+    mfPenumbraDrawTime = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", "HandsDrawTime", 0.3f);
+    mfPenumbraHolsterTime = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", "HandsHolsterTime", 0.3f);
+    mvPenumbraHolsterOffset = gpBase->mpGameCfg->GetVector3f("Player_Movement_Penumbra", "HandsHolsterOffset", cVector3f(0.1f, -0.3f, 0));
+    mvPenumbraHolsterRotation = cMath::Vector3ToRad(gpBase->mpGameCfg->GetVector3f("Player_Movement_Penumbra", "HandsHolsterRotation", cVector3f(-40, 0, 0)));
+    mvPenumbraHolsterPivot = gpBase->mpGameCfg->GetVector3f("Player_Movement_Penumbra", "HandsHolsterPivot", cVector3f(0, -0.3f, -0.4f));
+    //Penumbra moves the hud models down by a tenth of the head bob, so they lag a little behind the camera.
+    mfPenumbraHandsBobMul = gpBase->mpGameCfg->GetFloat("Player_Movement_Penumbra", "HandsBobMul", 0.1f);
+    mbPenumbraFreezeIdle = gpBase->mpGameCfg->GetBool("Player_Movement_Penumbra", "FreezeHandsIdle", true);
+
+    mbPenumbraTransition = false;
+    mfPenumbraTransitionT = 0;
+    mpPenumbraTransitionObject = NULL;
+
     mfSwayTimeConst = 0;
     if(mlMaxCamRotations > 1)
     {
@@ -185,6 +204,10 @@ void cLuxPlayerHands::Reset()
 
     msCurrentAnim = "";
 
+    mbPenumbraTransition = false;
+    mfPenumbraTransitionT = 0;
+    mpPenumbraTransitionObject = NULL;
+
     mlstCamRotations.clear();
 
     for(size_t i = 0; i < mvHandObjects.size(); ++i)
@@ -217,6 +240,7 @@ void cLuxPlayerHands::ReleaseLoadedHandFiles()
     STLDeleteAll(mvHandObjects);
     mpCurrentHandObject = NULL;
     mpRedrawHandObject = NULL;
+    mpPenumbraTransitionObject = NULL;
 }
 
 //-----------------------------------------------------------------------
@@ -262,7 +286,12 @@ void cLuxPlayerHands::Update(double adFixedDelta)
     // Holster
     else if(mHandState == eLuxHandsState_Holster)
     {
-        if(AnimOver())
+        if(mbPenumbraTransition)
+        {
+            mfPenumbraTransitionT += (float)adFixedDelta / GetPenumbraTransitionTime(mpPenumbraTransitionObject, false);
+        }
+
+        if(DrawOrHolsterOver())
         {
             ////////////////////
             //Draw up new object
@@ -271,7 +300,7 @@ void cLuxPlayerHands::Update(double adFixedDelta)
                 cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
 
                 CreateAndAttachHandObject(pMap, mpCurrentHandObject);
-                PlayAnim(mpCurrentHandObject->GetAnimDraw(), false);
+                StartDrawOrHolster(mpCurrentHandObject, true, true);
 
                 mHandState = eLuxHandsState_Draw;
             }
@@ -279,6 +308,8 @@ void cLuxPlayerHands::Update(double adFixedDelta)
             //Disable hands
             else
             {
+                mbPenumbraTransition = false;
+                mpPenumbraTransitionObject = NULL;
                 HideAllHandObjects();
                 mpHandsEntity->SetVisible(false);
                 mHandState = eLuxHandsState_Disabled;
@@ -291,8 +322,15 @@ void cLuxPlayerHands::Update(double adFixedDelta)
     // Draw
     else if(mHandState == eLuxHandsState_Draw)
     {
-        if(AnimOver())
+        if(mbPenumbraTransition)
         {
+            mfPenumbraTransitionT += (float)adFixedDelta / GetPenumbraTransitionTime(mpPenumbraTransitionObject, true);
+        }
+
+        if(DrawOrHolsterOver())
+        {
+            mbPenumbraTransition = false;
+            mpPenumbraTransitionObject = NULL;
             PlayAnim(mpCurrentHandObject->GetAnimIdle(), true);
             mHandState = eLuxHandsState_Idle;
 
@@ -486,6 +524,11 @@ void cLuxPlayerHands::PlayAnim(const tString& asAnim, bool abLoop)
 {
     mpHandsEntity->PlayFadeToName(asAnim, abLoop, 0.2f);
     msCurrentAnim = asAnim;
+
+    if(mpCurrentHandObject && asAnim == mpCurrentHandObject->GetAnimIdle())
+    {
+        ApplyIdleSpeed(mpCurrentHandObject);
+    }
 }
 
 bool cLuxPlayerHands::AnimOver()
@@ -592,7 +635,7 @@ void cLuxPlayerHands::SetCurrentHandObject(iLuxHandObject *apObject)
     // Previous hand set
     if(mpCurrentHandObject)
     {
-        PlayAnim(mpCurrentHandObject->GetAnimHolster(), false);
+        StartDrawOrHolster(mpCurrentHandObject, false, true);
 
         mHandState = eLuxHandsState_Holster;
     }
@@ -602,8 +645,7 @@ void cLuxPlayerHands::SetCurrentHandObject(iLuxHandObject *apObject)
     {
         CreateAndAttachHandObject(pMap, apObject);
 
-        mpHandsEntity->PlayName(apObject->GetAnimDraw(), false, true);
-        msCurrentAnim = apObject->GetAnimDraw();
+        StartDrawOrHolster(apObject, true, false);
         mpHandsEntity->SetVisible(true);
         mpHandsEntity->UpdateLogic(0);
         mpHandsEntity->SnapRenderInterpolation();
@@ -621,12 +663,179 @@ void cLuxPlayerHands::SetState(eLuxHandsState aState)
     mHandState = aState;
 }
 
+//-----------------------------------------------------------------------
+
+void cLuxPlayerHands::OnMovementStyleChanged()
+{
+    if(mpHandsEntity && mpCurrentHandObject && mHandState == eLuxHandsState_Idle)
+    {
+        ApplyIdleSpeed(mpCurrentHandObject);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerHands::OnLoadedFromSave()
+{
+    //A Penumbra draw/holster plays the looping idle, which never ends, so the
+    //saved animation can't finish it. Finish it on the next update instead.
+    mbPenumbraTransition = false;
+    mfPenumbraTransitionT = 0;
+    mpPenumbraTransitionObject = NULL;
+
+    if(mpHandsEntity == NULL)
+    {
+        return;
+    }
+
+    if(mHandState == eLuxHandsState_Draw || mHandState == eLuxHandsState_Holster)
+    {
+        cAnimationState *pAnim = mpHandsEntity->GetAnimationStateFromName(msCurrentAnim);
+        if(pAnim && pAnim->IsLooping())
+        {
+            mbPenumbraTransition = true;
+            mfPenumbraTransitionT = 1;
+        }
+    }
+    else if(mHandState == eLuxHandsState_Idle && mpCurrentHandObject)
+    {
+        ApplyIdleSpeed(mpCurrentHandObject);
+    }
+}
+
 
 //-----------------------------------------------------------------------
 
 //////////////////////////////////////////////////////////////////////////
 // PRIVATE METHODS
 //////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+bool cLuxPlayerHands::UsesPenumbraTransition(iLuxHandObject *apObject)
+{
+    return apObject && apObject->GetType() == eLuxHandObjectType_LightSource &&
+           mpPlayer->GetMovementStyle() == eLuxMovementStyle_Penumbra;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerHands::StartDrawOrHolster(iLuxHandObject *apObject, bool abDraw, bool abFade)
+{
+    if(UsesPenumbraTransition(apObject))
+    {
+        ////////////////////////
+        // Penumbra: hold the idle and move the hands with code
+        bool bWasHolstering = mbPenumbraTransition && mHandState == eLuxHandsState_Holster;
+        bool bWasDrawing = mbPenumbraTransition && mHandState == eLuxHandsState_Draw;
+
+        if(abDraw == false && bWasHolstering)
+        {
+            //Already on the way down (another object was picked meanwhile), keep going.
+            return;
+        }
+
+        //Turning around halfway continues from where the hands are, like Penumbra.
+        if((abDraw == false && bWasDrawing) || (abDraw && bWasHolstering))
+        {
+            mfPenumbraTransitionT = 1.0f - cMath::Clamp(mfPenumbraTransitionT, 0.0f, 1.0f);
+        }
+        else
+        {
+            mfPenumbraTransitionT = 0;
+        }
+        mbPenumbraTransition = true;
+        mpPenumbraTransitionObject = apObject;
+
+        const tString& sIdle = apObject->GetAnimIdle();
+        if(abFade)
+        {
+            mpHandsEntity->PlayFadeToName(sIdle, true, 0.2f);
+        }
+        else
+        {
+            mpHandsEntity->PlayName(sIdle, true, true);
+        }
+        msCurrentAnim = sIdle;
+        ApplyIdleSpeed(apObject);
+    }
+    else
+    {
+        ////////////////////////
+        // Amnesia: the draw/holster animations
+        mbPenumbraTransition = false;
+        mpPenumbraTransitionObject = NULL;
+
+        const tString& sAnim = abDraw ? apObject->GetAnimDraw() : apObject->GetAnimHolster();
+        if(abFade)
+        {
+            mpHandsEntity->PlayFadeToName(sAnim, false, 0.2f);
+        }
+        else
+        {
+            mpHandsEntity->PlayName(sAnim, false, true);
+        }
+        msCurrentAnim = sAnim;
+    }
+}
+
+//-----------------------------------------------------------------------
+
+float cLuxPlayerHands::GetPenumbraTransitionTime(iLuxHandObject *apObject, bool abDraw)
+{
+    float fTime = abDraw ? mfPenumbraDrawTime : mfPenumbraHolsterTime;
+    if(apObject)
+    {
+        float fObjectTime = abDraw ? apObject->mfPenumbraDrawTime : apObject->mfPenumbraHolsterTime;
+        if(fObjectTime >= 0)
+        {
+            fTime = fObjectTime;
+        }
+    }
+
+    //Penumbra's flare holsters in 0.01 seconds, anything below one update is done right away
+    return cMath::Max(fTime, 0.001f);
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxPlayerHands::DrawOrHolsterOver()
+{
+    if(mbPenumbraTransition)
+    {
+        return mfPenumbraTransitionT >= 1.0f;
+    }
+
+    return AnimOver();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerHands::ApplyIdleSpeed(iLuxHandObject *apObject)
+{
+    if(mpHandsEntity == NULL || apObject == NULL)
+    {
+        return;
+    }
+
+    cAnimationState *pAnim = mpHandsEntity->GetAnimationStateFromName(apObject->GetAnimIdle());
+    if(pAnim == NULL)
+    {
+        return;
+    }
+
+    //Penumbra's hud models had no idle animation, so hold its first frame.
+    bool bFreeze = mbPenumbraFreezeIdle && UsesPenumbraTransition(apObject);
+    if(bFreeze)
+    {
+        pAnim->SetSpeed(0);
+        pAnim->SetTimePosition(0);
+    }
+    else
+    {
+        pAnim->SetSpeed(1);
+    }
+}
 
 //-----------------------------------------------------------------------
 
@@ -886,20 +1095,84 @@ void cLuxPlayerHands::UpdatePlayerHandsPos(double adFixedDelta)
     // Set hand matrix
     cMatrixf mtxHands = cMath::MatrixRotate(vFinalRot, eEulerRotationOrder_ZXY);
 
+    //Penumbra style: the hands follow the camera through the bob and lean,
+    //only lagging a little behind the bob.
+    bool bPenumbraStyle = mpPlayer->GetMovementStyle() == eLuxMovementStyle_Penumbra;
+
+    ////////////////////////////////////////
+    // Penumbra draw/holster pose
+    float fHolsterT = 0;
+    if(mbPenumbraTransition)
+    {
+        float fT = cMath::Clamp(mfPenumbraTransitionT, 0.0f, 1.0f);
+        if(mHandState == eLuxHandsState_Draw)
+        {
+            fHolsterT = 1.0f - fT;
+        }
+        else if(mHandState == eLuxHandsState_Holster)
+        {
+            fHolsterT = fT;
+        }
+    }
+    bool bRightHanded = mpPlayer->GetHandOrientation() == eLuxHandOrientation_Right;
+
+    //While idle, measure where the held object sits in the hands model. The
+    //holster rotation turns around it, like Penumbra's hud models turned around
+    //their own origin (turning around the camera would swing them across the screen).
+    if(mbPenumbraTransition == false && mHandState == eLuxHandsState_Idle &&
+       mpCurrentHandObject && mpCurrentHandObject->GetMeshEntity())
+    {
+        cMatrixf mtxInvHands = cMath::MatrixInverse(mpHandsEntity->GetWorldMatrix());
+        mpCurrentHandObject->mvPenumbraPivot = cMath::MatrixMul(mtxInvHands, mpCurrentHandObject->GetMeshEntity()->GetWorldPosition());
+        mpCurrentHandObject->mbPenumbraPivotValid = true;
+    }
+
+    iLuxHandObject *pPoseObject = mpPenumbraTransitionObject;
+    cVector3f vPoseOffset = (pPoseObject && pPoseObject->mbHasPenumbraHolsterOffset) ? pPoseObject->mvPenumbraHolsterOffset : mvPenumbraHolsterOffset;
+    cVector3f vPoseRotation = (pPoseObject && pPoseObject->mbHasPenumbraHolsterRotation) ? pPoseObject->mvPenumbraHolsterRotation : mvPenumbraHolsterRotation;
+
+    cVector3f vHolsterOffset = vPoseOffset * fHolsterT;
+    cVector3f vPivotShift = 0;
+    if(fHolsterT > 0 && vPoseRotation != 0)
+    {
+        cVector3f vPivot = (pPoseObject && pPoseObject->mbPenumbraPivotValid) ? pPoseObject->mvPenumbraPivot : mvPenumbraHolsterPivot;
+        if(bRightHanded)
+        {
+            vPivot.x = -vPivot.x; //the mirror scale is applied after this rotation
+        }
+
+        //Rotate around the pivot: T(pivot) * R * T(-pivot)
+        cMatrixf mtxPose = cMath::MatrixMul(cMath::MatrixTranslate(vPivot),
+                                            cMath::MatrixMul(cMath::MatrixRotate(vPoseRotation * fHolsterT, eEulerRotationOrder_XYZ),
+                                                             cMath::MatrixTranslate(vPivot * -1.0f)));
+        mtxHands = cMath::MatrixMul(mtxHands, mtxPose);
+
+        //The translation is set below, keep the shift the pivot gives
+        vPivotShift = mtxHands.GetTranslation();
+        mtxHands.SetTranslation(cVector3f(0));
+    }
+
     cVector3f vHandPosAdd = 0;
-    vHandPosAdd -= mpPlayer->GetHeadPosAdd(eLuxHeadPosAdd_Bob);
+    if(bPenumbraStyle == false)
+    {
+        vHandPosAdd -= mpPlayer->GetHeadPosAdd(eLuxHeadPosAdd_Bob);
+    }
     vHandPosAdd -= mpPlayer->GetHeadPosAdd(eLuxHeadPosAdd_ScreenShake);
     vHandPosAdd -= mpPlayer->GetHeadPosAdd(eLuxHeadPosAdd_Hurt);
 
-    if(mpPlayer->GetHandOrientation() == eLuxHandOrientation_Right)
+    if(bRightHanded)
     {
-        vHandPosAdd += mpPlayer->GetHeadPosAdd(eLuxHeadPosAdd_Lean);
+        if(bPenumbraStyle == false)
+        {
+            vHandPosAdd += mpPlayer->GetHeadPosAdd(eLuxHeadPosAdd_Lean);
+        }
 
         mtxHands = cMath::MatrixMul(mtxHands, cMath::MatrixScale(cVector3f(-1.0f, 1.0f, 1.0f)));
 
         vHandPosAdd.x = -vHandPosAdd.x;
+        vHolsterOffset.x = -vHolsterOffset.x;
     }
-    else
+    else if(bPenumbraStyle == false)
     {
         vHandPosAdd -= mpPlayer->GetHeadPosAdd(eLuxHeadPosAdd_Lean);
     }
@@ -910,7 +1183,15 @@ void cLuxPlayerHands::UpdatePlayerHandsPos(double adFixedDelta)
 
     vHandPosAdd = vRight * vHandPosAdd.x + vUp * vHandPosAdd.y + vFwd * vHandPosAdd.z;
 
-    mtxHands.SetTranslation(pCam->GetPosition() - vHandPosAdd * mfPosAddMul);
+    cVector3f vHandPos = pCam->GetPosition() - vHandPosAdd * mfPosAddMul;
+    vHandPos += vRight * vHolsterOffset.x + vUp * vHolsterOffset.y + vFwd * vHolsterOffset.z;
+    vHandPos += vPivotShift;
+    if(bPenumbraStyle)
+    {
+        vHandPos.y -= mpPlayer->GetHeadPosAdd(eLuxHeadPosAdd_Bob).y * mfPenumbraHandsBobMul;
+    }
+
+    mtxHands.SetTranslation(vHandPos);
 
     mpHandsEntity->SetMatrix(mtxHands);
 }

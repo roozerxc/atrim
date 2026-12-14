@@ -115,6 +115,13 @@ public:
     bool SetHandsIndex(int alIndex);
     int GetHandsIndex();
 
+    ///////////////////////////////
+    // Penumbra movement style
+    // Re-applies the frozen or moving idle after the style was changed.
+    void OnMovementStyleChanged();
+    // Called after a save is loaded: finishes a draw/holster that was saved halfway.
+    void OnLoadedFromSave();
+
 
 public://Only used by hand object
     float mfHandObjectChargeCount;
@@ -132,6 +139,12 @@ private:
     void HideAllHandObjects();
 
     void UpdatePlayerHandsPos(double adFixedDelta);
+
+    bool UsesPenumbraTransition(iLuxHandObject *apObject);
+    void StartDrawOrHolster(iLuxHandObject *apObject, bool abDraw, bool abFade);
+    bool DrawOrHolsterOver();
+    float GetPenumbraTransitionTime(iLuxHandObject *apObject, bool abDraw);
+    void ApplyIdleSpeed(iLuxHandObject *apObject);
 
     iLuxHandObject *LoadHandObject(const tString& asName);
     void ReleaseLoadedHandFiles();
@@ -168,6 +181,21 @@ private:
 
     eLuxHandsState mHandState;
     tString msCurrentAnim;
+
+    ////////////////////
+    // Penumbra movement style: light sources (lantern) are drawn and holstered
+    // by moving the hands up from / down to a holster pose while they play the
+    // idle animation, like the hud models in Penumbra Overture.
+    bool mbPenumbraTransition;      // the current draw/holster is a Penumbra one
+    float mfPenumbraTransitionT;    // 0 = started, 1 = done
+    iLuxHandObject *mpPenumbraTransitionObject; // the object being drawn or holstered
+    float mfPenumbraDrawTime;
+    float mfPenumbraHolsterTime;
+    cVector3f mvPenumbraHolsterOffset;   // camera space: x right, y up, z forward
+    cVector3f mvPenumbraHolsterRotation; // radians, turns around the held object
+    cVector3f mvPenumbraHolsterPivot;    // used until the object's real place is known
+    float mfPenumbraHandsBobMul;
+    bool mbPenumbraFreezeIdle;
 };
 
 //----------------------------------------------

@@ -1107,6 +1107,8 @@ void cLuxPlayerHands_SaveData::ToPlayerHands(cLuxMap *apMap, cLuxPlayerHands *ap
         apPlayerHands->PlayAnim(apPlayerHands->mpCurrentHandObject->GetAnimIdle(), true);
         apPlayerHands->mHandState = eLuxHandsState_Idle;
     }
+
+    apPlayerHands->OnLoadedFromSave();
 }
 
 //-----------------------------------------------------------------------

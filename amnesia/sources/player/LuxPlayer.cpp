@@ -1305,6 +1305,11 @@ void cLuxPlayer::SetMovementStyle(eLuxMovementStyle aX)
     }
 
     mMovementStyle = aX;
+
+    if(mpHands)
+    {
+        mpHands->OnMovementStyleChanged();
+    }
 }
 
 eLuxMovementStyle cLuxPlayer::StringToMovementStyle(const tString& asX)

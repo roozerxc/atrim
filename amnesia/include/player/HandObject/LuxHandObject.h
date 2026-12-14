@@ -103,6 +103,21 @@ public:
         return msHandsAnim_Holster;
     }
 
+    ////////////////////////
+    // Penumbra movement style, from the .ho file. Values below 0 / not set
+    // mean the Player_Movement_Penumbra defaults in game.cfg are used.
+    float mfPenumbraDrawTime;
+    float mfPenumbraHolsterTime;
+    bool mbHasPenumbraHolsterOffset;
+    cVector3f mvPenumbraHolsterOffset;
+    bool mbHasPenumbraHolsterRotation;
+    cVector3f mvPenumbraHolsterRotation; // radians
+
+    // Where the object sits in the hands model (measured while idle), the
+    // point the holster rotation turns around.
+    bool mbPenumbraPivotValid;
+    cVector3f mvPenumbraPivot;
+
 protected:
     virtual void LoadImplementedVars(cXmlElement *apVarsElem) = 0;
 

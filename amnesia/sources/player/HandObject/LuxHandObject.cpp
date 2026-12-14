@@ -18,6 +18,15 @@ iLuxHandObject::iLuxHandObject(const tString& asName, cLuxPlayerHands *apHands)
     m_mtxOffset = cMatrixf::Identity;
     mpMeshEntity = NULL;
     mpMesh = NULL;
+
+    mfPenumbraDrawTime = -1;
+    mfPenumbraHolsterTime = -1;
+    mbHasPenumbraHolsterOffset = false;
+    mvPenumbraHolsterOffset = 0;
+    mbHasPenumbraHolsterRotation = false;
+    mvPenumbraHolsterRotation = 0;
+    mbPenumbraPivotValid = false;
+    mvPenumbraPivot = 0;
 }
 
 iLuxHandObject::~iLuxHandObject()
@@ -131,6 +140,17 @@ void iLuxHandObject::LoadSettings(cXmlElement *apVarsElem)
 
     //Bone that object attaches to
     msAttachBoneName =    apVarsElem->GetAttributeString("AttachBoneName", "attachpoint");
+
+    //Penumbra movement style draw/holster (like EquipTime, UnequipTime and the
+    //Equip/UnequipPose of Penumbra's .hud files)
+    mfPenumbraDrawTime = apVarsElem->GetAttributeFloat("PenumbraDrawTime", -1);
+    mfPenumbraHolsterTime = apVarsElem->GetAttributeFloat("PenumbraHolsterTime", -1);
+    mbHasPenumbraHolsterOffset = apVarsElem->GetAttributeString("PenumbraHolsterOffset", "") != "";
+    mvPenumbraHolsterOffset = apVarsElem->GetAttributeVector3f("PenumbraHolsterOffset", 0);
+    mbHasPenumbraHolsterRotation = apVarsElem->GetAttributeString("PenumbraHolsterRotation", "") != "";
+    mvPenumbraHolsterRotation = cMath::Vector3ToRad(apVarsElem->GetAttributeVector3f("PenumbraHolsterRotation", 0));
+    mbPenumbraPivotValid = false;
+    mvPenumbraPivot = 0;
 
 
     /////////////////////////////
