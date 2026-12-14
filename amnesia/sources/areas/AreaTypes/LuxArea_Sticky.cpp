@@ -198,7 +198,7 @@ void cLuxArea_Sticky::DetachBody()
     //Callback function
     if(msDetachFunction != "")
     {
-        mpMap->RunScript(GetCallbackFunc(msDetachFunction, mpAttachedBody));
+        mpMap->RunCallback(msDetachFunction, GetCallbackArgs(mpAttachedBody));
     }
 
     //Sound
@@ -441,7 +441,7 @@ void cLuxArea_Sticky::UpdateCollision(double adFixedDelta)
         // Call callback and see if it should be attached.
         if(msAttachFunction != "")
         {
-            mpMap->RunScript(GetCallbackFunc(msAttachFunction, pBody));
+            mpMap->RunCallback(msAttachFunction, GetCallbackArgs(pBody));
 
             if(mbAllowAttachment == false)
             {
@@ -459,9 +459,9 @@ void cLuxArea_Sticky::UpdateCollision(double adFixedDelta)
 
 //-----------------------------------------------------------------------
 
-tString cLuxArea_Sticky::GetCallbackFunc(const tString &asFunc, iPhysicsBody *apBody)
+cScriptArgs cLuxArea_Sticky::GetCallbackArgs(iPhysicsBody *apBody)
 {
-    return asFunc + "(\"" + msName + "\",\"" + apBody->GetName() + "\")";
+    return cScriptArgs().AddString(msName).AddString(apBody->GetName());
 }
 
 //-----------------------------------------------------------------------

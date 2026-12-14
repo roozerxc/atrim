@@ -46,7 +46,7 @@ void cLuxGlobalDataHandler::LoadAndInitGlobalScript()
 {
     LoadScript();
 
-    RunScript("OnGameStart()");
+    RunCallback("OnGameStart", cScriptArgs(), false);
 }
 
 //-----------------------------------------------------------------------
@@ -146,6 +146,18 @@ void cLuxGlobalDataHandler::RunScript(const tString& asCommand)
     }
 
     mpScript->Run(asCommand);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxGlobalDataHandler::RunCallback(const tString& asFunc, const cScriptArgs& aArgs, bool abWarnIfMissing)
+{
+    if(mpScript == NULL)
+    {
+        return;
+    }
+
+    mpScript->RunFunc(asFunc, aArgs, abWarnIfMissing);
 }
 
 //-----------------------------------------------------------------------

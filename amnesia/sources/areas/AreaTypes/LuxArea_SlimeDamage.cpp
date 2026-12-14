@@ -132,7 +132,7 @@ void cLuxArea_SlimeDamage::OnUpdate(double adFixedDelta)
         //Run Callback
         if(msCallback != "")
         {
-            mpMap->RunScript(msCallback + "(\"" + msName + "\")");
+            mpMap->RunCallback(msCallback, cScriptArgs().AddString(msName));
         }
 
         /////////////////////////

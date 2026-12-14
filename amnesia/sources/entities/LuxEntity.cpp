@@ -118,7 +118,7 @@ void iLuxEntity::RunCallbackFunc(const tString& asType)
         return;
     }
 
-    mpMap->RunScript(msCallbackFunc + "(\"" + msName + "\", \"" + asType + "\")" );
+    mpMap->RunCallback(msCallbackFunc, cScriptArgs().AddString(msName).AddString(asType));
 }
 
 //-----------------------------------------------------------------------
@@ -130,7 +130,7 @@ void iLuxEntity::RunInteractCallbackFunc()
         return;
     }
 
-    mpMap->RunScript(msInteractCallback + "(\"" + msName + "\")");
+    mpMap->RunCallback(msInteractCallback, cScriptArgs().AddString(msName));
 
     if(mbInteractCallbackRemove)
     {
@@ -316,11 +316,11 @@ void iLuxEntity::UpdatePlayerLookAt(double adFixedDelta)
             msLookAtCallback = "";
         }
 
-        mpMap->RunScript(sTempCallback + "(\"" + msName + "\", 1)" );
+        mpMap->RunCallback(sTempCallback, cScriptArgs().AddString(msName).AddInt(1));
     }
     else if(bLookingAt == false && mbIsLookedAt)
     {
-        mpMap->RunScript(msLookAtCallback + "(\"" + msName + "\", -1)" );
+        mpMap->RunCallback(msLookAtCallback, cScriptArgs().AddString(msName).AddInt(-1));
     }
 
     mbIsLookedAt = bLookingAt;
@@ -334,8 +334,7 @@ void iLuxEntity::ConnectionStateChange(int alState)
     // Callback
     if(msConnectionStateChangeCallback != "")
     {
-        mpMap->RunScript(    msConnectionStateChangeCallback +
-                             "(\"" + msName + "\", " + cString::ToString(alState) + ")");
+        mpMap->RunCallback(msConnectionStateChangeCallback, cScriptArgs().AddString(msName).AddInt(alState));
     }
 
     //////////////////////////////////
@@ -363,11 +362,9 @@ void iLuxEntity::ConnectionStateChange(int alState)
         if(pConn->GetCallbackFunc() != "")
         {
             //Syntax: ConnectionName,ParentEnt, ChildEnt, state
-            tString sCommand = pConn->GetCallbackFunc() + "(\"" + pConn->GetName() + "\"," +
-                               "\"" + msName +  + "\"," +
-                               "\"" + pConn->GetEntity()->GetName() + "\"," +
-                               cString::ToString(lState) + ")";
-            mpMap->RunScript(sCommand);
+            mpMap->RunCallback(pConn->GetCallbackFunc(),
+                               cScriptArgs().AddString(pConn->GetName()).AddString(msName)
+                               .AddString(pConn->GetEntity()->GetName()).AddInt(lState));
         }
     }
 }

@@ -332,11 +332,11 @@ void cLuxMap::OnEnter(bool abRunScript, bool abFirstTime)
         {
             if(abFirstTime)
             {
-                mpScript->Run("OnStart()");
+                mpScript->RunFunc("OnStart", cScriptArgs(), false);
                 CalculateTotalCompletionAmount();
             }
 
-            mpScript->Run("OnEnter()");
+            mpScript->RunFunc("OnEnter", cScriptArgs(), false);
         }
     }
 
@@ -351,7 +351,7 @@ void cLuxMap::OnLeave(bool abRunScript)
     {
         if(mpScript)
         {
-            mpScript->Run("OnLeave()");
+            mpScript->RunFunc("OnLeave", cScriptArgs(), false);
         }
     }
 }
@@ -424,6 +424,20 @@ void cLuxMap::RunScript(const tString& asCommand)
     mpScript->Run(asCommand);
 }
 
+void cLuxMap::RunCallback(const tString& asFunc, const cScriptArgs& aArgs, bool abWarnIfMissing)
+{
+    if(mpScript == NULL)
+    {
+        return;
+    }
+    if(this != gpBase->mpMapHandler->GetCurrentMap())
+    {
+        return;
+    }
+
+    mpScript->RunFunc(asFunc, aArgs, abWarnIfMissing);
+}
+
 void cLuxMap::RunTimer(const tString& asTimerFunc, tString& asTimerName)
 {
     if(mpScript == NULL)
@@ -435,12 +449,9 @@ void cLuxMap::RunTimer(const tString& asTimerFunc, tString& asTimerName)
         return;
     }
 
-    //Direct call for the usual 'void Func(string &in asTimer)'. Anything else (no such
-    //function, overloads, another signature) goes through the original text path.
-    if(mpScript->RunFuncString(asTimerFunc, asTimerName) == false)
-    {
-        mpScript->Run(asTimerFunc + "(\"" + asTimerName + "\")");
-    }
+    //Direct call for the usual 'void Func(string &in asTimer)'. Other signatures go
+    //through the text path inside RunFunc.
+    mpScript->RunFunc(asTimerFunc, cScriptArgs().AddString(asTimerName));
 }
 
 void cLuxMap::RunUpdateCallback(double adFixedDelta)
@@ -624,7 +635,7 @@ void cLuxMap::ApplyPlayerGravity()
 
 void cLuxMap::RunCheckPointCallbackScript()
 {
-    RunScript(msCheckPointCallback + "(\"" + msCheckPointName + "\", " + cString::ToString(mlCheckPointCount) + ")"  );
+    RunCallback(msCheckPointCallback, cScriptArgs().AddString(msCheckPointName).AddInt(mlCheckPointCount));
 }
 
 //-----------------------------------------------------------------------

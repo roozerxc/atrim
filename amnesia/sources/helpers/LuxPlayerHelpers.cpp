@@ -1223,7 +1223,7 @@ void cLuxPlayerFlashback::Update(double adFixedDelta)
             cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
             if(msCallback != "")
             {
-                pMap->RunScript(msCallback + "()");
+                pMap->RunCallback(msCallback);
             }
         }
     }
@@ -1332,7 +1332,7 @@ void cLuxPlayerLookAt::Update(double adFixedDelta)
     float fTotalDist = vDist.x * vDist.x + vDist.y * vDist.y;
     if(fTotalDist < 0.01)
     {
-        gpBase->mpMapHandler->GetCurrentMap()->RunScript(msAtTargetCallback + "()");
+        gpBase->mpMapHandler->GetCurrentMap()->RunCallback(msAtTargetCallback);
     }
 }
 
@@ -2192,7 +2192,7 @@ void cLuxPlayerLantern::SetActive(bool abX, bool abUseEffects, bool abCheckForOi
     cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
     if(pMap->GetLanternLitCallback() != "")
     {
-        pMap->RunScript(pMap->GetLanternLitCallback() + "(" + (mbActive ? "true" : "false") + ")" );
+        pMap->RunCallback(pMap->GetLanternLitCallback(), cScriptArgs().AddBool(mbActive));
     }
 }
 
@@ -2260,7 +2260,7 @@ void cLuxPlayerLantern::RunToggleCallback(bool abLit)
     cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
     if(sCallback != "" && pMap)
     {
-        pMap->RunScript(sCallback + "(" + (abLit ? "true" : "false") + ")");
+        pMap->RunCallback(sCallback, cScriptArgs().AddBool(abLit));
     }
 }
 

@@ -1473,7 +1473,7 @@ void cLuxEffect_PlayVoice::Update(double adFixedDelta)
 
         if(sCallback != "")
         {
-            gpBase->mpMapHandler->GetCurrentMap()->RunScript(sCallback + "()");
+            gpBase->mpMapHandler->GetCurrentMap()->RunCallback(sCallback);
         }
 
         return;
@@ -1628,7 +1628,7 @@ void cLuxEffect_PlayVoice::Update(double adFixedDelta)
 
         if(msOverCallback != "")
         {
-            gpBase->mpMapHandler->GetCurrentMap()->RunScript(msOverCallback + "()");
+            gpBase->mpMapHandler->GetCurrentMap()->RunCallback(msOverCallback);
         }
     }
 }

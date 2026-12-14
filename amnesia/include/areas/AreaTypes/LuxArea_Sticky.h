@@ -92,7 +92,7 @@ private:
     void UpdateCollision(double adFixedDelta);
 
 
-    tString GetCallbackFunc(const tString &asFunc, iPhysicsBody *apBody);
+    cScriptArgs GetCallbackArgs(iPhysicsBody *apBody);
 
     /////////////////////////
     // Data

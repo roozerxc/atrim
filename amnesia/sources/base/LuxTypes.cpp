@@ -175,8 +175,8 @@ void iLuxCollideCallbackContainer::CheckCollisionCallback(const tString& asName,
             pCallback->mbColliding = bCollide;
             if(lState == pCallback->mlStates || pCallback->mlStates == 0)
             {
-                tString sCommand = pCallback->msCallbackFunc + "(\"" + asName + "\", \"" + pEntity->GetName() + "\", " + cString::ToString(lState) + ")" ;
-                apMap->RunScript(sCommand);
+                apMap->RunCallback(pCallback->msCallbackFunc,
+                                   cScriptArgs().AddString(asName).AddString(pEntity->GetName()).AddInt(lState));
 
                 ///////////////////////
                 // Auto remove

@@ -319,7 +319,7 @@ bool cLuxInventory_Slot::OnMouseUp(iWidget* apWidget, const cGuiMessageData& aDa
             {
                 bool bAutoDestroy = pComb->mbAutoDestroy;
                 tString sCombName = pComb->msName;
-                mpInventory->RunScript(pComb->msFunction + "(\"" + pComb->msItemA + "\", \"" + pComb->msItemB + "\")" );
+                mpInventory->RunCallback(pComb->msFunction, cScriptArgs().AddString(pComb->msItemA).AddString(pComb->msItemB));
 
                 if(bAutoDestroy)
                 {
@@ -659,7 +659,7 @@ void cLuxInventory::OnGameStart()
 {
     LoadScript();
 
-    RunScript("OnGameStart()");
+    RunCallback("OnGameStart", cScriptArgs(), false);
 }
 
 //-----------------------------------------------------------------------
@@ -1451,6 +1451,16 @@ void cLuxInventory::RunScript(const tString& asCommand)
     }
 
     mpScript->Run(asCommand);
+}
+
+void cLuxInventory::RunCallback(const tString& asFunc, const cScriptArgs& aArgs, bool abWarnIfMissing)
+{
+    if(mpScript == NULL)
+    {
+        return;
+    }
+
+    mpScript->RunFunc(asFunc, aArgs, abWarnIfMissing);
 }
 
 bool cLuxInventory::RecompileScript(tString *apOutput)

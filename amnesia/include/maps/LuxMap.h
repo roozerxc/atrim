@@ -109,6 +109,11 @@ public:
     void UpdateEntityCollideCallbacks(double adFixedDelta);
 
     void RunScript(const tString& asCommand);
+    /**
+     * Calls a script function by name with typed arguments (see iScript::RunFunc).
+     * Like RunScript, only runs when this is the current map.
+     */
+    void RunCallback(const tString& asFunc, const cScriptArgs& aArgs = cScriptArgs(), bool abWarnIfMissing = true);
     void RunTimer(const tString& asTimerFunc, tString& asTimerName);
     void RunUpdateCallback(double adFixedDelta);
     bool RecompileScript(tString *apOutput);

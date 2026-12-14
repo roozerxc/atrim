@@ -741,7 +741,7 @@ void cLuxMapHandler::CheckMapChange(double adFixedDelta)
 
         //////////////////////
         // Run onleave before saving!
-        mpCurrentMap->RunScript("OnLeave()");//since script is not run in SetCurrenMap
+        mpCurrentMap->RunCallback("OnLeave", cScriptArgs(), false);//since script is not run in SetCurrenMap
 
         ///////////////////////////////////////
         // Draw loading screen
@@ -795,9 +795,9 @@ void cLuxMapHandler::CheckMapChange(double adFixedDelta)
         // Run enter script! (otherwise a save in oneter will not be correct!)
         if(bFirstTime)
         {
-            mpCurrentMap->RunScript("OnStart()");
+            mpCurrentMap->RunCallback("OnStart", cScriptArgs(), false);
         }
-        mpCurrentMap->RunScript("OnEnter()");
+        mpCurrentMap->RunCallback("OnEnter", cScriptArgs(), false);
 
         PreSettlePhysics();
 

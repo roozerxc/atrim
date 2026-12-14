@@ -27,6 +27,7 @@ public:
     bool RecompileScript(tString *apOutput);
 
     void RunScript(const tString& asCommand);
+    void RunCallback(const tString& asFunc, const cScriptArgs& aArgs = cScriptArgs(), bool abWarnIfMissing = true);
 
     void LoadUserConfig();
     void SaveUserConfig();

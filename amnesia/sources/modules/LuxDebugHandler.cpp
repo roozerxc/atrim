@@ -1444,7 +1444,7 @@ void cLuxDebugHandler::TestChangeMapSave()
 
     pSavedMaps->LoadMap(pMap);
 
-    pMap->RunScript("OnEnter()");
+    pMap->RunCallback("OnEnter", cScriptArgs(), false);
 
     ///////////////////
     // Destroy mesh and animation cache

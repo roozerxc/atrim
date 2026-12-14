@@ -1576,7 +1576,7 @@ void iLuxProp::UpdateAnimation(double adFixedDelta)
         mlCurrentNonLoopAnimIndex = -1;
         if(msAnimCallback != "")
         {
-            mpMap->RunScript(msAnimCallback + "(\"" + msName + "\")");
+            mpMap->RunCallback(msAnimCallback, cScriptArgs().AddString(msName));
         }
     }
 }
