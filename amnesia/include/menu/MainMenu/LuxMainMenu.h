@@ -61,7 +61,7 @@ protected:
 
     cWidgetWindow *mpWindow;
 
-    cVector2f mvScreenSize;
+    cVector2f mvGuiSize;
 };
 
 
@@ -290,6 +290,7 @@ private:
 
     bool mbGuiCreated;
     cVector2f mvScreenSize;
+    cVector2f mvGuiSize;
 
     std::vector<cWidgetLabel *> mvTopMenuLabels;
     bool mbTopMenuVisible;
