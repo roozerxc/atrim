@@ -83,6 +83,10 @@
 
 #include "impl/PlatformBuildID.h"
 
+#ifdef _WIN32
+#include "impl/PlatformWin32.h"
+#endif
+
 //////////////////////////////////////////////////////////////////////////
 // GLOBAL FUNCTIONS
 //////////////////////////////////////////////////////////////////////////
@@ -1562,6 +1566,13 @@ bool cLuxBase::InitEngine()
     //Other vars
     cResources::SetForceCacheLoadingAndSkipSaving(mpConfigHandler->mbForceCacheLoadingAndSkipSaving);
     cResources::SetCreateAndLoadCompressedMaps(false);
+
+#ifdef _WIN32
+    if(mpConfigHandler->mbFullscreen)
+    {
+        cPlatformWin32::EnableDpiAwareness();
+    }
+#endif
 
     /////////////////////////
     // Create the engine

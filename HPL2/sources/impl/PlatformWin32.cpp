@@ -104,6 +104,71 @@ bool cPlatformWin32::DWMCompositorActive()
 //-----------------------------------------------------------------------
 
 //////////////////////////////////////////////////////////////////////////
+// DPI AWARENESS
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+void cPlatformWin32::EnableDpiAwareness()
+{
+    static bool bDone = false;
+    if(bDone)
+    {
+        return;
+    }
+    bDone = true;
+
+    HMODULE hUser32 = GetModuleHandleW(L"user32.dll");
+
+    // Windows 10 1703 and later: per monitor (v2). DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 is (HANDLE)-4.
+    typedef BOOL (WINAPI * SetProcessDpiAwarenessContextFunc)(HANDLE);
+    if(hUser32)
+    {
+        SetProcessDpiAwarenessContextFunc pSetContext =
+            (SetProcessDpiAwarenessContextFunc)GetProcAddress(hUser32, "SetProcessDpiAwarenessContext");
+        if(pSetContext && pSetContext((HANDLE)(LONG_PTR)-4))
+        {
+            Log(" DPI awareness: per monitor (v2)\n");
+            return;
+        }
+    }
+
+    // Windows 8.1 and later: per monitor. PROCESS_PER_MONITOR_DPI_AWARE is 2.
+    typedef HRESULT (WINAPI * SetProcessDpiAwarenessFunc)(int);
+    HMODULE hShcore = LoadSystemLibrary(L"shcore.dll");
+    if(hShcore)
+    {
+        SetProcessDpiAwarenessFunc pSetAwareness =
+            (SetProcessDpiAwarenessFunc)GetProcAddress(hShcore, "SetProcessDpiAwareness");
+        HRESULT lResult = pSetAwareness ? pSetAwareness(2) : E_FAIL;
+        FreeLibrary(hShcore);
+
+        // E_ACCESSDENIED: set already, by a manifest or the compatibility settings of the exe.
+        if(SUCCEEDED(lResult) || lResult == E_ACCESSDENIED)
+        {
+            Log(" DPI awareness: per monitor\n");
+            return;
+        }
+    }
+
+    // Vista and later: system wide.
+    typedef BOOL (WINAPI * SetProcessDPIAwareFunc)(void);
+    if(hUser32)
+    {
+        SetProcessDPIAwareFunc pSetAware = (SetProcessDPIAwareFunc)GetProcAddress(hUser32, "SetProcessDPIAware");
+        if(pSetAware && pSetAware())
+        {
+            Log(" DPI awareness: system\n");
+            return;
+        }
+    }
+
+    Log(" DPI awareness: not available\n");
+}
+
+//-----------------------------------------------------------------------
+
+//////////////////////////////////////////////////////////////////////////
 // APP THREAD LOCK
 //////////////////////////////////////////////////////////////////////////
 
