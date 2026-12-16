@@ -39,6 +39,27 @@ static LARGE_INTEGER lTimerStart;
 
 //-----------------------------------------------------------------------
 
+// Loads a DLL from System32 (SysWOW64 for a 32 bit process) only, never from the game folder
+// or the PATH, so a planted copy is not picked up.
+static HMODULE LoadSystemLibrary(const wchar_t *asName)
+{
+    wchar_t sysDir[MAX_PATH];
+    if(GetSystemDirectoryW(sysDir, MAX_PATH) == 0)
+    {
+        return NULL;
+    }
+
+    wchar_t sPath[MAX_PATH];
+    if(PathCombineW(sPath, sysDir, asName) == 0)
+    {
+        return NULL;
+    }
+
+    return LoadLibraryW(sPath);
+}
+
+//-----------------------------------------------------------------------
+
 //////////////////////////////////////////////////////////////////////////
 // DWM COMPOSITOR CHECK
 //////////////////////////////////////////////////////////////////////////
@@ -57,21 +78,7 @@ bool cPlatformWin32::DWMCompositorActive()
     }
     bDwmChecked = true;
 
-    wchar_t sysDir[MAX_PATH];
-    if(GetSystemDirectoryW(sysDir, MAX_PATH) == 0)
-    {
-        return false;
-    }
-
-    wchar_t dwmPath[MAX_PATH];
-    if(PathCombineW(dwmPath, sysDir, L"dwmapi.dll") == 0)
-    {
-        return false;
-    }
-
-    // Only dwmapi.dll should be valid in System32 and SysWOW64 to prevent malicious hijacks
-
-    HMODULE hDwmapi = LoadLibraryW(dwmPath);
+    HMODULE hDwmapi = LoadSystemLibrary(L"dwmapi.dll");
     if(!hDwmapi)
     {
         return false;
