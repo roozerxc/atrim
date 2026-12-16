@@ -1547,6 +1547,7 @@ bool cLuxBase::InitEngine()
     iLowLevelGraphics::SetPostEffectsDisabled(mpConfigHandler->mbDisablePostEffects);
     iLowLevelGraphics::SetMaxFramesAhead(mpConfigHandler->mlMaxFramesAhead);
     iLowLevelGraphics::SetFullscreenMode(mpConfigHandler->mlFullscreenMode);
+    iLowLevelGraphics::SetBorderlessScreenCapture(mpConfigHandler->mbBorderlessScreenCapture);
     cSoundManager::SetAutoStreamMinBytes(mpConfigHandler->mlSoundAutoStreamKB > 0 ? (unsigned long)mpConfigHandler->mlSoundAutoStreamKB * 1024 : 0);
     if(mpConfigHandler->mlMaxFramesAhead >= 0)
     {

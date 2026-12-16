@@ -406,8 +406,18 @@ bool cLowLevelGraphicsSDL::Init(int alWidth, int alHeight, int alBpp, bool abFul
         {
             if(abBorderless)
             {
+                //One pixel wider for screen capture, see SetBorderlessScreenCapture. The extra column is
+                //on the right, since the picture is drawn from the left (glViewport at 0,0): nothing moves,
+                //and mouse positions stay the same.
+                int lWindowWidth = alWidth;
+                if(GetBorderlessScreenCapture())
+                {
+                    lWindowWidth += 1;
+                    Log(" Borderless window is 1 pixel wider than the monitor, for screen capture\n");
+                }
+
                 //The window is there already, this makes sure of it (and of its style).
-                SetWindowPos(pInfo.window, HWND_TOP, lBorderlessX, lBorderlessY, alWidth, alHeight, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+                SetWindowPos(pInfo.window, HWND_TOP, lBorderlessX, lBorderlessY, lWindowWidth, alHeight, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
             }
             else if(avWindowPos.x >= 0 && avWindowPos.y >= 0)
             {

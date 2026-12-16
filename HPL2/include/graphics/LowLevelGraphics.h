@@ -370,6 +370,19 @@ public:
         return mlFullscreenMode;
     }
 
+    //Makes the borderless window one pixel wider than the monitor (the extra column is off screen, on
+    //the right). An OpenGL window that matches the monitor exactly is shown by Windows and the driver
+    //like exclusive fullscreen, past the desktop compositor, and screen capture (OBS Display Capture,
+    //desktop duplication) then gets the desktop or black instead. Off: the window matches the monitor.
+    static void SetBorderlessScreenCapture(bool abX)
+    {
+        mbBorderlessScreenCapture = abX;
+    }
+    static bool GetBorderlessScreenCapture()
+    {
+        return mbBorderlessScreenCapture;
+    }
+
     //Behave as on drivers whose GLSL has no sampler2DRect (old ATI). For testing.
     static void SetForceRectAs2D(bool abX)
     {
@@ -430,6 +443,7 @@ protected:
     static bool mbLogGLErrors;
     static int mlMaxFramesAhead;
     static int mlFullscreenMode;
+    static bool mbBorderlessScreenCapture;
     static bool mbForceVertexArrays;
     static bool mbPostEffectsDisabled;
     static bool mbRectAs2D;

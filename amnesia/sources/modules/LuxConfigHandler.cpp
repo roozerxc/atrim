@@ -123,6 +123,8 @@ void cLuxConfigHandler::LoadMainConfig()
     mbShaderWarming = gpBase->mpMainConfig->GetBool("Graphics", "ShaderWarming", false);
     mlMaxFramesAhead = gpBase->mpMainConfig->GetInt("Graphics", "MaxFramesAhead", -1);
     mlFullscreenMode = gpBase->mpMainConfig->GetInt("Screen", "FullscreenMode", 0);
+    //Borderless window seen by screen capture (OBS Display Capture). False: it matches the monitor exactly.
+    mbBorderlessScreenCapture = gpBase->mpMainConfig->GetBool("Screen", "BorderlessScreenCapture", true);
     //0 = off (vanilla), 1 = LUT post effect (vibrant), 2 = curve in the light shader (natural)
     mlLightColorGradeMode = gpBase->mpMainConfig->GetInt("Graphics", "LightColorGradeMode", 2);
     if(mlLightColorGradeMode < 0 || mlLightColorGradeMode > 2)
@@ -245,6 +247,7 @@ void cLuxConfigHandler::SaveMainConfig()
     gpBase->mpMainConfig->SetBool("Graphics", "ShaderWarming", mbShaderWarming);
     gpBase->mpMainConfig->SetInt("Graphics", "MaxFramesAhead", mlMaxFramesAhead);
     gpBase->mpMainConfig->SetInt("Screen", "FullscreenMode", mlFullscreenMode);
+    gpBase->mpMainConfig->SetBool("Screen", "BorderlessScreenCapture", mbBorderlessScreenCapture);
     gpBase->mpMainConfig->SetInt("Graphics", "LightColorGradeMode", mlLightColorGradeMode);
 
     gpBase->mpMainConfig->SetBool("Main", "FrameProfiler", mbFrameProfiler);

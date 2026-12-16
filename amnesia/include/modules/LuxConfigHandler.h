@@ -77,6 +77,7 @@ public:
     bool mbShaderWarming;
     int mlMaxFramesAhead;
     int mlFullscreenMode;
+    bool mbBorderlessScreenCapture;
     int mlLightColorGradeMode;
     int mlPhysicsPreSettleSteps;
     bool mbLogMoveObjects;
