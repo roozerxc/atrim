@@ -182,7 +182,8 @@ int hplMain(const tString &asCommandlineIn)
             gpBase->msErrorMessage = _W("Failed to initialize base engine!");
         }
 
-        cPlatform::CreateMessageBox(_W("Error!"), _W("%ls"), gpBase->msErrorMessage.c_str());
+        //The game exits (or restarts) after this, so the window does not come back.
+        cPlatform::CreateFatalMessageBox(_W("Error!"), _W("%ls"), gpBase->msErrorMessage.c_str());
         //No Exit, since it was not sure everything was created as it should.
 
         //A full conversion that fails to start: go back to the base game instead of leaving

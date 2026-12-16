@@ -230,7 +230,7 @@ void FatalError(const char* fmt, ... )
     SDL_Quit();
 #endif
 
-    cPlatform::CreateMessageBox(eMsgBoxType_Error, _W("FATAL ERROR"), _W("%ls"), cString::To16Char(sMess).c_str());
+    cPlatform::CreateFatalMessageBox(_W("FATAL ERROR"), _W("%ls"), cString::To16Char(sMess).c_str());
 
     exit(1);
 }

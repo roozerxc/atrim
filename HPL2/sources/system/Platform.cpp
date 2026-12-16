@@ -67,6 +67,21 @@ void cPlatform::CreateMessageBox( eMsgBoxType eType, const wchar_t* asCaption, c
     CreateMessageBoxBase(eType, asCaption, fmt, ap);
 }
 
+bool cPlatform::mbMessageBoxBeforeExit = false;
+
+void cPlatform::CreateFatalMessageBox( const wchar_t* asCaption, const wchar_t *fmt, ...)
+{
+    va_list ap;
+    if (fmt == NULL)
+    {
+        return;
+    }
+    mbMessageBoxBeforeExit = true;
+    va_start(ap, fmt);
+    CreateMessageBoxBase(eMsgBoxType_Error, asCaption, fmt, ap);
+    va_end(ap);
+}
+
 //---------------------------------------------------------------
 
 bool cPlatform::mbContentRootSet = false;

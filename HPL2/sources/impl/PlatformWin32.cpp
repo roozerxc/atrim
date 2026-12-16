@@ -22,6 +22,7 @@
 #include <direct.h>
 
 #include "SDL/SDL.h"
+#include "SDL/SDL_syswm.h"
 
 #include "impl/TimerSDL.h"
 #include "impl/ThreadWin32.h"
@@ -706,6 +707,25 @@ void cPlatform::Sleep ( const unsigned int alMillisecs )
 
 //-----------------------------------------------------------------------
 
+// The SDL game window, or NULL if there is none (yet, or any more).
+static HWND GetGameWindow()
+{
+    if(SDL_WasInit(SDL_INIT_VIDEO) == 0 || SDL_GetVideoSurface() == NULL)
+    {
+        return NULL;
+    }
+
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if(SDL_GetWMInfo(&info) <= 0)
+    {
+        return NULL;
+    }
+    return info.window;
+}
+
+//-----------------------------------------------------------------------
+
 void cPlatform::CreateMessageBoxBase(eMsgBoxType eType, const wchar_t* asCaption, const wchar_t* fmt, va_list ap)
 {
     wchar_t text[2048];
@@ -720,7 +740,8 @@ void cPlatform::CreateMessageBoxBase(eMsgBoxType eType, const wchar_t* asCaption
 
     sMess += text;
 
-    UINT lType = MB_OK;
+    // Always in front, even of a game window covering the monitor.
+    UINT lType = MB_OK | MB_SETFOREGROUND | MB_TOPMOST;
 
     switch (eType)
     {
@@ -737,7 +758,59 @@ void cPlatform::CreateMessageBoxBase(eMsgBoxType eType, const wchar_t* asCaption
         break;
     }
 
-    MessageBox( NULL, sMess.c_str(), asCaption, lType );
+    //////////////////////////////
+    // Get the game window out of the way. A borderless or exclusive fullscreen window covers the
+    // monitor, the box could end up behind it (or behind its last picture, still on screen), with
+    // the mouse locked to the window and hidden over it.
+    HWND hGameWnd = GetGameWindow();
+    bool bOwnThread = false;
+    bool bHidden = false;
+    if(hGameWnd && IsWindowVisible(hGameWnd))
+    {
+        bOwnThread = (GetWindowThreadProcessId(hGameWnd, NULL) == GetCurrentThreadId());
+
+        // Mouse grab (SDL locks the mouse inside the window)
+        ClipCursor(NULL);
+
+        // Borderless and exclusive fullscreen windows have no caption, windowed mode has one.
+        bool bCoversMonitor = (GetWindowLong(hGameWnd, GWL_STYLE) & WS_CAPTION) == 0;
+        if(bCoversMonitor)
+        {
+            // Hiding also deactivates the window, so SDL lets go of the mouse and, in exclusive
+            // fullscreen, gives back the desktop resolution. From another thread do not wait for
+            // the window's thread, it may be waiting for this one.
+            if(bOwnThread)
+            {
+                ShowWindow(hGameWnd, SW_HIDE);
+            }
+            else
+            {
+                ShowWindowAsync(hGameWnd, SW_HIDE);
+            }
+            bHidden = true;
+        }
+    }
+
+    // A box owned by the (windowed) game window always stays above it. Only from the window's own
+    // thread: the box disables its owner, which waits for the owner's thread.
+    HWND hOwner = (hGameWnd && bOwnThread && bHidden == false) ? hGameWnd : NULL;
+
+    MessageBox( hOwner, sMess.c_str(), asCaption, lType );
+
+    //////////////////////////////
+    // Bring the game back, unless the program exits now.
+    if(bHidden && mbMessageBoxBeforeExit == false)
+    {
+        if(bOwnThread)
+        {
+            ShowWindow(hGameWnd, SW_SHOW);
+            SetForegroundWindow(hGameWnd);
+        }
+        else
+        {
+            ShowWindowAsync(hGameWnd, SW_SHOW);
+        }
+    }
 }
 
 //-----------------------------------------------------------------------

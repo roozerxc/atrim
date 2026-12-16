@@ -110,6 +110,11 @@ public:
     static void CreateMessageBox( const wchar_t* asCaption, const wchar_t *fmt, va_list ap);
     static void CreateMessageBox( eMsgBoxType eType, const wchar_t* asCaption, const wchar_t *fmt, va_list ap);
 
+    /**
+     * An error box for when the program exits right after it. On Windows the game window is hidden
+     * while the box is up and stays hidden afterwards, instead of coming back for a moment.
+     */
+    static void CreateFatalMessageBox( const wchar_t* asCaption, const wchar_t* fmt, ...);
 
     //////////////////////////////////////////////////////
     ////////// SYSTEM DATA //////////////////////////////
@@ -164,6 +169,7 @@ private:
     static bool GetNormalizedFullPath(const tWString& asPath, tWString& asOutPath);
 
     static tString msName;
+    static bool mbMessageBoxBeforeExit;
     static bool mbContentRootSet;
     static tWString msContentRootDir;
 };
