@@ -168,6 +168,25 @@ void cPlatformWin32::EnableDpiAwareness()
 
 //-----------------------------------------------------------------------
 
+bool cPlatformWin32::GetFullscreenMonitorRect(int &alX, int &alY, int &alWidth, int &alHeight)
+{
+    // The primary monitor always starts at 0,0. These are real pixels when the process is DPI aware.
+    int lWidth = GetSystemMetrics(SM_CXSCREEN);
+    int lHeight = GetSystemMetrics(SM_CYSCREEN);
+    if(lWidth <= 0 || lHeight <= 0)
+    {
+        return false;
+    }
+
+    alX = 0;
+    alY = 0;
+    alWidth = lWidth;
+    alHeight = lHeight;
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
 //////////////////////////////////////////////////////////////////////////
 // APP THREAD LOCK
 //////////////////////////////////////////////////////////////////////////

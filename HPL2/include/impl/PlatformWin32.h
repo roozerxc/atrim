@@ -16,6 +16,12 @@ public:
      * window. Does nothing on Windows versions without DPI scaling.
      */
     static void EnableDpiAwareness();
+
+    /**
+     * Desktop rectangle of the monitor that fullscreen uses (the primary one for now).
+     * False if it can not be found.
+     */
+    static bool GetFullscreenMonitorRect(int &alX, int &alY, int &alWidth, int &alHeight);
 };
 
 };

@@ -5,6 +5,7 @@
 #endif
 
 #include <assert.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <vector>
 
@@ -306,6 +307,8 @@ bool cLowLevelGraphicsSDL::Init(int alWidth, int alHeight, int alBpp, bool abFul
 
 #ifdef _WIN32
     bool abBorderless = false;
+    int lBorderlessX = 0;
+    int lBorderlessY = 0;
 
     bool bUseBorderless = false;
     if(abFullscreen)
@@ -334,12 +337,24 @@ bool cLowLevelGraphicsSDL::Init(int alWidth, int alHeight, int alBpp, bool abFul
 
         mlFlags |= SDL_NOFRAME;
 
-        const SDL_VideoInfo* iVideoInfo = SDL_GetVideoInfo();
-        if(iVideoInfo)
+        //The monitor's size in window units. SDL_GetVideoInfo gives the display mode in real pixels,
+        //which is too big for the window when the process is not DPI aware on a scaled display.
+        if(cPlatformWin32::GetFullscreenMonitorRect(lBorderlessX, lBorderlessY, alWidth, alHeight) == false)
         {
-            alWidth = iVideoInfo->current_w;
-            alHeight = iVideoInfo->current_h;
+            const SDL_VideoInfo* iVideoInfo = SDL_GetVideoInfo();
+            if(iVideoInfo)
+            {
+                alWidth = iVideoInfo->current_w;
+                alHeight = iVideoInfo->current_h;
+            }
         }
+
+        //Have SDL create the window right on the monitor, instead of moving it there afterwards.
+        //It is then never seen at another place, and OBS and Windows see a fullscreen window from
+        //its first frame. Static, since some putenv implementations keep the pointer.
+        static char sWindowPosEnv[64];
+        sprintf(sWindowPosEnv, "SDL_VIDEO_WINDOW_POS=%d,%d", lBorderlessX, lBorderlessY);
+        SDL_putenv(sWindowPosEnv);
     }
 #endif
 
@@ -374,6 +389,12 @@ bool cLowLevelGraphicsSDL::Init(int alWidth, int alHeight, int alBpp, bool abFul
     // update with the screen size ACTUALLY obtained
     mvScreenSize = cVector2l(mpScreen->w, mpScreen->h);
 #ifdef _WIN32
+    if(abBorderless)
+    {
+        //Only for this window, an "=" alone removes it.
+        SDL_putenv("SDL_VIDEO_WINDOW_POS=");
+    }
+
     //////////////////////////////
     // Set up window position
     if(abFullscreen == false)
@@ -385,7 +406,8 @@ bool cLowLevelGraphicsSDL::Init(int alWidth, int alHeight, int alBpp, bool abFul
         {
             if(abBorderless)
             {
-                SetWindowPos(pInfo.window, HWND_TOP, 0, 0, alWidth, alHeight, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+                //The window is there already, this makes sure of it (and of its style).
+                SetWindowPos(pInfo.window, HWND_TOP, lBorderlessX, lBorderlessY, alWidth, alHeight, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
             }
             else if(avWindowPos.x >= 0 && avWindowPos.y >= 0)
             {
