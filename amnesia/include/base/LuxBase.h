@@ -118,6 +118,9 @@ public:
     //ForceHardMode in custom_story_settings.cfg: the story always starts in hard mode,
     //without the check box or a warning.
     bool mbForceHardMode;
+    //DisableSaveButton in custom_story_settings.cfg: the story saves on its own, so the
+    //in-game menu has no Save (hard mode) or Save and exit button.
+    bool mbDisableSaveButton;
 };
 
 typedef std::vector<cLuxCustomStorySettings *> tCustomStorySettingsVec;
@@ -166,6 +169,12 @@ public:
     {
         return mbFullConversionMode;
     }
+    /**
+     * True when the in-game menu has no Save (hard mode) or Save and exit button:
+     * DisableSaveButton in main_init.cfg, or in the custom_story_settings.cfg of the
+     * running custom story or full conversion.
+     */
+    bool SaveButtonDisabled();
     /** Root folder of the running full conversion (with trailing slash), empty if none. */
     const tWString &GetFullConversionRoot()
     {
@@ -323,6 +332,11 @@ public:
     //ForceHardMode in main_init.cfg: Start Game always starts in hard mode, without the
     //Normal / Hard choice (even when AllowHardMode is set).
     bool mbForceHardMode;
+
+    /////////////////////////
+    // Save button (see SaveButtonDisabled)
+    bool mbInitCfgDisableSaveButton;
+    bool mbFullConversionDisableSaveButton;
 
     /////////////////////////
     // Kinda private variables

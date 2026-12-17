@@ -190,6 +190,7 @@ cLuxCustomStorySettings::cLuxCustomStorySettings()
 {
     mbHardModeSupported = false;
     mbForceHardMode = false;
+    mbDisableSaveButton = false;
 }
 
 cLuxCustomStorySettings::cLuxCustomStorySettings(cLuxCustomStorySettings* apStory)
@@ -210,6 +211,7 @@ cLuxCustomStorySettings::cLuxCustomStorySettings(cLuxCustomStorySettings* apStor
 
     mbHardModeSupported = apStory->mbHardModeSupported;
     mbForceHardMode = apStory->mbForceHardMode;
+    mbDisableSaveButton = apStory->mbDisableSaveButton;
 }
 
 cLuxCustomStorySettings::~cLuxCustomStorySettings()
@@ -346,6 +348,9 @@ bool cLuxCustomStorySettings::CreateFromPath(const tWString& asPath)
         {
             mbHardModeSupported = true;
         }
+
+        // The story has its own way of saving (a save book, autosaves...)
+        mbDisableSaveButton = pCustomStoryCfg->GetBool("Main", "DisableSaveButton", false);
     }
     else
     {
@@ -445,6 +450,9 @@ cLuxBase::cLuxBase()
     mbHardMode = false;
     mbAllowHardMode = false;
     mbForceHardMode = false;
+
+    mbInitCfgDisableSaveButton = false;
+    mbFullConversionDisableSaveButton = false;
 }
 
 //-----------------------------------------------------------------------
@@ -814,6 +822,7 @@ bool cLuxBase::InitApp()
     msGameName = pInitCfg->GetString("Variables", "GameName", "");
     mbAllowHardMode = pInitCfg->GetBool("Variables", "AllowHardMode", false);
     mbForceHardMode = pInitCfg->GetBool("Variables", "ForceHardMode", false);
+    mbInitCfgDisableSaveButton = pInitCfg->GetBool("Variables", "DisableSaveButton", false);
 
     //Start map
     msStartMapFile = pInitCfg->GetString("StartMap", "File", "");
@@ -976,6 +985,7 @@ bool cLuxBase::ParseFullConversionCommandLine(const tString& asArgs)
         if(pStoryCfg->Load())
         {
             sInitCfgFile = pStoryCfg->GetString("Main", "InitCfgFile", "");
+            mbFullConversionDisableSaveButton = pStoryCfg->GetBool("Main", "DisableSaveButton", false);
         }
         hplDelete(pStoryCfg);
     }
@@ -1112,6 +1122,18 @@ void cLuxBase::LoadResourceDirs()
     //core models and core textures: atrim's shaders differ from vanilla, and old copies shipped
     //with a story would break rendering.
     pResources->GetFileSearcher()->AddProtectedDirectory(_W("core"));
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxBase::SaveButtonDisabled()
+{
+    if(mbInitCfgDisableSaveButton || mbFullConversionDisableSaveButton)
+    {
+        return true;
+    }
+
+    return mpCustomStory && mpCustomStory->mbDisableSaveButton;
 }
 
 //-----------------------------------------------------------------------

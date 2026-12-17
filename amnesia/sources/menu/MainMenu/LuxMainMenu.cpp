@@ -1124,9 +1124,10 @@ void cLuxMainMenu::CreateTopMenuGui()
 
     ///////////////
     // HARDMODE
-    // Save game
+    // Save game (not when the mod has its own way of saving, DisableSaveButton)
     if (gpBase->mbPTestActivated == false &&
             gpBase->mbHardMode &&
+            gpBase->SaveButtonDisabled() == false &&
             gpBase->mpMapHandler->MapIsLoaded() == true)
     {
         ////////////////////////////
@@ -1244,7 +1245,9 @@ void cLuxMainMenu::CreateTopMenuGui()
         pLabel = mpGuiSet->CreateWidgetLabel(vPos, 0, kTranslate("MainMenu", "ExitToMainMenu"));
         pPressCallback = kGuiCallback(PressExitToMainMenu);
 
-        if(gpBase->mbPTestActivated == false && gpBase->mpPlayer->IsDead() == false && gpBase->mbHardMode == false)
+        //Save and exit, not when the mod has its own way of saving (DisableSaveButton)
+        if(gpBase->mbPTestActivated == false && gpBase->mpPlayer->IsDead() == false && gpBase->mbHardMode == false &&
+                gpBase->SaveButtonDisabled() == false)
         {
             // Set up label right above
             SetupTopMenuLabel(pLabel, pPressCallback);
