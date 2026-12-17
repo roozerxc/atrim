@@ -16,6 +16,7 @@
 - Added auto-repeat when holding a D-pad or analog stick direction in menus
 - Added `CreateRope` script function from Amnesia: Remodded 1.2, creating ropes that are kept in save games and when returning to the map
 - Added debug settings for tracking down disappearing objects in the `GraphicsAdvanced` section of `main_settings.cfg`: `DebugDisableCulling`, `DebugGBufferDepthLessEqual`, `DebugLogFrameOnScreenshot`, `DebugVerifyVertexState` and `DebugVanishDetector`
+- Added `DisableSaveButton` setting in a custom story's `custom_story_settings.cfg` and a full conversion's `main_init.cfg` (`Variables`), for mods with their own way of saving: it removes Save and exit from the in-game menu, and in hard mode the Save button and its tinderbox cost reminder
 - Added energy conserving specular option (`SpecularModel` in `main_settings.cfg`), using normalized Blinn-Phong with Schlick's Fresnel for brighter glossy highlights and stronger reflections at grazing angles (off by default)
 - Added engine frame profiler with render trace, spike logging, and sound and shader warming scopes (`F8` in the debug toolbar)
 - Added engine startup self-test for the deferred light fragment shader on older video cards
@@ -26,6 +27,7 @@
 - Added FLAC support for sounds and music, and streaming for WAV and FLAC files (high sample rate and multichannel files keep the same buffered time as Ogg streams)
 - Added GPU skinning for animated meshes, enabled automatically on newer video cards
 - Added grid shadow filter (`ShadowFilter` in `main_settings.cfg`), a smooth, noise-free alternative to the vanilla soft shadows (off by default)
+- Added hard mode settings for custom stories in `custom_story_settings.cfg`: `HardModeSupported="true"` starts the story in hard mode without the warning, and `ForceHardMode="true"` hides the Enable Hard Mode checkbox and always starts the story in hard mode; full conversions can also set `ForceHardMode` in their `main_init.cfg` (`Variables`), which skips the Normal / Hard mode choice and always starts a new game in hard mode, whether `AllowHardMode` is set or not
 - Added hardware depth G-buffer mode (`GBufferMode` 2 in `main_settings.cfg`) with a startup self-test
 - Added hemisphere ambient for box lights: the `SetBoxLightGroundColor` script function gives downward facing surfaces a different color than upward facing ones, and `AmbientShading` in `main_settings.cfg` gives it to every box light in vanilla maps (off by default, kept in save games, needs the G-buffer normals)
 - Added HPL3-style script types: `cVector3f` (with its operators, `Length`, `SqrLength`, `Normalize` and `ToString`, and the `cMath_Vector3Dot`, `cMath_Vector3Cross`, `cMath_Vector3Normalize`, `cMath_Vector3Dist`, `cMath_Vector3DistSqr` and `cMath_Vector3Lerp` functions), `cEntity` (`IsValid`, `GetID`, `GetName`, `GetEntityType`, `IsActive`, `SetActive` and `GetPosition`), `Map_GetEntity`, `Map_GetEntityByID`, `Player_GetPosition`, `Player_GetFeetPosition` and `Player_GetCameraPosition`
