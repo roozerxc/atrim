@@ -27,6 +27,41 @@ class iMutex;
 
 //------------------------------------------------------
 
+/**
+ * Frame time statistics: average and the 1% / 0.1% lows of the frames added since Reset.
+ * Lows are the average frame rate of the slowest 1% / 0.1% of the frames (not a percentile).
+ * Frame times are kept in a 10 us histogram up to 100 ms, longer frames are kept exactly.
+ */
+class cFrameStats
+{
+public:
+    cFrameStats();
+
+    void Reset();
+    void AddFrame(double adSeconds);
+
+    size_t GetFrameCount() const
+    {
+        return mlFrameCount;
+    }
+    double GetTotalTime() const
+    {
+        return mdTotalTime;
+    }
+
+    double GetAverageFrameTime() const;
+    double GetAverageFPS() const;
+    double GetLowFPS(double adFraction) const;
+
+private:
+    std::vector<unsigned int> mvHistogram;
+    std::vector<double> mvLongFrames;
+    size_t mlFrameCount;
+    double mdTotalTime;
+};
+
+//---------------------------------------------------
+
 class cFPSCounter
 {
 public:
@@ -39,8 +74,8 @@ public:
 private:
     iLowLevelSystem *mpLowLevelSystem;
     int mlFramecounter;
-    float mfFrametimestart;
-    float mfFrametime;
+    double mdFrametimestart;
+    double mdFrametime;
 };
 
 //---------------------------------------------------
@@ -96,11 +131,21 @@ public:
 
     /**
      * Call when current frame is not a real gameplay frame (loading screens etc).
-     * Frame should be left out of the 1% / 0.1% average low statistics.
+     * Frame is left out of the frame statistics and the frame profiler.
+     * Frames outside the "Default" updater container (menus, journal, inventory, load screen)
+     * and frames without window focus are left out without this call.
      */
     void MarkFrameAsNonGameplay()
     {
         mbNonGameplayFrame = true;
+    }
+
+    /**
+     * Statistics of the gameplay frames of this session.
+     */
+    const cFrameStats& GetSessionFrameStats() const
+    {
+        return mSessionFrameStats;
     }
 
     cScene *GetScene()
@@ -265,7 +310,10 @@ private:
     double mdFrameLimitPeriod;
     double mdNextFrameDeadline;
 
+    cFrameStats mSessionFrameStats;
+
     void WaitForFrameLimit();
+    bool IsGameplayContainer();
 
     iLowLevelEngineSetup *mpGameSetup;
     cUpdater *mpUpdater;

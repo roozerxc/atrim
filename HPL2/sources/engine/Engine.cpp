@@ -50,30 +50,142 @@ cFPSCounter::cFPSCounter(iLowLevelSystem* apLowLevelSystem)
     mfFPS = 60;
 
     mlFramecounter = 0;
-    mfFrametimestart = 0;
-    mfFrametime = 0;
+    mdFrametimestart = 0;
+    mdFrametime = 0;
 
     mfUpdateRate = 1;
 
     mpLowLevelSystem = apLowLevelSystem;
 
-    mfFrametimestart = (float)cPlatform::GetApplicationTimeX();
+    //Kept in double: a float clock loses sub ms precision after an hour or so of play
+    mdFrametimestart = cPlatform::GetApplicationTimeX();
 }
 
 void cFPSCounter::AddFrame()
 {
     mlFramecounter++;
 
-    mfFrametime = (float)cPlatform::GetApplicationTimeX() - mfFrametimestart;
+    mdFrametime = cPlatform::GetApplicationTimeX() - mdFrametimestart;
 
     // update the timer
-    if(mfFrametime >= mfUpdateRate)
+    if(mdFrametime >= (double)mfUpdateRate)
     {
-        mfFPS = ((float)mlFramecounter) / mfFrametime;
+        mfFPS = (float)((double)mlFramecounter / mdFrametime);
         mlFramecounter = 0;
 
-        mfFrametimestart += mfFrametime;
+        mdFrametimestart += mdFrametime;
     }
+}
+
+//////////////////////////////////////////////////////////////////////////
+// FRAME STATS
+//////////////////////////////////////////////////////////////////////////
+
+//Histogram in 10 us steps up to 100 ms, longer frames are kept exactly
+static const int kFrameStatsBuckets = 10000;
+static const double kFrameStatsBucketsPerSec = 100000.0;
+
+//-----------------------------------------------------------------------
+
+cFrameStats::cFrameStats()
+{
+    Reset();
+}
+
+//-----------------------------------------------------------------------
+
+void cFrameStats::Reset()
+{
+    mvHistogram.assign((size_t)kFrameStatsBuckets, 0u);
+    mvLongFrames.clear();
+    mlFrameCount = 0;
+    mdTotalTime = 0.0;
+}
+
+//-----------------------------------------------------------------------
+
+void cFrameStats::AddFrame(double adSeconds)
+{
+    if(adSeconds <= 0.0)
+    {
+        return;
+    }
+
+    ++mlFrameCount;
+    mdTotalTime += adSeconds;
+
+    //Compare before the cast so a huge time can not overflow the int
+    double dBucket = adSeconds * kFrameStatsBucketsPerSec;
+    if(dBucket < (double)kFrameStatsBuckets)
+    {
+        mvHistogram[(int)dBucket]++;
+    }
+    else
+    {
+        mvLongFrames.push_back(adSeconds);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+double cFrameStats::GetAverageFrameTime() const
+{
+    return mlFrameCount > 0 ? mdTotalTime / (double)mlFrameCount : 0.0;
+}
+
+double cFrameStats::GetAverageFPS() const
+{
+    //Frames over time, not the mean of per frame rates
+    return mdTotalTime > 0.0 ? (double)mlFrameCount / mdTotalTime : 0.0;
+}
+
+//-----------------------------------------------------------------------
+
+double cFrameStats::GetLowFPS(double adFraction) const
+{
+    if(mlFrameCount == 0)
+    {
+        return 0.0;
+    }
+
+    size_t lWorstCount = (size_t)((double)mlFrameCount * adFraction);
+    if(lWorstCount < 1)
+    {
+        lWorstCount = 1;
+    }
+
+    double dWorstSum = 0.0;
+    size_t lCounted = 0;
+
+    //Long frames first (they are the slowest), slowest first
+    std::vector<double> vLongFrames(mvLongFrames);
+    std::sort(vLongFrames.begin(), vLongFrames.end());
+    for(size_t i = vLongFrames.size(); i > 0 && lCounted < lWorstCount; --i)
+    {
+        dWorstSum += vLongFrames[i - 1];
+        ++lCounted;
+    }
+
+    //Then the histogram from the slow end, using the middle of each bucket
+    for(int i = kFrameStatsBuckets - 1; i >= 0 && lCounted < lWorstCount; --i)
+    {
+        size_t lInBucket = mvHistogram[i];
+        if(lInBucket == 0)
+        {
+            continue;
+        }
+
+        size_t lTake = lWorstCount - lCounted;
+        if(lTake > lInBucket)
+        {
+            lTake = lInBucket;
+        }
+
+        dWorstSum += (double)lTake * (((double)i + 0.5) / kFrameStatsBucketsPerSec);
+        lCounted += lTake;
+    }
+
+    return dWorstSum > 0.0 ? (double)lWorstCount / dWorstSum : 0.0;
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -390,18 +502,17 @@ void cEngine::Run()
 {
     bool bGameWasFocused = true;
 
-    double dAverageFPS = 0.0;
     double dLastLogClearedTime = 0.0;
     const double kLogClearedInterval = 1.0;
 
-    size_t iTotalFrames = 0; // Every frame i saw in the game!
-    size_t iGameplayFrames = 0; // Only frames actually drawn during gameplay
-
-    //Frame time histogram in 10 us steps up to 100 ms
-    const int kFrameHgBuckets = 10000;
-    std::vector<unsigned int> vFrameTimeHg(kFrameHgBuckets, 0);
-    std::vector<double> vLongFrames;
-    double dTempTime = cPlatform::GetApplicationTimeX();
+    //Frame statistics only count gameplay frames (see MarkFrameAsNonGameplay). After a
+    //non-gameplay frame (load, menu, alt-tab) the first frames back in the game are left out
+    //too, so the hitch of drawing the world again does not count as a gameplay frame.
+    const double kStatsSettleTime = 0.5;
+    double dStatsSettleLeft = kStatsSettleTime;
+    bool bLastFrameWasGameplay = false;
+    bool bLastFrameWasSynced = false;
+    mSessionFrameStats.Reset();
 
     //Log line that ends user init.
     Log("--------------------------------------------------------\n\n");
@@ -431,23 +542,26 @@ void cEngine::Run()
         const double dNewTime = cPlatform::GetApplicationTimeX();
         double dRawFrameTime = dNewTime - dCurrentTime;
 
-        ++iTotalFrames;
-
-        if(dRawFrameTime > 0.0 && mbNonGameplayFrame == false)
+        //The time measured here is the duration of the last frame
+        if(bLastFrameWasGameplay == false)
         {
-            ++iGameplayFrames;
-
-            int lBucket = (int)(dRawFrameTime * 100000.0);
-            if(lBucket < kFrameHgBuckets)
+            dStatsSettleLeft = kStatsSettleTime;
+        }
+        else if(dRawFrameTime > 0.0)
+        {
+            if(dStatsSettleLeft > 0.0)
             {
-                vFrameTimeHg[lBucket]++;
+                dStatsSettleLeft -= dRawFrameTime;
             }
-            else
+            else if(bLastFrameWasSynced == false)
             {
-                vLongFrames.push_back(dRawFrameTime);
+                //Frame profiler synced frames wait for the GPU after every section, their time
+                //says nothing about the real frame rate.
+                mSessionFrameStats.AddFrame(dRawFrameTime);
             }
         }
         mbNonGameplayFrame = false;
+        const bool bFrameStartedInGameplay = IsGameplayContainer();
 
         dFrameTime = std::max(0.0, dRawFrameTime);
 
@@ -613,10 +727,7 @@ void cEngine::Run()
         {
             HPL_PROFILE_SCOPE_GPU("SwapBuffers");
 
-            START_TIMING(FlushRender)
-            mpGraphics->GetLowLevel()->FlushRendering();
-            STOP_TIMING(FlushRender)
-
+            //No glFlush first, the buffer swap flushes by itself
             START_TIMING(SwapBuffers)
             mpGraphics->GetLowLevel()->SwapBuffers();
             STOP_TIMING(SwapBuffers)
@@ -627,8 +738,14 @@ void cEngine::Run()
             mpUpdater->RunMessage(eUpdateableMessage_OnPostBufferSwap);
         }
 
-        //Loading screens and such are left out of the profile
-        cFrameProfiler::EndFrame(mbNonGameplayFrame);
+        //Gameplay frame: all of it ran in the game (not a menu, journal, inventory or load
+        //screen, checked at both ends since the container can change mid frame), with
+        //focus, and nothing marked it. Loading screens and such are left out of the profile.
+        bLastFrameWasGameplay = mbNonGameplayFrame == false && bGameHasFocus &&
+                                bFrameStartedInGameplay && IsGameplayContainer();
+        //Read before EndFrame, which switches between the plain and synced windows
+        bLastFrameWasSynced = cFrameProfiler::InSyncedWindow();
+        cFrameProfiler::EndFrame(bLastFrameWasGameplay == false);
 
         mpFPSCounter->AddFrame();
 
@@ -640,58 +757,21 @@ void cEngine::Run()
     Log("Statistics\n");
     Log("--------------------------------------------------------\n");
 
-    double dTime = cPlatform::GetApplicationTimeX() - dTempTime;
-    dAverageFPS = iTotalFrames / dTime;
-
-    Log(" Average FrameTime: %.1f ms\n", (1.0 / dAverageFPS) * 1000.0);
-    Log(" Average Framerate: %.1f FPS\n", dAverageFPS);
-
-    if(iGameplayFrames > 0)
+    //Gameplay frames only, menus, loading and frames without focus are not in here
+    const cFrameStats &stats = mSessionFrameStats;
+    if(stats.GetFrameCount() > 0)
     {
-        // Count both 1 and .1% low frame times of the whole session, worst first
-        size_t iWorstCount01  = std::max((size_t)1, (size_t)(iGameplayFrames * 0.01));
-        double dWorstSum01 = 0.0;
-
-        size_t iWorstCount001 = std::max((size_t)1, (size_t)(iGameplayFrames * 0.001));
-        double dWorstSum001 = 0.0;
-
-        size_t iCountedFrames = 0;
-
-        std::sort(vLongFrames.begin(), vLongFrames.end());
-        for(int i = (int)vLongFrames.size() - 1; i >= 0 && iCountedFrames < iWorstCount01; --i)
-        {
-            dWorstSum01 += vLongFrames[i];
-            if(iCountedFrames < iWorstCount001)
-            {
-                dWorstSum001 += vLongFrames[i];
-            }
-            iCountedFrames++;
-        }
-
-        for(int i = kFrameHgBuckets - 1; i >= 0 && iCountedFrames < iWorstCount01; --i)
-        {
-            unsigned int iFramesInBucket = vFrameTimeHg[i];
-
-            //Middle of the 10 us bucket
-            double dSeconds = ((double)i + 0.5) / 100000.0;
-
-            while(iFramesInBucket > 0 && iCountedFrames < iWorstCount01)
-            {
-                dWorstSum01 += dSeconds;
-                if(iCountedFrames < iWorstCount001)
-                {
-                    dWorstSum001 += dSeconds;
-                }
-                iCountedFrames++;
-                iFramesInBucket--;
-            }
-        }
-
-        double dAvgWorst01 = dWorstSum01 / iWorstCount01;
-        double dAvgWorst001 = dWorstSum001 / iWorstCount001;
-
-        Log("      1%% Framerate: %.1f FPS\n", 1.0 / dAvgWorst01);
-        Log("    0.1%% Framerate: %.1f FPS\n", 1.0 / dAvgWorst001);
+#ifdef _DEBUG
+        Log("   Gameplay Frames: %u (%.1f s)\n", (unsigned int)stats.GetFrameCount(), stats.GetTotalTime());
+#endif
+        Log(" Average FrameTime: %.2f ms\n", stats.GetAverageFrameTime() * 1000.0);
+        Log(" Average Framerate: %.1f FPS\n", stats.GetAverageFPS());
+        Log("  1%% Low Framerate: %.1f FPS\n", stats.GetLowFPS(0.01));
+        Log("0.1%% Low Framerate: %.1f FPS\n", stats.GetLowFPS(0.001));
+    }
+    else
+    {
+        Log(" No gameplay frames\n");
     }
 
     Log("--------------------------------------------------------\n\n");
@@ -767,6 +847,14 @@ void cEngine::WaitForFrameLimit()
     {
         dNow = cPlatform::GetApplicationTimeX();
     }
+}
+
+//-----------------------------------------------------------------------
+
+bool cEngine::IsGameplayContainer()
+{
+    //"Default" is the engine's own container (the game world), menus and screens use others
+    return mpUpdater->GetCurrentContainerName() == "Default";
 }
 
 //-----------------------------------------------------------------------
