@@ -266,10 +266,13 @@ void cLuxMainMenu_CustomStory::SetCurrentStory(cLuxCustomStorySettings* apStory)
     mpLDesc->SetText(sDescription);
     UpdateDescriptionSize();
 
-    //Every story starts unticked
+    //Every story starts unticked. A story that forces hard mode has no check
+    //box, so it looks like a normal start.
     if(mpCBHardMode)
     {
         mpCBHardMode->SetChecked(false, false);
+        mpCBHardMode->SetVisible(mpStory->mbForceHardMode == false);
+        mpCBHardMode->SetEnabled(mpStory->mbForceHardMode == false);
     }
 
     ////////////////////////////////////////////////////
@@ -389,13 +392,20 @@ void cLuxMainMenu_CustomStory::SetUpFocusNavigation()
     ////////////////////////////////////////////////////
     // The buttons are a column on the right, and which ones are shown
     // depends on the story having saves. The hard mode check box is
-    // bottom left, under the description.
+    // bottom left, under the description, and hidden when the story
+    // forces hard mode.
+    iWidget* pCBHardMode = mpCBHardMode;
+    if(mpStory && mpStory->mbForceHardMode)
+    {
+        pCBHardMode = NULL;
+    }
+
     std::vector<iWidget*> vActive;
     for(size_t i = 0; i < mvButtons.size(); ++i)
     {
         mvButtons[i]->SetFocusNavigation(eUIArrow_Up, NULL);
         mvButtons[i]->SetFocusNavigation(eUIArrow_Down, NULL);
-        mvButtons[i]->SetFocusNavigation(eUIArrow_Left, mpCBHardMode);
+        mvButtons[i]->SetFocusNavigation(eUIArrow_Left, pCBHardMode);
 
         if(ButtonIsActive(i))
         {
@@ -415,11 +425,11 @@ void cLuxMainMenu_CustomStory::SetUpFocusNavigation()
         }
     }
 
-    if(mpCBHardMode && vActive.empty() == false)
+    if(pCBHardMode && vActive.empty() == false)
     {
-        vActive.back()->SetFocusNavigation(eUIArrow_Down, mpCBHardMode);
-        mpCBHardMode->SetFocusNavigation(eUIArrow_Up, vActive.back());
-        mpCBHardMode->SetFocusNavigation(eUIArrow_Right, vActive.front());
+        vActive.back()->SetFocusNavigation(eUIArrow_Down, pCBHardMode);
+        pCBHardMode->SetFocusNavigation(eUIArrow_Up, vActive.back());
+        pCBHardMode->SetFocusNavigation(eUIArrow_Right, vActive.front());
     }
 }
 
@@ -521,8 +531,26 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_CustomStory, HardModeWarningCallback);
 bool cLuxMainMenu_CustomStory::PressStart(iWidget* apWidget, const cGuiMessageData& aData)
 {
     //////////////////////////////////////////////////////
+    // The story forces hard mode: start it like a normal story, no questions
+    if(mpStory && mpStory->mbForceHardMode)
+    {
+        StartStory(true);
+        return true;
+    }
+
+    bool bHardMode = mpCBHardMode && mpCBHardMode->IsChecked();
+
+    //////////////////////////////////////////////////////
+    // The story was made for hard mode, no need to warn
+    if(bHardMode && mpStory && mpStory->mbHardModeSupported)
+    {
+        StartStory(true);
+        return true;
+    }
+
+    //////////////////////////////////////////////////////
     // Warn first before starting custom in hard mode
-    if(mpCBHardMode && mpCBHardMode->IsChecked())
+    if(bHardMode)
     {
         tWString sText = kTranslate("CustomStory", "HardModeWarning");
         if(sText == _W(""))

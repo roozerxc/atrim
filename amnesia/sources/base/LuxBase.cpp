@@ -188,6 +188,8 @@ void ProgLog(eLuxProgressLogLevel aLevel, const tString& asMessage)
 
 cLuxCustomStorySettings::cLuxCustomStorySettings()
 {
+    mbHardModeSupported = false;
+    mbForceHardMode = false;
 }
 
 cLuxCustomStorySettings::cLuxCustomStorySettings(cLuxCustomStorySettings* apStory)
@@ -205,6 +207,9 @@ cLuxCustomStorySettings::cLuxCustomStorySettings(cLuxCustomStorySettings* apStor
     msStartPos = apStory->msStartPos;
 
     msInitCfgFile = apStory->msInitCfgFile;
+
+    mbHardModeSupported = apStory->mbHardModeSupported;
+    mbForceHardMode = apStory->mbForceHardMode;
 }
 
 cLuxCustomStorySettings::~cLuxCustomStorySettings()
@@ -316,6 +321,31 @@ bool cLuxCustomStorySettings::CreateFromPath(const tWString& asPath)
 
         msExtraLangFilePrefix = pCustomStoryCfg->GetString("Main", "ExtraLangFilePrefix", "extra_");
         msDefaultExtraLanguage = pCustomStoryCfg->GetString("Main", "DefaultExtraLangFile", gpBase->msDefaultGameLanguage);
+
+        ///////////////////////////
+        // Hard mode: most stories are not made for it, so the player is warned
+        // unless the story says it supports it. A story that forces it always
+        // starts in hard mode.
+        mbHardModeSupported = pCustomStoryCfg->GetBool("Main", "HardModeSupported", false);
+        mbForceHardMode = pCustomStoryCfg->GetBool("Main", "ForceHardMode", false);
+
+        // A full conversion can also force it in its own main_init.cfg, which
+        // decides it once it runs. Read it here too, so the custom story window
+        // already hides the check box and does not warn.
+        if(mbForceHardMode == false && IsFullConversion())
+        {
+            cConfigFile* pInitCfg = hplNew(cConfigFile, (msStoryRootFolder + cString::To16Char(msInitCfgFile)));
+            if(pInitCfg->Load())
+            {
+                mbForceHardMode = pInitCfg->GetBool("Variables", "ForceHardMode", false);
+            }
+            hplDelete(pInitCfg);
+        }
+
+        if(mbForceHardMode)
+        {
+            mbHardModeSupported = true;
+        }
     }
     else
     {
@@ -414,6 +444,7 @@ cLuxBase::cLuxBase()
     // HARDMODE
     mbHardMode = false;
     mbAllowHardMode = false;
+    mbForceHardMode = false;
 }
 
 //-----------------------------------------------------------------------
@@ -782,6 +813,7 @@ bool cLuxBase::InitApp()
     //Various variables
     msGameName = pInitCfg->GetString("Variables", "GameName", "");
     mbAllowHardMode = pInitCfg->GetBool("Variables", "AllowHardMode", false);
+    mbForceHardMode = pInitCfg->GetBool("Variables", "ForceHardMode", false);
 
     //Start map
     msStartMapFile = pInitCfg->GetString("StartMap", "File", "");

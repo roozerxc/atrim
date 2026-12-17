@@ -88,7 +88,7 @@ public:
     /**
      * Starts a new game using the custom settings.
      * NOTE: Should be called from a copied object, NEVER from one in the Custom Story List window!!
-     * \param abHardMode Only when the player asked for it in the custom story window (stories are not made for it).
+     * \param abHardMode When the player asked for it in the custom story window, or the story forces it (ForceHardMode).
      */
     bool StartGame(bool abHardMode = false);
 
@@ -111,6 +111,13 @@ public:
     {
         return msInitCfgFile != "";
     }
+
+    //HardModeSupported in custom_story_settings.cfg: the story was made with hard mode
+    //in mind, so starting it in hard mode does not warn.
+    bool mbHardModeSupported;
+    //ForceHardMode in custom_story_settings.cfg: the story always starts in hard mode,
+    //without the check box or a warning.
+    bool mbForceHardMode;
 };
 
 typedef std::vector<cLuxCustomStorySettings *> tCustomStorySettingsVec;
@@ -313,6 +320,9 @@ public:
     // HARDMODE
     bool mbHardMode;
     bool mbAllowHardMode;
+    //ForceHardMode in main_init.cfg: Start Game always starts in hard mode, without the
+    //Normal / Hard choice (even when AllowHardMode is set).
+    bool mbForceHardMode;
 
     /////////////////////////
     // Kinda private variables

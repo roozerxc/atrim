@@ -1680,8 +1680,10 @@ bool cLuxMainMenu::PressStartGame(iWidget* apWidget, const cGuiMessageData& aDat
 
     /////////////
     //HARDMODE
-
-    if (gpBase->mbAllowHardMode == true && gpBase->mpCustomStory == 0)
+    // ForceHardMode in main_init.cfg: no Normal / Hard choice, even with
+    // AllowHardMode. It looks like a normal start (ClickedStartGamePopup sets
+    // hard mode).
+    if (gpBase->mbAllowHardMode == true && gpBase->mbForceHardMode == false && gpBase->mpCustomStory == 0)
     {
         SetWindowActive(eLuxMainMenuWindow_StartGame);
         gpBase->mbHardMode = false;
@@ -1716,6 +1718,13 @@ bool cLuxMainMenu::ClickedStartGamePopup(iWidget* apWidget, const cGuiMessageDat
     if(bStartGame)
     {
         gpBase->SetCustomStory(NULL);
+
+        // ForceHardMode in main_init.cfg, whatever AllowHardMode says
+        if(gpBase->mbForceHardMode)
+        {
+            gpBase->mbHardMode = true;
+        }
+
         ExitMenu(eLuxMainMenuExit_StartGame);
     }
     else
