@@ -6,7 +6,7 @@
 #include "LuxPlayer.h"
 
 #include <angelscript.h>
-#include "impl/scriptstring.h"
+#include "impl/AngelScript/scriptstring.h"
 #include <new>
 
 //////////////////////////////////////////////////////////////////////////

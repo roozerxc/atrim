@@ -1,6 +1,6 @@
 #include "scene/LightSpot.h"
 
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 #include "math/Math.h"
 #include "math/Frustum.h"
 #include "resources/TextureManager.h"

@@ -1,6 +1,6 @@
 #include "scene/ParticleSystem.h"
 
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 
 #include "system/String.h"
 

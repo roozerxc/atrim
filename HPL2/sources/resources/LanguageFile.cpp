@@ -2,7 +2,7 @@
 #include "system/String.h"
 #include "system/LowLevelSystem.h"
 #include "resources/FileSearcher.h"
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 
 #include "resources/Resources.h"
 #include "resources/FileSearcher.h"

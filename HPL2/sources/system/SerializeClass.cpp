@@ -10,7 +10,7 @@
 #include "math/MathTypes.h"
 #include "system/Container.h"
 
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 
 #include "resources/BinaryBuffer.h"
 

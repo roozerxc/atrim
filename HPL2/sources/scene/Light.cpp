@@ -3,7 +3,7 @@
 
 #include "system/String.h"
 
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 
 
 #include "system/LowLevelSystem.h"

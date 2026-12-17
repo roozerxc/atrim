@@ -9,7 +9,7 @@
 #include "math/Math.h"
 
 
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 
 #include <algorithm>
 

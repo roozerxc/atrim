@@ -15,7 +15,7 @@
 #include "resources/LowLevelResources.h"
 #include "resources/XmlDocument.h"
 
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 
 
 

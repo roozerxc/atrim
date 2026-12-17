@@ -1,6 +1,6 @@
 #include "scene/Beam.h"
 
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 
 #include "math/Math.h"
 #include "system/String.h"

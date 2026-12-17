@@ -43,7 +43,7 @@
 			<Tool
 				Name="VCCLCompilerTool"
 				UseUnicodeResponseFiles="false"
-				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\CompatSnprintf.h&quot;"
+				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\Compatibility\CompatSnprintf.h&quot;"
 				Optimization="0"
 				InlineFunctionExpansion="0"
 				EnableIntrinsicFunctions="false"
@@ -141,7 +141,7 @@
 			<Tool
 				Name="VCCLCompilerTool"
 				UseUnicodeResponseFiles="false"
-				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\CompatSnprintf.h&quot;"
+				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\Compatibility\CompatSnprintf.h&quot;"
 				Optimization="0"
 				InlineFunctionExpansion="0"
 				EnableIntrinsicFunctions="false"
@@ -239,7 +239,7 @@
 			<Tool
 				Name="VCCLCompilerTool"
 				UseUnicodeResponseFiles="false"
-				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\CompatSnprintf.h&quot;"
+				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\Compatibility\CompatSnprintf.h&quot;"
 				Optimization="2"
 				InlineFunctionExpansion="2"
 				EnableIntrinsicFunctions="true"
@@ -345,7 +345,7 @@
 			<Tool
 				Name="VCCLCompilerTool"
 				UseUnicodeResponseFiles="false"
-				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\CompatSnprintf.h&quot;"
+				AdditionalOptions="/MP /FI&quot;..\..\HPL2\include\impl\Compatibility\CompatSnprintf.h&quot;"
 				Optimization="2"
 				InlineFunctionExpansion="2"
 				EnableIntrinsicFunctions="true"

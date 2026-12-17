@@ -6,7 +6,7 @@
 #include "system/LowLevelSystem.h"
 #include "system/String.h"
 
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 
 namespace hpl
 {

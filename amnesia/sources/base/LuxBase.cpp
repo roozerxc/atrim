@@ -84,7 +84,7 @@
 #include "impl/PlatformBuildID.h"
 
 #ifdef _WIN32
-#include "impl/PlatformWin32.h"
+#include "impl/Win32/PlatformWin32.h"
 #endif
 
 //////////////////////////////////////////////////////////////////////////

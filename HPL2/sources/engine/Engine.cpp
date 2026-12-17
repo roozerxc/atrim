@@ -36,7 +36,7 @@
 #include "system/LowLevelSystem.h"
 #include "engine/LowLevelEngineSetup.h"
 
-#include "impl/SDLEngineSetup.h"
+#include "impl/SDL/SDLEngineSetup.h"
 
 namespace hpl
 {

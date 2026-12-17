@@ -44,7 +44,7 @@
 			<Tool
 				Name="VCCLCompilerTool"
 				UseUnicodeResponseFiles="false"
-				AdditionalOptions="/MP /FI&quot;impl\CompatSnprintf.h&quot;"
+				AdditionalOptions="/MP /FI&quot;impl\Compatibility\CompatSnprintf.h&quot;"
 				Optimization="0"
 				InlineFunctionExpansion="0"
 				EnableIntrinsicFunctions="false"
@@ -123,7 +123,7 @@
 			<Tool
 				Name="VCCLCompilerTool"
 				UseUnicodeResponseFiles="false"
-				AdditionalOptions="/MP /FI&quot;impl\CompatSnprintf.h&quot;"
+				AdditionalOptions="/MP /FI&quot;impl\Compatibility\CompatSnprintf.h&quot;"
 				Optimization="0"
 				InlineFunctionExpansion="0"
 				EnableIntrinsicFunctions="false"
@@ -202,7 +202,7 @@
 			<Tool
 				Name="VCCLCompilerTool"
 				UseUnicodeResponseFiles="false"
-				AdditionalOptions="/MP /FI&quot;impl\CompatSnprintf.h&quot;"
+				AdditionalOptions="/MP /FI&quot;impl\Compatibility\CompatSnprintf.h&quot;"
 				Optimization="2"
 				InlineFunctionExpansion="2"
 				EnableIntrinsicFunctions="true"
@@ -287,7 +287,7 @@
 			<Tool
 				Name="VCCLCompilerTool"
 				UseUnicodeResponseFiles="false"
-				AdditionalOptions="/MP /FI&quot;impl\CompatSnprintf.h&quot;"
+				AdditionalOptions="/MP /FI&quot;impl\Compatibility\CompatSnprintf.h&quot;"
 				Optimization="2"
 				InlineFunctionExpansion="2"
 				EnableIntrinsicFunctions="true"
@@ -1062,299 +1062,259 @@
 		<Filter
 			Name="Impl"
 			>
+			<File
+				RelativePath=".\sources\impl\PlatformBuildID.cpp"
+				>
+			</File>
+			<File
+				RelativePath=".\include\impl\PlatformBuildID.h"
+				>
+			</File>
 			<Filter
-				Name="Engine"
+				Name="AngelScript"
 				>
 				<File
-					RelativePath=".\sources\impl\SDLEngineSetup.cpp"
+					RelativePath=".\sources\impl\AngelScript\scriptbuilder.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\SDLEngineSetup.h"
+					RelativePath=".\include\impl\AngelScript\scriptbuilder.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\AngelScript\scripthelper.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\AngelScript\scripthelper.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\AngelScript\scriptmath.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\AngelScript\scriptmath.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\AngelScript\scriptstring.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\AngelScript\scriptstring.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\AngelScript\scriptstring_utils.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\AngelScript\SqScript.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\AngelScript\SqScript.h"
 					>
 				</File>
 			</Filter>
 			<Filter
-				Name="Graphics"
+				Name="Collada"
 				>
 				<File
-					RelativePath=".\sources\impl\FrameBufferGL.cpp"
+					RelativePath=".\sources\impl\Collada\MeshLoaderCollada.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\FrameBufferGL.h"
+					RelativePath=".\include\impl\Collada\MeshLoaderCollada.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\GLSLProgram.cpp"
+					RelativePath=".\sources\impl\Collada\MeshLoaderColladaHelpers.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\GLSLProgram.h"
+					RelativePath=".\sources\impl\Collada\MeshLoaderColladaLoader.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\GLSLShader.cpp"
+					RelativePath=".\sources\impl\Collada\MeshLoaderMSH.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\GLSLShader.h"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\LowLevelGraphicsIcon.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\LowLevelGraphicsSDL.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\LowLevelGraphicsSDL.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\OcclusionQueryOGL.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\OcclusionQueryOGL.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\PBuffer.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\PBuffer.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\SDLFontData.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\SDLFontData.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\SDLTexture.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\SDLTexture.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\VertexBufferOGL_Array.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\VertexBufferOGL_Array.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\VertexBufferOGL_VBO.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\VertexBufferOGL_VBO.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\VertexBufferOpenGL.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\VertexBufferOpenGL.h"
+					RelativePath=".\include\impl\Collada\MeshLoaderMSH.h"
 					>
 				</File>
 			</Filter>
 			<Filter
-				Name="Input"
+				Name="Devil"
 				>
 				<File
-					RelativePath=".\sources\impl\GamepadSDL.cpp"
+					RelativePath=".\sources\impl\Devil\BitmapLoaderDevil.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\GamepadSDL.h"
+					RelativePath=".\include\impl\Devil\BitmapLoaderDevil.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\GamepadXInput.cpp"
+					RelativePath=".\sources\impl\Devil\BitmapLoaderDevilDDS.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\GamepadXInput.h"
+					RelativePath=".\include\impl\Devil\BitmapLoaderDevilDDS.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\KeyboardSDL.cpp"
+					RelativePath=".\sources\impl\Devil\BitmapLoaderDevilMisc.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\KeyboardSDL.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\LowLevelInputSDL.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\LowLevelInputSDL.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\MouseSDL.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\MouseSDL.h"
+					RelativePath=".\include\impl\Devil\BitmapLoaderDevilMisc.h"
 					>
 				</File>
 			</Filter>
 			<Filter
-				Name="Physics"
+				Name="Newton"
 				>
 				<File
-					RelativePath=".\sources\impl\CharacterBodyNewton.cpp"
+					RelativePath=".\sources\impl\Newton\CharacterBodyNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\CharacterBodyNewton.h"
+					RelativePath=".\include\impl\Newton\CharacterBodyNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\CollideShapeNewton.cpp"
+					RelativePath=".\sources\impl\Newton\CollideShapeNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\CollideShapeNewton.h"
+					RelativePath=".\include\impl\Newton\CollideShapeNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\LowLevelPhysicsNewton.cpp"
+					RelativePath=".\sources\impl\Newton\LowLevelPhysicsNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\LowLevelPhysicsNewton.h"
+					RelativePath=".\include\impl\Newton\LowLevelPhysicsNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PhysicsBodyNewton.cpp"
+					RelativePath=".\sources\impl\Newton\PhysicsBodyNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsBodyNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsBodyNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PhysicsControllerNewton.cpp"
+					RelativePath=".\sources\impl\Newton\PhysicsControllerNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsControllerNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsControllerNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PhysicsJointBallNewton.cpp"
+					RelativePath=".\sources\impl\Newton\PhysicsJointBallNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsJointBallNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsJointBallNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PhysicsJointHingeNewton.cpp"
+					RelativePath=".\sources\impl\Newton\PhysicsJointHingeNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsJointHingeNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsJointHingeNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsJointNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsJointNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PhysicsJointScrewNewton.cpp"
+					RelativePath=".\sources\impl\Newton\PhysicsJointScrewNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsJointScrewNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsJointScrewNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PhysicsJointSliderNewton.cpp"
+					RelativePath=".\sources\impl\Newton\PhysicsJointSliderNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsJointSliderNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsJointSliderNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PhysicsMaterialNewton.cpp"
+					RelativePath=".\sources\impl\Newton\PhysicsMaterialNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsMaterialNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsMaterialNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PhysicsRopeNewton.cpp"
+					RelativePath=".\sources\impl\Newton\PhysicsRopeNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsRopeNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsRopeNewton.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PhysicsWorldNewton.cpp"
+					RelativePath=".\sources\impl\Newton\PhysicsWorldNewton.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PhysicsWorldNewton.h"
+					RelativePath=".\include\impl\Newton\PhysicsWorldNewton.h"
 					>
 				</File>
 			</Filter>
 			<Filter
-				Name="Sound"
+				Name="OpenAL"
 				>
 				<File
-					RelativePath=".\sources\impl\LowLevelSoundOpenAL.cpp"
+					RelativePath=".\sources\impl\OpenAL\LowLevelSoundOpenAL.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\LowLevelSoundOpenAL.h"
+					RelativePath=".\include\impl\OpenAL\LowLevelSoundOpenAL.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\OpenALSoundChannel.cpp"
+					RelativePath=".\sources\impl\OpenAL\OpenALSoundChannel.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\OpenALSoundChannel.h"
+					RelativePath=".\include\impl\OpenAL\OpenALSoundChannel.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\OpenALSoundData.cpp"
+					RelativePath=".\sources\impl\OpenAL\OpenALSoundData.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\OpenALSoundData.h"
+					RelativePath=".\include\impl\OpenAL\OpenALSoundData.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\OpenALSoundEnvironment.cpp"
+					RelativePath=".\sources\impl\OpenAL\OpenALSoundEnvironment.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\OpenALSoundEnvironment.h"
+					RelativePath=".\include\impl\OpenAL\OpenALSoundEnvironment.h"
 					>
 				</File>
 				<Filter
-					Name="OpenAL"
+					Name="OALWrapper"
 					>
 					<File
 						RelativePath=".\depends\include\dr_libs\dr_flac.h"
@@ -1583,98 +1543,70 @@
 				</Filter>
 			</Filter>
 			<Filter
-				Name="System"
+				Name="OpenGL"
 				>
 				<File
-					RelativePath=".\sources\impl\LowLevelSystemSDL.cpp"
+					RelativePath=".\sources\impl\OpenGL\FrameBufferGL.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\LowLevelSystemSDL.h"
+					RelativePath=".\include\impl\OpenGL\FrameBufferGL.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\MutexWin32.cpp"
+					RelativePath=".\sources\impl\OpenGL\GLSLProgram.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\MutexWin32.h"
+					RelativePath=".\include\impl\OpenGL\GLSLProgram.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PlatformBuildID.cpp"
+					RelativePath=".\sources\impl\OpenGL\GLSLShader.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PlatformBuildID.h"
+					RelativePath=".\include\impl\OpenGL\GLSLShader.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\PlatformWin32.cpp"
+					RelativePath=".\sources\impl\OpenGL\OcclusionQueryOGL.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\PlatformWin32.h"
+					RelativePath=".\include\impl\OpenGL\OcclusionQueryOGL.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\scriptbuilder.cpp"
+					RelativePath=".\sources\impl\OpenGL\PBuffer.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\scriptbuilder.h"
+					RelativePath=".\include\impl\OpenGL\PBuffer.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\scripthelper.cpp"
+					RelativePath=".\sources\impl\OpenGL\VertexBufferOGL_Array.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\scripthelper.h"
+					RelativePath=".\include\impl\OpenGL\VertexBufferOGL_Array.h"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\scriptmath.cpp"
+					RelativePath=".\sources\impl\OpenGL\VertexBufferOGL_VBO.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\scriptstring.cpp"
+					RelativePath=".\include\impl\OpenGL\VertexBufferOGL_VBO.h"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\scriptmath.h"
+					RelativePath=".\sources\impl\OpenGL\VertexBufferOpenGL.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\scriptstring.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\scriptstring_utils.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\SqScript.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\SqScript.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\ThreadWin32.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\ThreadWin32.h"
-					>
-				</File>
-				<File
-					RelativePath=".\sources\impl\TimerSDL.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\impl\TimerSDL.h"
+					RelativePath=".\include\impl\OpenGL\VertexBufferOpenGL.h"
 					>
 				</File>
 			</Filter>
@@ -1694,19 +1626,163 @@
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\XmlPugi.cpp"
+					RelativePath=".\sources\impl\pugixml\XmlDocumentPugi.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\XmlPugi.h"
+					RelativePath=".\include\impl\pugixml\XmlDocumentPugi.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\pugixml\XmlPugi.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\pugixml\XmlPugi.h"
 					>
 				</File>
 			</Filter>
 			<Filter
-				Name="Compat"
+				Name="SDL"
 				>
 				<File
-					RelativePath=".\include\impl\CompatSnprintf.h"
+					RelativePath=".\sources\impl\SDL\GamepadSDL.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\GamepadSDL.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\KeyboardSDL.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\KeyboardSDL.h"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\LowLevelGraphicsIcon.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\LowLevelGraphicsSDL.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\LowLevelGraphicsSDL.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\LowLevelInputSDL.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\LowLevelInputSDL.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\LowLevelResourcesSDL.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\LowLevelResourcesSDL.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\LowLevelSystemSDL.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\LowLevelSystemSDL.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\MouseSDL.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\MouseSDL.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\SDLEngineSetup.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\SDLEngineSetup.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\SDLFontData.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\SDLFontData.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\SDLTexture.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\SDLTexture.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\SDL\TimerSDL.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\SDL\TimerSDL.h"
+					>
+				</File>
+			</Filter>
+			<Filter
+				Name="Win32"
+				>
+				<File
+					RelativePath=".\sources\impl\Win32\MutexWin32.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\Win32\MutexWin32.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\Win32\PlatformWin32.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\Win32\PlatformWin32.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\impl\Win32\ThreadWin32.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\Win32\ThreadWin32.h"
+					>
+				</File>
+			</Filter>
+			<Filter
+				Name="Compatibility"
+				>
+				<File
+					RelativePath=".\include\impl\Compatibility\CompatSnprintf.h"
+					>
+				</File>
+			</Filter>
+			<Filter
+				Name="XInput"
+				>
+				<File
+					RelativePath=".\sources\impl\XInput\GamepadXInput.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\XInput\GamepadXInput.h"
 					>
 				</File>
 			</Filter>
@@ -2023,30 +2099,6 @@
 				>
 			</File>
 			<File
-				RelativePath=".\sources\impl\BitmapLoaderDevil.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\include\impl\BitmapLoaderDevil.h"
-				>
-			</File>
-			<File
-				RelativePath=".\sources\impl\BitmapLoaderDevilDDS.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\include\impl\BitmapLoaderDevilDDS.h"
-				>
-			</File>
-			<File
-				RelativePath=".\sources\impl\BitmapLoaderDevilMisc.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\include\impl\BitmapLoaderDevilMisc.h"
-				>
-			</File>
-			<File
 				RelativePath=".\sources\resources\BitmapLoaderHandler.cpp"
 				>
 			</File>
@@ -2131,14 +2183,6 @@
 				>
 			</File>
 			<File
-				RelativePath=".\sources\impl\LowLevelResourcesSDL.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\include\impl\LowLevelResourcesSDL.h"
-				>
-			</File>
-			<File
 				RelativePath=".\sources\resources\MaterialManager.cpp"
 				>
 			</File>
@@ -2151,35 +2195,11 @@
 				>
 			</File>
 			<File
-				RelativePath=".\sources\impl\MeshLoaderCollada.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\include\impl\MeshLoaderCollada.h"
-				>
-			</File>
-			<File
-				RelativePath=".\sources\impl\MeshLoaderColladaHelpers.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\sources\impl\MeshLoaderColladaLoader.cpp"
-				>
-			</File>
-			<File
 				RelativePath=".\sources\resources\MeshLoaderHandler.cpp"
 				>
 			</File>
 			<File
 				RelativePath=".\include\resources\MeshLoaderHandler.h"
-				>
-			</File>
-			<File
-				RelativePath=".\sources\impl\MeshLoaderMSH.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\include\impl\MeshLoaderMSH.h"
 				>
 			</File>
 			<File
@@ -2308,14 +2328,6 @@
 			</File>
 			<File
 				RelativePath=".\include\resources\XmlDocument.h"
-				>
-			</File>
-			<File
-				RelativePath=".\sources\impl\XmlDocumentPugi.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\include\impl\XmlDocumentPugi.h"
 				>
 			</File>
 		</Filter>

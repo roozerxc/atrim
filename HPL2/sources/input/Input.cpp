@@ -9,7 +9,7 @@
 #include "input/ActionMouseButton.h"
 
 #if USE_XINPUT
-#include "impl/GamepadXInput.h"
+#include "impl/XInput/GamepadXInput.h"
 #endif
 
 #include "engine/Engine.h"

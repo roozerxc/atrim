@@ -4,7 +4,7 @@
 #include "LuxMapHandler.h"
 #include "LuxScriptTypes.h"
 
-#include "impl/scriptstring.h"
+#include "impl/AngelScript/scriptstring.h"
 #include <stdio.h>
 #include <stdlib.h>
 

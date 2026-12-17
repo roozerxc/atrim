@@ -425,6 +425,10 @@ HPL2/sources/impl/PlatformBuildID.cpp
 # SDL 1.2.15 Whitelist...
 !HPL2/depends/sources/SDL/**/[Ww][Ii][Nn]32/
 
+# HPL2 Win32 platform implementation Whitelist...
+!HPL2/include/impl/[Ww][Ii][Nn]32/
+!HPL2/sources/impl/[Ww][Ii][Nn]32/
+
 # Aftermarket Patches
 *.patch
 

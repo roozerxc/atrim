@@ -4,7 +4,7 @@
 #include "system/String.h"
 #include "system/Platform.h"
 
-#include "impl/XmlPugi.h"
+#include "impl/pugixml/XmlPugi.h"
 
 #include "gui/Gui.h"
 #include "gui/GuiGfxElement.h"
