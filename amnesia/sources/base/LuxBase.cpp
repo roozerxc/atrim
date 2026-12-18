@@ -2169,6 +2169,8 @@ bool cLuxBase::InitGame()
                            + " Debug";
 #elif NDEBUG
                            + " Release";
+#else
+                           + " Unknown";
 #endif
 
         msVersionWatermarkText = cString::To16Char(sVersion);
