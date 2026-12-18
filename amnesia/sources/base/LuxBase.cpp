@@ -500,8 +500,17 @@ bool cLuxBase::Init(const tString &asCommandline)
         return false;
     }
 
-    Log("Version %d.%d.%d", kCurrentVersion_Major, kCurrentVersion_Minor, kCurrentVersion_Patch);
-    Log(" (%s)\n\n", kCurrentVersion_Branch);
+    //Platform and build type too, so logs from different builds can be told apart
+#ifdef _DEBUG
+    const char *pBuildType = "Debug";
+#elif NDEBUG
+    const char *pBuildType = "Release";
+#else
+    const char *pBuildType = "Unknown";
+#endif
+    Log("Version %d.%d.%d (%s) %s %s\n\n",
+        kCurrentVersion_Major, kCurrentVersion_Minor, kCurrentVersion_Patch,
+        kCurrentVersion_Branch, cPlatform::GetPlatformName().c_str(), pBuildType);
 
     /////////////////////////////
     // Init the engine
