@@ -44,6 +44,7 @@
 - Added "Run (toggle)" action, bound to clicking the left stick on gamepads by default
 - Added `ScriptProp` entity type, a prop whose behavior is a class in an `.hps` file (`ScriptFile`, `ScriptClass` and `InteractCrosshair` entity variables) with optional `OnInit`, `OnLoad`, `OnUpdate`, `CanInteract`, `OnInteract`, `OnSetActive`, `OnConnectionStateChange`, `OnDamage` and `OnDestroy` methods, and its member variables kept in save games, so new entity types can be made without recompiling the game
 - Added SDL2 game controller database support (`gamecontrollerdb.txt`) and SDL2 controller button names in `user_keys.cfg`
+- Added Select Game window (The Dark Descent or Justine) when starting a new game, no `ptest` command line needed (base game only); quitting Justine goes back to The Dark Descent
 - Added `SetEnemyRoaming` script function and `Roaming` enemy variable, so enemies without patrol nodes roam around the path nodes instead of standing still
 - Added `SetEnemyRunning` script function, so enemies can run in every AI state without having to hunt the player
 - Added `SetGlobalMuteTerrorSound`, `SetPlayerMuteTerrorSound` and `SetEnemyMuteTerrorSound` script functions to mute the terror meter sound for all enemies or specific ones, without changing how enemies react to the terror level
