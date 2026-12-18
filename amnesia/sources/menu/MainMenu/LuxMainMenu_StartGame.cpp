@@ -155,7 +155,8 @@ void cLuxMainMenu_StartGame::ExitPressed()
         return;
     }
 
-    gpBase->mpMainMenu->SetWindowActive(eLuxMainMenuWindow_LastEnum);
+    gpBase->mbHardMode = false;
+    gpBase->mpMainMenu->SetWindowActive(gpBase->IsPTestAvailable() && gpBase->mpCustomStory == NULL ? eLuxMainMenuWindow_SelectGame : eLuxMainMenuWindow_LastEnum);
 }
 
 //-----------------------------------------------------------------------
@@ -164,6 +165,10 @@ void cLuxMainMenu_StartGame::OnSetActive(bool abX)
 {
     if (abX)
     {
+        //Always opens on Normal: leaving it (Cancel, or back to Select Game) resets hard mode,
+        //so a Hard button still highlighted from last time would not match.
+        PressNormalMode(NULL, cGuiMessageData(0));
+
         mpGuiSet->SetDefaultFocusNavWidget(mpStartButton);
         mpGuiSet->SetFocusedWidget(mpStartButton);
     }
@@ -255,7 +260,8 @@ bool cLuxMainMenu_StartGame::ExitCallback(iWidget* apWidget, const cGuiMessageDa
 
     if (gpBase->mpCustomStory == NULL)
     {
-        gpBase->mpMainMenu->SetWindowActive(eLuxMainMenuWindow_LastEnum);
+        //Came here from the Select Game window: go back to it
+        gpBase->mpMainMenu->SetWindowActive(gpBase->IsPTestAvailable() ? eLuxMainMenuWindow_SelectGame : eLuxMainMenuWindow_LastEnum);
     }
     else
     {

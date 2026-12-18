@@ -165,6 +165,35 @@ public:
     /** Quit from a menu: inside a full conversion, go back to the base game instead. */
     void ExitFromMenu();
 
+    /////////////////////////
+    // Amnesia: Justine (ptest) switching
+    // Justine uses its own init file (config/ptest_main_init.cfg), so like a full conversion
+    // it runs in its own process: atrim exits and starts itself again with "ptest -returntobase".
+    // Leaving Justine started like that (quit from its menus) starts the base game again. A plain
+    // "ptest" (Steam launch option, shortcut) just quits as before.
+
+    /** Exits and restarts atrim as Amnesia: Justine, returning to the base game when it is left. */
+    void LaunchPTest();
+
+    /**
+     * True when leaving the game from its menus starts the base game again instead of quitting:
+     * inside a full conversion, or Justine started from the Select Game window.
+     */
+    bool ReturnsToBaseGameOnExit()
+    {
+        return mbFullConversionMode || mbPTestReturnToBase;
+    }
+
+    /**
+     * True only when the unmodified base game is running and Justine is installed, i.e. the
+     * Start Game window should offer the choice between The Dark Descent and Justine.
+     * False in full conversions, custom init files, Justine itself or old games without it.
+     */
+    bool IsPTestAvailable()
+    {
+        return mbPTestAvailable;
+    }
+
     bool IsFullConversionMode()
     {
         return mbFullConversionMode;
@@ -380,6 +409,10 @@ private:
     tString ResolveFullConversionPath(const tString& asPath);
     tWString ResolveFullConversionPathW(const tWString& asPath);
     void CopyBaseMainSettingsToFullConversion();
+
+    bool CheckPTestAvailable();
+    bool mbPTestAvailable;
+    bool mbPTestReturnToBase;
 public:
 
     std::vector<iLuxUpdateable *> mvModules;

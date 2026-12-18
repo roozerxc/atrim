@@ -19,6 +19,10 @@ enum eLuxMainMenuWindow
     // HARDMODE
     eLuxMainMenuWindow_StartGame,
 
+    //////////////
+    // The Dark Descent / Justine choice (base game only)
+    eLuxMainMenuWindow_SelectGame,
+
     eLuxMainMenuWindow_LastEnum
 };
 

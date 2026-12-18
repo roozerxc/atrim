@@ -73,7 +73,8 @@ static void WaitForDebugger()
 
 /**
  * Starts a new instance of the game with the given command line. Used to switch between the
- * base game and a full conversion (started from the custom story menu) and back.
+ * base game and a full conversion (started from the custom story menu) or Amnesia: Justine
+ * ("ptest -returntobase", started from the Select Game window) and back.
  * Called after everything was shut down, so the new instance gets the window, sound device
  * and files to itself.
  */
@@ -135,6 +136,10 @@ static void RelaunchGame(const tString &asCommandline)
         }
         execl("/proc/self/exe", "/proc/self/exe", "-cwd", "-fc", sRoot.c_str(), (char *)NULL);
     }
+    else if(asCommandline == "ptest -returntobase")
+    {
+        execl("/proc/self/exe", "/proc/self/exe", "-cwd", "ptest", "-returntobase", (char *)NULL);
+    }
     else
     {
         execl("/proc/self/exe", "/proc/self/exe", "-cwd", (char *)NULL);
@@ -186,9 +191,9 @@ int hplMain(const tString &asCommandlineIn)
         cPlatform::CreateFatalMessageBox(_W("Error!"), _W("%ls"), gpBase->msErrorMessage.c_str());
         //No Exit, since it was not sure everything was created as it should.
 
-        //A full conversion that fails to start: go back to the base game instead of leaving
-        //the player at the desktop.
-        if(gpBase->mbFullConversionMode)
+        //A full conversion (or Justine started from Select Game) that fails to start: go back
+        //to the base game instead of leaving the player at the desktop.
+        if(gpBase->ReturnsToBaseGameOnExit())
         {
             gpBase->mbRelaunchAtExit = true;
             gpBase->msRelaunchCommandLine = "";

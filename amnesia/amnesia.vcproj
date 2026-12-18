@@ -1057,6 +1057,14 @@
 					RelativePath=".\include\menu\MainMenu\LuxMainMenu_StartGame.h"
 					>
 				</File>
+				<File
+					RelativePath=".\sources\menu\MainMenu\LuxMainMenu_SelectGame.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\menu\MainMenu\LuxMainMenu_SelectGame.h"
+					>
+				</File>
 			</Filter>
 			<Filter
 				Name="PreMenu"

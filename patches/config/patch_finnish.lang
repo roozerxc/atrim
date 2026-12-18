@@ -76,6 +76,12 @@
         <Entry Name="HardModeSaveCost">Tallentaminen maksaa # tulitikkuja</Entry>
         <Entry Name="HardModeTinderboxInInventory">Sinulla on # inventaariossasi</Entry>
         <Entry Name="HardModeSavePopup">Tallentaminen poistaa # tulitikkuja inventaariosta</Entry>
+
+        <Entry Name="SelectGame">Valitse peli</Entry>
+        <Entry Name="GameTheDarkDescent">The Dark Descent</Entry>
+        <Entry Name="GameJustine">Justine</Entry>
+
+        <Entry Name="PTestStartNewGame">Aloitetaanko uusi peli Justinessa?</Entry>
     </CATEGORY>
 
     <CATEGORY Name="Hints">

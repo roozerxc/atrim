@@ -15,6 +15,7 @@
 #include "LuxMainMenu_Options.h"
 #include "LuxMainMenu_KeyConfig.h"
 #include "LuxMainMenu_StartGame.h"
+#include "LuxMainMenu_SelectGame.h"
 #include "LuxMainMenu_LoadGame.h"
 #include "LuxMainMenu_CustomStory.h"
 
@@ -144,6 +145,7 @@ cLuxMainMenu::cLuxMainMenu() : iLuxUpdateable("LuxDebugHandler")
     mvWindows[eLuxMainMenuWindow_KeyConfig] = hplNew(cLuxMainMenu_KeyConfig, (mpGuiSet, mpGuiSkin));
     mvWindows[eLuxMainMenuWindow_LoadGame] = hplNew(cLuxMainMenu_LoadGame, (mpGuiSet, mpGuiSkin));
     mvWindows[eLuxMainMenuWindow_StartGame] = hplNew(cLuxMainMenu_StartGame, (mpGuiSet, mpGuiSkin));
+    mvWindows[eLuxMainMenuWindow_SelectGame] = hplNew(cLuxMainMenu_SelectGame, (mpGuiSet, mpGuiSkin));
 
 
     cLuxMainMenu_CustomStory* pCustomStoryWindow = hplNew(cLuxMainMenu_CustomStory, (mpGuiSet, mpGuiSkin));
@@ -521,6 +523,7 @@ void cLuxMainMenu::SetWindowActive(eLuxMainMenuWindow aWindow)
     case eLuxMainMenuWindow_LoadGame:
     case eLuxMainMenuWindow_Profiles:
     case eLuxMainMenuWindow_StartGame:
+    case eLuxMainMenuWindow_SelectGame:
     case eLuxMainMenuWindow_CustomStoryList:
     case eLuxMainMenuWindow_CustomStory:
 #if USE_GAMEPAD
@@ -1678,6 +1681,17 @@ bool cLuxMainMenu::PressStartGame(iWidget* apWidget, const cGuiMessageData& aDat
 {
     if(mbTopMenuVisible == false)
     {
+        return true;
+    }
+
+    /////////////
+    //JUSTINE
+    // Base game with Justine installed: choose the game first (The Dark Descent then goes on
+    // to the difficulty window or the new game popup, like below).
+    if (gpBase->IsPTestAvailable() && gpBase->mpCustomStory == 0)
+    {
+        gpBase->mbHardMode = false;
+        SetWindowActive(eLuxMainMenuWindow_SelectGame);
         return true;
     }
 

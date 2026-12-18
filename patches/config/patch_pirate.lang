@@ -76,6 +76,12 @@
         <Entry Name="HardModeSaveCost">Stashin' costs # Tinderboxes</Entry>
         <Entry Name="HardModeTinderboxInInventory">ye have # in yer sea chest</Entry>
         <Entry Name="HardModeSavePopup">Stashin' will remove # tinderboxes from yer sea chest</Entry>
+
+        <Entry Name="SelectGame">Choose Yer Voyage</Entry>
+        <Entry Name="GameTheDarkDescent">The Dark Descent</Entry>
+        <Entry Name="GameJustine">Justine</Entry>
+
+        <Entry Name="PTestStartNewGame">Set sail on a new voyage with Justine?</Entry>
     </CATEGORY>
 
     <CATEGORY Name="Hints">

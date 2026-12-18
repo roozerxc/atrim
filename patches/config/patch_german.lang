@@ -76,6 +76,12 @@
         <Entry Name="HardModeSaveCost">Speichern kostet # Zunder</Entry>
         <Entry Name="HardModeTinderboxInInventory">Du hast # Zunder in deinem Inventar</Entry>
         <Entry Name="HardModeSavePopup">Durch das Speichern werden # Zunder aus dem Inventar entfernt.</Entry>
+
+        <Entry Name="SelectGame">Spiel auswählen</Entry>
+        <Entry Name="GameTheDarkDescent">The Dark Descent</Entry>
+        <Entry Name="GameJustine">Justine</Entry>
+
+        <Entry Name="PTestStartNewGame">Ein neues Spiel in Justine starten?</Entry>
     </CATEGORY>
 
     <CATEGORY Name="Hints">

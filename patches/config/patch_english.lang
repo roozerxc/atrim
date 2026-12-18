@@ -76,6 +76,12 @@
         <Entry Name="HardModeSaveCost">Saving costs # Tinderboxes</Entry>
         <Entry Name="HardModeTinderboxInInventory">you have # in your inventory</Entry>
         <Entry Name="HardModeSavePopup">Saving will remove # tinderboxes from the inventory</Entry>
+
+        <Entry Name="SelectGame">Select Game</Entry>
+        <Entry Name="GameTheDarkDescent">The Dark Descent</Entry>
+        <Entry Name="GameJustine">Justine</Entry>
+
+        <Entry Name="PTestStartNewGame">Start a new game in Justine?</Entry>
     </CATEGORY>
 
     <CATEGORY Name="Hints">

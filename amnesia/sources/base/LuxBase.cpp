@@ -444,6 +444,8 @@ cLuxBase::cLuxBase()
     ///////////////////////////////
     // Init variables
     mbPTestActivated = false;
+    mbPTestAvailable = false;
+    mbPTestReturnToBase = false;
 
     ///////////////////////////////
     // HARDMODE
@@ -720,6 +722,12 @@ bool cLuxBase::StartCustomStory(bool abHardMode)
 
 //-----------------------------------------------------------------------
 
+//Justine (ptest) init file, and the start map of the base game it ships with
+static const wchar_t *gsPTestInitConfigFile = _W("config/ptest_main_init.cfg");
+static const char *gsBaseGameStartMap = "maps/main/00_rainy_hall.map";
+//Command line for Justine started from the Select Game window: back to the base game when left
+static const char *gsPTestReturnToBaseCommandLine = "ptest -returntobase";
+
 bool cLuxBase::ParseCommandLine(const tString &asCommandline)
 {
     msDefaultInitConfigFile = _W("config/main_init.cfg");
@@ -731,10 +739,11 @@ bool cLuxBase::ParseCommandLine(const tString &asCommandline)
         return ParseFullConversionCommandLine(asCommandline.substr(3));
     }
 
-    if(asCommandline == "ptest")
+    if(asCommandline == "ptest" || cString::ToLowerCase(asCommandline) == gsPTestReturnToBaseCommandLine)
     {
         mbPTestActivated = true;
-        msInitConfigFile = _W("config/ptest_main_init.cfg");
+        mbPTestReturnToBase = asCommandline != "ptest";
+        msInitConfigFile = gsPTestInitConfigFile;
 
         return true;
     }
@@ -922,6 +931,10 @@ bool cLuxBase::InitApp()
     //Key that map caches are signed with, so only caches written by this install are loaded.
     //Not in the save folder: a full conversion picks that one and could ship a key there.
     cWorldLoaderHplMap::SetCacheKeyFile(sPersonalDir + PERSONAL_RELATIVEROOT PERSONAL_RELATIVEGAME_PARENT + _W("map_cache.key"));
+
+    //////////////////////////////
+    // Can the Start Game window offer Justine?
+    mbPTestAvailable = CheckPTestAvailable();
 
     return true;
 }
@@ -1154,15 +1167,161 @@ void cLuxBase::LaunchFullConversion(const tWString& asStoryRootFolder, bool abHa
 
 //-----------------------------------------------------------------------
 
+//////////////////////////////////////////////////////////////////////////
+// JUSTINE (PTEST) SWITCHING
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+/** Lower case, forward slashes, no leading "./" or "/", so paths from config files compare. */
+static tString NormalizeGamePath(const tString& asPath)
+{
+    tString sPath = cString::ToLowerCase(cString::ReplaceCharTo(asPath, "\\", "/"));
+    while(sPath.size() >= 2 && sPath[0] == '.' && sPath[1] == '/')
+    {
+        sPath = sPath.substr(2);
+    }
+    while(sPath.empty() == false && sPath[0] == '/')
+    {
+        sPath = sPath.substr(1);
+    }
+    return sPath;
+}
+
+//-----------------------------------------------------------------------
+
+/** For CheckPTestAvailable: true (and logs why) if a file named in ptest_main_init.cfg is not there. */
+static bool PTestFileMissing(const tString& asFile, const char *asWhat)
+{
+    if(asFile == "" || asFile == "/" || cString::GetFileName(asFile) == "" ||
+            cPlatform::FileExists(cString::To16Char(asFile)) == false)
+    {
+        Log("Justine not offered: %s '%s' not found\n", asWhat, asFile.c_str());
+        return true;
+    }
+    return false;
+}
+
+/** For CheckPTestAvailable: like PTestFileMissing, but the config file must also load. */
+static bool PTestConfigMissing(const tString& asFile, const char *asWhat)
+{
+    if(PTestFileMissing(asFile, asWhat))
+    {
+        return true;
+    }
+
+    cConfigFile *pCfg = hplNew(cConfigFile, (cString::To16Char(asFile)));
+    bool bLoaded = pCfg->Load();
+    hplDelete(pCfg);
+    if(bLoaded == false)
+    {
+        Log("Justine not offered: %s '%s' could not be loaded\n", asWhat, asFile.c_str());
+        return true;
+    }
+    return false;
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxBase::CheckPTestAvailable()
+{
+    //////////////////////////
+    // Already Justine, or a full conversion (the -fc launcher or any other init file given on
+    // the command line, e.g. an old batch file mod): those are their own games.
+    if(mbPTestActivated || mbFullConversionMode)
+    {
+        return false;
+    }
+    if(NormalizeGamePath(cString::To8Char(msInitConfigFile)) != NormalizeGamePath(cString::To8Char(msDefaultInitConfigFile)))
+    {
+        return false;
+    }
+
+    //////////////////////////
+    // A mod installed over the game folder may have replaced config/main_init.cfg itself.
+    // Only the real campaign gets the choice: the full start map path (folder + file, not just
+    // the file name) must be the base game's.
+    tString sStartMap = NormalizeGamePath(cString::AddSlashAtEnd(msStartMapFolder) + msStartMapFile);
+    if(sStartMap != gsBaseGameStartMap)
+    {
+        Log("Justine not offered: start map '%s' is not the base game's\n", sStartMap.c_str());
+        return false;
+    }
+
+    //////////////////////////
+    // Justine must be installed (1.2 "Justine" update or later) ...
+    if(cPlatform::FileExists(gsPTestInitConfigFile) == false)
+    {
+        Log("Justine not offered: '%ls' not found\n", gsPTestInitConfigFile);
+        return false;
+    }
+
+    cConfigFile *pPTestCfg = hplNew(cConfigFile, (gsPTestInitConfigFile));
+    if(pPTestCfg->Load() == false)
+    {
+        hplDelete(pPTestCfg);
+        Log("Justine not offered: could not load '%ls'\n", gsPTestInitConfigFile);
+        return false;
+    }
+    tWString sPTestSaveFolder = pPTestCfg->GetStringW("Directories", "MainSaveFolder", _W(""));
+    tString sPTestStartMap = cString::AddSlashAtEnd(pPTestCfg->GetString("StartMap", "Folder", "")) +
+                             pPTestCfg->GetString("StartMap", "File", "");
+    tString sPTestGameCfg = pPTestCfg->GetString("ConfigFiles", "Game", "");
+    tString sPTestMenuCfg = pPTestCfg->GetString("ConfigFiles", "Menu", "");
+    tString sPTestPreMenuCfg = pPTestCfg->GetString("ConfigFiles", "PreMenu", "");
+    tString sPTestMaterials = pPTestCfg->GetString("ConfigFiles", "Materials", "");
+    tString sPTestLanguage = cString::AddSlashAtEnd(pPTestCfg->GetString("Directories", "GameLanguageFolder", "")) +
+                             cString::GetFileName(pPTestCfg->GetString("ConfigFiles", "DefaultGameLanguage", ""));
+    hplDelete(pPTestCfg);
+
+    // ... next to this game: both ship with the same save folder ("Main") ...
+    if(cString::ToLowerCaseW(sPTestSaveFolder) != cString::ToLowerCaseW(msMainSaveFolder))
+    {
+        Log("Justine not offered: save folder '%ls' does not match '%ls'\n", sPTestSaveFolder.c_str(), msMainSaveFolder.c_str());
+        return false;
+    }
+
+    // ... and everything its init file names must actually be there: the start map, its own
+    // game / menu / pre menu settings and materials, and its texts (lang_ptest). Game and Menu
+    // settings must also load, the game can not run without them. (The menu background scene
+    // and logo are found through the resource folders, which are not loaded yet here.)
+    if(PTestFileMissing(sPTestStartMap, "start map") ||
+            PTestConfigMissing(sPTestGameCfg, "game settings") ||
+            PTestConfigMissing(sPTestMenuCfg, "menu settings") ||
+            PTestFileMissing(sPTestPreMenuCfg, "pre menu settings") ||
+            PTestFileMissing(sPTestMaterials, "materials") ||
+            PTestFileMissing(sPTestLanguage, "language file"))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxBase::LaunchPTest()
+{
+    mbHardMode = false; //Justine has permadeath and no saves already
+    mbRelaunchAtExit = true;
+    msRelaunchCommandLine = gsPTestReturnToBaseCommandLine;
+
+    Log("Restarting as Amnesia: Justine\n");
+
+    mpEngine->Exit();
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxBase::ExitFromMenu()
 {
-    if(mbFullConversionMode)
+    if(ReturnsToBaseGameOnExit())
     {
         //Back to the base game (no command line = default main init file)
         mbRelaunchAtExit = true;
         msRelaunchCommandLine = "";
 
-        Log("Leaving full conversion, restarting base game\n");
+        Log("Leaving %s, restarting base game\n", mbFullConversionMode ? "full conversion" : "Justine");
     }
 
     mpEngine->Exit();
