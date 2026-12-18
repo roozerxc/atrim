@@ -535,9 +535,7 @@ cLowLevelSystemSDL::cLowLevelSystemSDL()
 
     mlHandleCount = 0;
 
-    Log("------------------ THE HPL ENGINE LOG ------------------\n");
-    Log("Engine Build ID: %s", GetBuildID());
-    Log("\n\n");
+    Log("------------------ THE HPL ENGINE LOG ------------------\n\n");
 
     //const char* pASLibOptions = asGetLibraryOptions();
     //Log(" AngelScript options: '%s'\n", pASLibOptions);

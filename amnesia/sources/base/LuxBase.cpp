@@ -508,8 +508,8 @@ bool cLuxBase::Init(const tString &asCommandline)
 #else
     const char *pBuildType = "Unknown";
 #endif
-    Log("Version %d.%d.%d (%s) %s %s\n\n",
-        kCurrentVersion_Major, kCurrentVersion_Minor, kCurrentVersion_Patch,
+    Log("Version %d.%d.%d build %s (%s) %s %s\n\n",
+        kCurrentVersion_Major, kCurrentVersion_Minor, kCurrentVersion_Patch, GetBuildID(),
         kCurrentVersion_Branch, cPlatform::GetPlatformName().c_str(), pBuildType);
 
     /////////////////////////////
