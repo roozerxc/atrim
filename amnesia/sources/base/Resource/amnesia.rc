@@ -9,7 +9,7 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 
 #ifdef _DEBUG
 IDI_ICON1               ICON                    "amnesia_debug.ico"
-#elif NDEBUG
+#else
 IDI_ICON1               ICON                    "amnesia_release.ico"
 #endif
 #endif    // English (U.S.) resources
