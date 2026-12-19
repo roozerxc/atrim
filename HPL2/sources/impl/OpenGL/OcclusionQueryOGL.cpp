@@ -53,16 +53,18 @@ bool cOcclusionQueryOGL::FetchResults()
         return true;
     }
 
-    //if it is not a query, there are no samples to get!
-    if(glIsQuery(mlQueryId) == GL_FALSE)
+    //No glIsQuery first: it is one more driver call per check (slow on some drivers, AMD's
+    //older GL driver in particular), and a query that was begun always exists. Should the
+    //id not be a query anyway (Begin failed in the driver), the call fails and leaves the
+    //value as it was, which counts as a result of no samples, as glIsQuery used to.
+    GLint lAvailable = -1;
+    glGetQueryObjectivARB(mlQueryId, GL_QUERY_RESULT_AVAILABLE_ARB, &lAvailable);
+    if(lAvailable == -1)
     {
         mbResultsAreFetched = true;
         mlLastSampleCount = 0;
         return true;
     }
-
-    GLint lAvailable = 0;
-    glGetQueryObjectivARB(mlQueryId, GL_QUERY_RESULT_AVAILABLE_ARB, &lAvailable);
     if(lAvailable == 0)
     {
         return false;
@@ -82,16 +84,11 @@ void cOcclusionQueryOGL::WaitForResults()
         return;
     }
 
-    //if it is not a query, there are no samples to get!
-    if(glIsQuery(mlQueryId) == GL_FALSE)
-    {
-        mbResultsAreFetched = true;
-        mlLastSampleCount = 0;
-        return;
-    }
-
     //GL_QUERY_RESULT blocks inside the driver until the result is available.
-    glGetQueryObjectivARB(mlQueryId, GL_QUERY_RESULT_ARB, (GLint *)&mlLastSampleCount);
+    //As in FetchResults: no glIsQuery, an id that is not a query leaves the value untouched.
+    GLint lSamples = -1;
+    glGetQueryObjectivARB(mlQueryId, GL_QUERY_RESULT_ARB, &lSamples);
+    mlLastSampleCount = lSamples >= 0 ? lSamples : 0;
 
     mbResultsAreFetched = true;
 }

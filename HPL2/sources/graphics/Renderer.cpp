@@ -1698,6 +1698,11 @@ void iRenderer::CheckForVisibleObjectsAddToListAndRenderZ(    cVisibleRCNodeTrac
     //Render at least X objects without rendering nodes, to some occluders
     int lMinRenderedObjects = mpCurrentSettings->mlMinimumObjectsBeforeOcclusionTesting;
 
+    int lQueriesSinceFlush = 0;
+    const int kQueriesPerFlush = 8;
+    const int kNodesPerQueryCheck = 4;
+    int lNodesSinceQueryCheck = 0;
+
     ////////////////////////////
     //Iterate the nodes on the stack.
     while(setNodeStack.empty() == false || lstNodeOcclusionPairs.empty() == false)
@@ -1755,6 +1760,7 @@ void iRenderer::CheckForVisibleObjectsAddToListAndRenderZ(    cVisibleRCNodeTrac
                 /////////////////////////////////////
                 // Render AABB and add query to list
                 AddAndRenderNodeOcclusionQuery(&lstNodeOcclusionPairs, pNode, bRenderObjects);
+                ++lQueriesSinceFlush;
 
                 //////////////////////////
                 //Render node objects after AABB so that an object does not occlude its own node.
@@ -1809,10 +1815,13 @@ void iRenderer::CheckForVisibleObjectsAddToListAndRenderZ(    cVisibleRCNodeTrac
             }
 
             ////////////////////
-            // If node stack is empty, it is a good time to flush!
-            if(setNodeStack.empty())
+            // If node stack is empty, it is a good time to flush (the queries are on their way
+            // while the CPU checks results). Nothing new to send: no flush. While traversing,
+            // flush every few new queries so the GPU gets to them early (see above).
+            if( (setNodeStack.empty() && lQueriesSinceFlush > 0) || lQueriesSinceFlush >= kQueriesPerFlush)
             {
                 mpLowLevelGraphics->FlushRendering();
+                lQueriesSinceFlush = 0;
             }
         }
 
@@ -1820,6 +1829,13 @@ void iRenderer::CheckForVisibleObjectsAddToListAndRenderZ(    cVisibleRCNodeTrac
         //If node-query list is not empty, check if the first query is ready
         if(lstNodeOcclusionPairs.empty() == false)
         {
+            //Nodes left to traverse: only check every few nodes (see above)
+            if(setNodeStack.empty() == false && ++lNodesSinceQueryCheck < kNodesPerQueryCheck)
+            {
+                continue;
+            }
+            lNodesSinceQueryCheck = 0;
+
             cNodeOcclusionPair& noPair = lstNodeOcclusionPairs.front();
 
 
@@ -3490,17 +3506,13 @@ iOcclusionQuery *iRenderer::GetOcclusionQuery()
 
     //Starting a query whose previous result is still on the way makes the driver wait for
     //the GPU (light and halo queries are released without waiting for their results).
-    //Take the oldest finished one, look at a few at most, else make a new one.
-    const size_t kMaxQueriesChecked = 4;
-    size_t lChecked = mvOcclusionQueryPool.size() < kMaxQueriesChecked ? mvOcclusionQueryPool.size() : kMaxQueriesChecked;
-    for(size_t i = 0; i < lChecked; ++i)
+    //Only the oldest one is checked: queries are released in order, so if it is not done
+    //the newer ones most likely are not either, and every check of an unfinished query is a
+    //driver call (looking at a few used to cost up to 4 calls per new query). Else make a new one.
+    if(mvOcclusionQueryPool.empty() == false && mvOcclusionQueryPool.front()->FetchResults())
     {
-        if(mvOcclusionQueryPool[i]->FetchResults())
-        {
-            pOcclusionQuery = mvOcclusionQueryPool[i];
-            mvOcclusionQueryPool.erase(mvOcclusionQueryPool.begin() + i);
-            break;
-        }
+        pOcclusionQuery = mvOcclusionQueryPool.front();
+        mvOcclusionQueryPool.pop_front();
     }
 
     //Too many still running: wait for the oldest rather than growing forever
