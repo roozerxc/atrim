@@ -900,6 +900,8 @@ void cLuxInputHandler::UpdateGlobalInput()
 
         cEngine *pEngine = gpBase->mpEngine;
 
+        pEngine->MarkFrameAsNonGameplay();
+
         cBitmap *pBmp = pEngine->GetGraphics()->GetLowLevel()->CopyFrameBufferToBitmap();
         if(pBmp)
         {
