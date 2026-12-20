@@ -1,8 +1,3 @@
-//rand_s (for the map cache key) is only declared if this is defined before stdlib.h is included
-#if defined(_WIN32) && !defined(_CRT_RAND_S)
-#define _CRT_RAND_S
-#endif
-
 #include "resources/WorldLoaderHplMap.h"
 
 #include "system/String.h"
@@ -173,32 +168,6 @@ static const size_t kMapCacheSignatureSize = 20;
 static unsigned char gvMapCacheKey[kMapCacheKeySize];
 static bool gbMapCacheKeySet = false;
 
-//Random bytes from the system's cryptographic random generator
-static bool GetMapCacheKeyRandomBytes(unsigned char *apData, size_t alSize)
-{
-#if defined(_WIN32)
-    for(size_t i = 0; i < alSize; ++i)
-    {
-        unsigned int lX = 0;
-        if(rand_s(&lX) != 0)
-        {
-            return false;
-        }
-        apData[i] = (unsigned char)(lX & 0xFF);
-    }
-    return true;
-#else
-    FILE *pFile = fopen("/dev/urandom", "rb");
-    if(pFile == NULL)
-    {
-        return false;
-    }
-    size_t lRead = fread(apData, 1, alSize, pFile);
-    fclose(pFile);
-    return lRead == alSize;
-#endif
-}
-
 void cWorldLoaderHplMap::SetCacheKeyFile(const tWString& asFile)
 {
     gbMapCacheKeySet = false;
@@ -219,7 +188,7 @@ void cWorldLoaderHplMap::SetCacheKeyFile(const tWString& asFile)
 
     ////////////////////////////
     // Or make a new one (caches signed with any earlier key are then rebuilt)
-    if(GetMapCacheKeyRandomBytes(gvMapCacheKey, kMapCacheKeySize) == false)
+    if(cPlatform::GetSecureRandomBytes(gvMapCacheKey, kMapCacheKeySize) == false)
     {
         Warning("Could not create a map cache key, map caches are not used\n");
         return;

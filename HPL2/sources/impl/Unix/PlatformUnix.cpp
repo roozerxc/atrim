@@ -380,6 +380,20 @@ tWString cPlatform::GetWorkingDir()
 
 //-----------------------------------------------------------------------
 
+bool cPlatform::GetSecureRandomBytes(unsigned char *apData, size_t alSize)
+{
+    FILE *pFile = fopen("/dev/urandom", "rb");
+    if(pFile == NULL)
+    {
+        return false;
+    }
+    size_t lRead = fread(apData, 1, alSize, pFile);
+    fclose(pFile);
+    return lRead == alSize;
+}
+
+//-----------------------------------------------------------------------
+
 bool cPlatform::NarrowFilePathToWide(const tString& asPath, tWString& asOutPath)
 {
     //fopen uses the bytes as they are, and a '/' or '.' byte is never part of a multibyte character

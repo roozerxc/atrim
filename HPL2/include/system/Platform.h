@@ -92,6 +92,12 @@ public:
      */
     static bool NarrowFilePathToWide(const tString& asPath, tWString& asOutPath);
 
+    /**
+     * Fills the buffer with random bytes from the system's cryptographic random generator.
+     * False if there is none, then the buffer must not be used.
+     */
+    static bool GetSecureRandomBytes(unsigned char *apData, size_t alSize);
+
 
     //////////////////////////////////////////////////////
     ////////// APPLICATION ///////////////////////////////

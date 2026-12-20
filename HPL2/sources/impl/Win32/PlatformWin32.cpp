@@ -687,6 +687,49 @@ tWString cPlatform::GetWorkingDir()
 
 //-----------------------------------------------------------------------
 
+bool cPlatform::GetSecureRandomBytes(unsigned char *apData, size_t alSize)
+{
+    HMODULE hAdvapi = LoadSystemLibrary(L"advapi32.dll");
+    if(hAdvapi == NULL)
+    {
+        return false;
+    }
+
+    bool bOk = false;
+
+    typedef BOOLEAN (WINAPI *tRtlGenRandomFunc)(PVOID, ULONG);
+    tRtlGenRandomFunc pRtlGenRandom = (tRtlGenRandomFunc)GetProcAddress(hAdvapi, "SystemFunction036");
+    if(pRtlGenRandom && alSize <= 0xFFFFFFFF)
+    {
+        bOk = pRtlGenRandom(apData, (ULONG)alSize) != FALSE;
+    }
+
+    if(bOk == false)
+    {
+        typedef BOOL (WINAPI *tCryptAcquireContextFunc)(ULONG_PTR*, LPCWSTR, LPCWSTR, DWORD, DWORD);
+        typedef BOOL (WINAPI *tCryptGenRandomFunc)(ULONG_PTR, DWORD, BYTE*);
+        typedef BOOL (WINAPI *tCryptReleaseContextFunc)(ULONG_PTR, DWORD);
+        tCryptAcquireContextFunc pAcquire = (tCryptAcquireContextFunc)GetProcAddress(hAdvapi, "CryptAcquireContextW");
+        tCryptGenRandomFunc pGenRandom = (tCryptGenRandomFunc)GetProcAddress(hAdvapi, "CryptGenRandom");
+        tCryptReleaseContextFunc pRelease = (tCryptReleaseContextFunc)GetProcAddress(hAdvapi, "CryptReleaseContext");
+
+        const DWORD lProvRsaFull = 1;            //PROV_RSA_FULL
+        const DWORD lVerifyContext = 0xF0000000; //CRYPT_VERIFYCONTEXT
+        ULONG_PTR hProv = 0;
+        if(pAcquire && pGenRandom && pRelease && alSize <= 0xFFFFFFFF &&
+           pAcquire(&hProv, NULL, NULL, lProvRsaFull, lVerifyContext))
+        {
+            bOk = pGenRandom(hProv, (DWORD)alSize, apData) != FALSE;
+            pRelease(hProv, 0);
+        }
+    }
+
+    FreeLibrary(hAdvapi);
+    return bOk;
+}
+
+//-----------------------------------------------------------------------
+
 bool cPlatform::NarrowFilePathToWide(const tString& asPath, tWString& asOutPath)
 {
     asOutPath = _W("");
