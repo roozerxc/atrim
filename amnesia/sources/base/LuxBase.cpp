@@ -1651,7 +1651,8 @@ bool cLuxBase::InitEngine()
     vars.mGraphics.mbFullscreen =  mpConfigHandler->mbFullscreen;
     vars.mGraphics.msWindowCaption = msGameName + " Loading...";
 
-    vars.mSound.mlSoundDeviceID = mpConfigHandler->mlSoundDevID;
+    vars.mSound.msSoundDeviceName = mpConfigHandler->msSoundDevice;
+    vars.mSound.mbSoundHardwareAcceleration = mpConfigHandler->mbSoundHardwareAcceleration;
     vars.mSound.mlMaxChannels = mpConfigHandler->mlMaxSoundChannels;
     vars.mSound.mlStreamBufferCount = mpConfigHandler->mlSoundStreamBuffers;
     vars.mSound.mlStreamBufferSize = mpConfigHandler->mlSoundStreamBufferSize;
@@ -1888,11 +1889,6 @@ bool cLuxBase::InitEngine()
     // Seems there was no crash, set flag to false
     // Skip crash flag for now, as there is a launcher
     //LowerCrashFlag();
-
-    ////////////////////////////////////////////////
-    // Check stuff matches after engine creation
-    iSoundDeviceIdentifier* pSndDevice = mpEngine->GetSound()->GetLowLevel()->GetCurrentSoundDevice();
-    mpConfigHandler->mlSoundDevID = pSndDevice->GetID();
 
     return true;
 }

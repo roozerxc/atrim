@@ -90,7 +90,8 @@ public:
     bool mbFastStaticLoad;
     bool mbFastEntityLoad;
 
-    int mlSoundDevID;
+    tString msSoundDevice;                // iSoundDeviceIdentifier::GetName(), empty = default device
+    bool mbSoundHardwareAcceleration;    // only used by devices that have hardware acceleration (built-in OpenAL)
     int mlMaxSoundChannels;
     int mlSoundStreamBuffers;
     int mlSoundStreamBufferSize;

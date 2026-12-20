@@ -406,7 +406,7 @@ void cEngine::GameInit(iLowLevelEngineSetup *apGameSetup, tFlag alHplSetupFlags,
                          mpResources, alHplSetupFlags);
 
     //Init Sound
-    mpSound->Init(mpResources, apVars->mSound.mlSoundDeviceID,
+    mpSound->Init(mpResources, apVars->mSound.msSoundDeviceName, apVars->mSound.mbSoundHardwareAcceleration,
                   apVars->mSound.mbUseEnvironmentalAudio,
                   apVars->mSound.mlMaxChannels,
                   apVars->mSound.mlStreamUpdateFreq,

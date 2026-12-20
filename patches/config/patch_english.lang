@@ -136,6 +136,9 @@
         <Entry Name="SoundVolumeTip">Volume of sound effects, ambience, voices and menu sounds.</Entry>
         <Entry Name="MusicVolume">Music volume</Entry>
         <Entry Name="MusicVolumeTip">Volume of the music.</Entry>
+        <Entry Name="SoundDeviceSystemDefault">Default Device</Entry>
+        <Entry Name="SoundHardwareAcceleration">Use hardware acceleration</Entry>
+        <Entry Name="SoundHardwareAccelerationTip">Mix 3D sound on the sound card itself (DirectSound3D). Only shown for sound cards that support it.</Entry>
 
         <Entry Name="ExtraSoundSettings">Extra settings</Entry>
         <Entry Name="EnemyActivateSound">Enemy activation sounds</Entry>

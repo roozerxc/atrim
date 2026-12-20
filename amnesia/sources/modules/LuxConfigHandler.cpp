@@ -146,7 +146,9 @@ void cLuxConfigHandler::LoadMainConfig()
 
     /////////////////////
     // Sound variables
-    mlSoundDevID = gpBase->mpMainConfig->GetInt("Sound", "Device", -1);
+    // Saved by OpenAL name ("Device" used to be an index into the device list, which shifts when a device is plugged in)
+    msSoundDevice = gpBase->mpMainConfig->GetString("Sound", "DeviceName", "");
+    mbSoundHardwareAcceleration = gpBase->mpMainConfig->GetBool("Sound", "HardwareAcceleration", false);
     mlMaxSoundChannels = gpBase->mpMainConfig->GetInt("Sound", "MaxChannels", 128);
     mlSoundStreamBuffers = gpBase->mpMainConfig->GetInt("Sound", "StreamBuffers", 8);
     mlSoundStreamBufferSize = gpBase->mpMainConfig->GetInt("Sound", "StreamBufferSize", 32768);
@@ -257,7 +259,8 @@ void cLuxConfigHandler::SaveMainConfig()
     /////////////////////
     // Sound variables
     cSound *pSound = gpBase->mpEngine->GetSound();
-    gpBase->mpMainConfig->SetInt("Sound", "Device", mlSoundDevID);
+    gpBase->mpMainConfig->SetString("Sound", "DeviceName", msSoundDevice);
+    gpBase->mpMainConfig->SetBool("Sound", "HardwareAcceleration", mbSoundHardwareAcceleration);
     gpBase->mpMainConfig->SetFloat("Sound", "Volume", pSound->GetLowLevel()->GetVolume());
     gpBase->mpMainConfig->SetFloat("Sound", "SoundVolume", pSound->GetSoundHandler()->GetUserVolume());
     gpBase->mpMainConfig->SetFloat("Sound", "MusicVolume", pSound->GetMusicHandler()->GetUserVolume());

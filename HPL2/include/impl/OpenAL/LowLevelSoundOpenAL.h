@@ -11,7 +11,7 @@ namespace hpl
 class cSoundDeviceIdentifierOpenAL : public iSoundDeviceIdentifier
 {
 public:
-    cSoundDeviceIdentifierOpenAL(int alID, const tString& asName, bool abDefault);
+    cSoundDeviceIdentifierOpenAL(int alID, const tString& asName, const tString& asDisplayName, bool abDefault, bool abSystemDefault);
 
     int GetID()
     {
@@ -21,14 +21,33 @@ public:
     {
         return msName;
     }
+    const tString &GetDisplayName()
+    {
+        return msDisplayName;
+    }
+    const tString &GetHardwareName()
+    {
+        return msHardwareName;
+    }
+    void SetHardwareName(const tString& asName)
+    {
+        msHardwareName = asName;
+    }
     bool IsDefault()
     {
         return mbDefault;
     }
+    bool IsSystemDefault()
+    {
+        return mbSystemDefault;
+    }
 private:
     int mlID;
     tString msName;
+    tString msDisplayName;
+    tString msHardwareName;
     bool mbDefault;
+    bool mbSystemDefault;
 };
 
 class cLowLevelSoundOpenAL : public iLowLevelSound
@@ -54,7 +73,7 @@ public:
 
 //        void LogSoundStatus();
 
-    void Init(int alSoundDeviceID, bool abUseEnvAudio, int alMaxChannels,
+    void Init(const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abUseEnvAudio, int alMaxChannels,
               int alStreamUpdateFreq, bool abUseThreading, bool abUseVoiceManagement,
               int alMaxMonoSourceHint, int alMaxStereoSourceHint,
               int alStreamingBufferSize, int alStreamingBufferCount, bool abEnableLowLevelLog);

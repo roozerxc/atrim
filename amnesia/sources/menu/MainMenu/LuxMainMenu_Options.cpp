@@ -1287,8 +1287,39 @@ void cLuxMainMenu_Options::AddSoundOptions(cWidgetTab* apTab)
 
     mpCBSndDevice = mpGuiSet->CreateWidgetComboBox(vPos, cVector2f(400, 25), _W(""), apTab);
     SetUpInput(pLabel, mpCBSndDevice, true, kTranslate("OptionsMenu", "SoundDeviceTip"));
+    mpCBSndDevice->AddCallback(eGuiMessage_SelectionChange, this, kGuiCallback(SndDevice_OnChange));
 
     vPos.y += mpCBSndDevice->GetSize().y + 15;
+
+    /////////////////////////////
+    // Hardware acceleration: only the built-in OpenAL has it, on sound cards with accelerated DirectSound3D.
+    // The row only exists when some device has it, and the box only shows while such a device is selected.
+    mpChBSndHardware = NULL;
+    {
+        const tSoundDeviceVec& vSndDevices = iLowLevelSound::GetFilteredSoundDevices();
+        bool bAnyHardware = false;
+        for(size_t i = 0; i < vSndDevices.size(); ++i)
+        {
+            if(vSndDevices[i]->HasHardwareAcceleration())
+            {
+                bAnyHardware = true;
+                break;
+            }
+        }
+
+        if(bAnyHardware)
+        {
+            tWString sLabel = kTranslate("OptionsMenu", "SoundHardwareAcceleration");
+            if(sLabel.empty())
+            {
+                sLabel = _W("Use hardware acceleration");
+            }
+
+            mpChBSndHardware = mpGuiSet->CreateWidgetCheckBox(vPos + cVector3f(10, 0, 0), 0, sLabel, apTab);
+            SetUpInput(NULL, mpChBSndHardware, true, kTranslate("OptionsMenu", "SoundHardwareAccelerationTip"));
+            vPos.y += mpChBSndHardware->GetSize().y + 15;
+        }
+    }
 
     /////////////////////////////
     // Volume sliders, next to their labels (like Field of view / Flashback intensity)
@@ -1333,9 +1364,7 @@ void cLuxMainMenu_Options::AddSoundOptions(cWidgetTab* apTab)
     vPos.y += mpChBTerrorSound->GetSize().y + 10;
     vPos.x -= 10;
 
-    mpCBSndDevice->SetFocusNavigation(eUIArrow_Down, mpSVolume);
-
-    mpSVolume->SetFocusNavigation(eUIArrow_Up, mpCBSndDevice);
+    // Sound device <-> master volume links are set by UpdateSndHardwareCheckBox (the hardware box can sit between them)
     mpSVolume->SetFocusNavigation(eUIArrow_Down, mpSSoundVolume);
     mpSSoundVolume->SetFocusNavigation(eUIArrow_Up, mpSVolume);
     mpSSoundVolume->SetFocusNavigation(eUIArrow_Down, mpSMusicVolume);
@@ -1352,6 +1381,7 @@ void cLuxMainMenu_Options::AddSoundOptions(cWidgetTab* apTab)
     apTab->GetTabLabel()->SetUserData(mpCBSndDevice);
 
     PopulateSoundDevices();
+    UpdateSndHardwareCheckBox();
 }
 
 //-----------------------------------------------------------------------
@@ -1671,14 +1701,28 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
     mpChBInsanityRingSound->SetChecked(aObj.GetVarBool("InsanityRingSound", true), false);
     mpChBTerrorSound->SetChecked(aObj.GetVarBool("TerrorSound", true), false);
 
-    int lSndDev = aObj.GetVarInt("SoundDeviceID");
+    ////////////////////////////
+    // The device from the settings, else (default, or not available) the one in use
+    tString sSndDev = aObj.GetVarString("SoundDevice", "");
+    iSoundDeviceIdentifier* pCurSndDev = gpBase->mpEngine->GetSound()->GetLowLevel()->GetCurrentSoundDevice();
     int lSndDevIdx = -1;
     for(size_t i = 0; i < mvSoundDevices.size(); ++i)
     {
-        if(lSndDev == mvSoundDevices[i]->GetID())
+        if(sSndDev.empty() == false && sSndDev == mvSoundDevices[i]->GetName())
         {
             lSndDevIdx = (int)i;
             break;
+        }
+    }
+    if(lSndDevIdx == -1)
+    {
+        for(size_t i = 0; i < mvSoundDevices.size(); ++i)
+        {
+            if(mvSoundDevices[i] == pCurSndDev)
+            {
+                lSndDevIdx = (int)i;
+                break;
+            }
         }
     }
 
@@ -1690,6 +1734,12 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
     {
         mpCBSndDevice->SetSelectedItem(lSndDevIdx, true, false);
     }
+
+    if(mpChBSndHardware)
+    {
+        mpChBSndHardware->SetChecked(aObj.GetVarBool("SoundHardwareAcceleration", false), false);
+    }
+    UpdateSndHardwareCheckBox();
 
     mbSettingInitialValues = false;
 }
@@ -1895,6 +1945,21 @@ void cLuxMainMenu_Options::ApplyChanges()
 #endif
 
     //////////////////////////////
+    // Sound device, used at the next start. Saved by name; the device following Windows' default as "".
+    // The hardware setting is only changed while its box shows, so it is kept for devices without it.
+    {
+        iSoundDeviceIdentifier* pSndDev = GetSelectedSoundDevice();
+        if(pSndDev)
+        {
+            pCfgHdr->msSoundDevice = pSndDev->IsSystemDefault() ? tString("") : pSndDev->GetName();
+        }
+        if(mpChBSndHardware && mpChBSndHardware->IsVisible())
+        {
+            pCfgHdr->mbSoundHardwareAcceleration = mpChBSndHardware->IsChecked();
+        }
+    }
+
+    //////////////////////////////
     // Extra sound settings
     gpBase->mpGlobalDataHandler->SetEnemyActivateSoundEnabled(mpChBEnemyActivateSound->IsChecked());
     gpBase->mpGlobalDataHandler->SetInsanityRingSoundEnabled(mpChBInsanityRingSound->IsChecked());
@@ -1992,6 +2057,19 @@ void cLuxMainMenu_Options::PopulateLanguageList()
 
 //-----------------------------------------------------------------------
 
+static tWString GetSoundDeviceItemName(iSoundDeviceIdentifier* apSndDev)
+{
+    if(apSndDev->IsSystemDefault())
+    {
+        const tWString& sDefault = kTranslate("OptionsMenu", "SoundDeviceSystemDefault");
+        if(sDefault.empty() == false)
+        {
+            return sDefault;
+        }
+    }
+    return cString::To16Char(apSndDev->GetDisplayName());
+}
+
 void cLuxMainMenu_Options::PopulateSoundDevices()
 {
     iLowLevelSound* pLowLevelSound = gpBase->mpEngine->GetSound()->GetLowLevel();
@@ -2003,7 +2081,7 @@ void cLuxMainMenu_Options::PopulateSoundDevices()
     mvSoundDevices = pLowLevelSound->GetFilteredSoundDevices();
     if(mvSoundDevices.empty())
     {
-        cWidgetItem* pItem = mpCBSndDevice->AddItem(pCurSndDev->GetName());
+        cWidgetItem* pItem = mpCBSndDevice->AddItem(GetSoundDeviceItemName(pCurSndDev));
         pItem->SetUserData(pCurSndDev);
     }
     else
@@ -2017,7 +2095,7 @@ void cLuxMainMenu_Options::PopulateSoundDevices()
                 bCurrentDevFound = true;
             }
 
-            cWidgetItem* pItem = mpCBSndDevice->AddItem(pSndDev->GetName());
+            cWidgetItem* pItem = mpCBSndDevice->AddItem(GetSoundDeviceItemName(pSndDev));
             pItem->SetUserData(pSndDev);
         }
         ////////////////////////////
@@ -2025,11 +2103,61 @@ void cLuxMainMenu_Options::PopulateSoundDevices()
         // name matches none of the listed ones: still show it, so the box has a current value
         if(bCurrentDevFound == false)
         {
-            cWidgetItem* pItem = mpCBSndDevice->AddItem(pCurSndDev->GetName());
+            cWidgetItem* pItem = mpCBSndDevice->AddItem(GetSoundDeviceItemName(pCurSndDev));
             pItem->SetUserData(pCurSndDev);
         }
     }
 }
+
+//-----------------------------------------------------------------------
+
+iSoundDeviceIdentifier* cLuxMainMenu_Options::GetSelectedSoundDevice()
+{
+    cWidgetItem* pItem = mpCBSndDevice->GetItem(mpCBSndDevice->GetSelectedItem());
+    if(pItem == NULL)
+    {
+        return NULL;
+    }
+    return (iSoundDeviceIdentifier*)pItem->GetUserData();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxMainMenu_Options::UpdateSndHardwareCheckBox()
+{
+    iSoundDeviceIdentifier* pSndDev = GetSelectedSoundDevice();
+    bool bShow = mpChBSndHardware && pSndDev && pSndDev->HasHardwareAcceleration();
+
+    if(mpChBSndHardware)
+    {
+        mpChBSndHardware->SetVisible(bShow);
+        mpChBSndHardware->SetEnabled(bShow);
+    }
+
+    ////////////////////////////
+    // Gamepad / keyboard navigation skips the box while it is hidden
+    if(bShow)
+    {
+        mpCBSndDevice->SetFocusNavigation(eUIArrow_Down, mpChBSndHardware);
+        mpChBSndHardware->SetFocusNavigation(eUIArrow_Up, mpCBSndDevice);
+        mpChBSndHardware->SetFocusNavigation(eUIArrow_Down, mpSVolume);
+        mpSVolume->SetFocusNavigation(eUIArrow_Up, mpChBSndHardware);
+    }
+    else
+    {
+        mpCBSndDevice->SetFocusNavigation(eUIArrow_Down, mpSVolume);
+        mpSVolume->SetFocusNavigation(eUIArrow_Up, mpCBSndDevice);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxMainMenu_Options::SndDevice_OnChange(iWidget* apWidget, const cGuiMessageData& aData)
+{
+    UpdateSndHardwareCheckBox();
+    return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, SndDevice_OnChange);
 
 //-----------------------------------------------------------------------
 
@@ -2219,7 +2347,8 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
     aObj.AddVarFloat("SoundVolume", gpBase->mpEngine->GetSound()->GetLowLevel()->GetVolume());
     aObj.AddVarFloat("EffectsVolume", gpBase->mpEngine->GetSound()->GetSoundHandler()->GetUserVolume());
     aObj.AddVarFloat("MusicVolume", gpBase->mpEngine->GetSound()->GetMusicHandler()->GetUserVolume());
-    aObj.AddVarInt("SoundDeviceID", gpBase->mpConfigHandler->mlSoundDevID);
+    aObj.AddVarString("SoundDevice", gpBase->mpConfigHandler->msSoundDevice);
+    aObj.AddVarBool("SoundHardwareAcceleration", gpBase->mpConfigHandler->mbSoundHardwareAcceleration);
     aObj.AddVarBool("EnemyActivateSound", gpBase->mpGlobalDataHandler->GetEnemyActivateSoundEnabled());
     aObj.AddVarBool("InsanityRingSound", gpBase->mpGlobalDataHandler->GetInsanityRingSoundEnabled());
     aObj.AddVarBool("TerrorSound", gpBase->mpGlobalDataHandler->GetTerrorSoundEnabled());
@@ -2324,15 +2453,20 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
     aObj.AddVarFloat("SoundVolume", GetVolume());
     aObj.AddVarFloat("EffectsVolume", GetSoundVolume());
     aObj.AddVarFloat("MusicVolume", GetMusicVolume());
-    cWidgetItem* pItem = mpCBSndDevice->GetItem(mpCBSndDevice->GetSelectedItem());
-    int lDevID = -1;
-    if(pItem)
+    iSoundDeviceIdentifier* pSndDev = GetSelectedSoundDevice();
+    tString sSndDev = gpBase->mpConfigHandler->msSoundDevice;
+    if(pSndDev)
     {
-        iSoundDeviceIdentifier* pSndDev = (iSoundDeviceIdentifier*)pItem->GetUserData();
-        lDevID = pSndDev->GetID();
+        sSndDev = pSndDev->IsSystemDefault() ? tString("") : pSndDev->GetName();
     }
+    aObj.AddVarString("SoundDevice", sSndDev);
 
-    aObj.AddVarInt("SoundDeviceID", lDevID);
+    bool bSndHardware = gpBase->mpConfigHandler->mbSoundHardwareAcceleration;
+    if(mpChBSndHardware && mpChBSndHardware->IsVisible())
+    {
+        bSndHardware = mpChBSndHardware->IsChecked();
+    }
+    aObj.AddVarBool("SoundHardwareAcceleration", bSndHardware);
 
     aObj.AddVarBool("EnemyActivateSound", mpChBEnemyActivateSound->IsChecked());
     aObj.AddVarBool("InsanityRingSound", mpChBInsanityRingSound->IsChecked());

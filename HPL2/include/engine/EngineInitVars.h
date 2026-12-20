@@ -42,7 +42,8 @@ public:
     {
     public:
         cSoundVars() :
-            mlSoundDeviceID(-1),
+            msSoundDeviceName(""),
+            mbSoundHardwareAcceleration(false),
             mbUseEnvironmentalAudio(false),
             mbUseThreading(true),
             mbUseVoiceManagement(true),
@@ -55,7 +56,8 @@ public:
             mlStreamBufferCount(8)
         {}
 
-        int    mlSoundDeviceID;
+        tString msSoundDeviceName;            // iSoundDeviceIdentifier::GetName(), empty = default device
+        bool mbSoundHardwareAcceleration;    // use the device's hardware acceleration when it has one
         bool mbUseEnvironmentalAudio;
         bool mbUseThreading;
         bool mbUseVoiceManagement;

@@ -136,6 +136,9 @@
         <Entry Name="SoundVolumeTip">Lautstärke von Soundeffekten, Umgebungsgeräuschen, Stimmen und Menügeräuschen.</Entry>
         <Entry Name="MusicVolume">Musiklautstärke</Entry>
         <Entry Name="MusicVolumeTip">Lautstärke der Musik.</Entry>
+        <Entry Name="SoundDeviceSystemDefault">Standardgerät</Entry>
+        <Entry Name="SoundHardwareAcceleration">Hardwarebeschleunigung verwenden</Entry>
+        <Entry Name="SoundHardwareAccelerationTip">Mischt 3D-Sound direkt auf der Soundkarte (DirectSound3D). Wird nur bei Soundkarten angezeigt, die dies unterstützen.</Entry>
 
         <Entry Name="ExtraSoundSettings">Zusätzliche Einstellungen</Entry>
         <Entry Name="EnemyActivateSound">Gegner-Aktivierungsgeräusche</Entry>

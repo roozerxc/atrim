@@ -136,6 +136,9 @@
         <Entry Name="SoundVolumeTip">Äänitehosteiden, taustaäänien, puheen ja valikkoäänien voimakkuus.</Entry>
         <Entry Name="MusicVolume">Musiikki</Entry>
         <Entry Name="MusicVolumeTip">Musiikin äänenvoimakkuus.</Entry>
+        <Entry Name="SoundDeviceSystemDefault">Oletuslaite</Entry>
+        <Entry Name="SoundHardwareAcceleration">Käytä laitteistokiihdytystä</Entry>
+        <Entry Name="SoundHardwareAccelerationTip">Miksaa 3D-äänen äänikortilla itsellään (DirectSound3D). Näkyy vain äänikorteilla, jotka tukevat sitä.</Entry>
 
         <Entry Name="ExtraSoundSettings">Lisäasetukset</Entry>
         <Entry Name="EnemyActivateSound">Vihollisen aktivoitumisäänet</Entry>

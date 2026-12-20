@@ -24,8 +24,28 @@ public:
     virtual ~iSoundDeviceIdentifier() {}
 
     virtual int    GetID() = 0;
+    /**
+     * OpenAL name of the device, the one that is opened (without hardware acceleration) and saved in the settings
+     */
     virtual const tString &GetName() = 0;
+    /**
+     * Name to show the player: the sound card's name for the built-in OpenAL, else the OpenAL name
+     */
+    virtual const tString &GetDisplayName() = 0;
+    /**
+     * OpenAL name of the same device with hardware acceleration, empty if it has none (only the built-in
+     * OpenAL has this: "Generic Hardware on <card>", on cards with accelerated DirectSound3D)
+     */
+    virtual const tString &GetHardwareName() = 0;
+    bool HasHardwareAcceleration()
+    {
+        return GetHardwareName().empty() == false;
+    }
     virtual bool IsDefault() = 0;
+    /**
+     * True for the built-in OpenAL's device that follows Windows' default sound device
+     */
+    virtual bool IsSystemDefault() = 0;
 };
 
 //---------------------------------------
@@ -105,7 +125,11 @@ public:
     }
 
     //virtual void LogSoundStatus() {}
-    virtual void Init(int alSoundDeviceID, bool abUseEnvAudio, int alMaxChannels,
+    /**
+     * asSoundDeviceName is the device's GetName() (empty = default device). abHardwareAcceleration opens its
+     * GetHardwareName() instead when it has one; IsHardwareAccelerated() tells if that happened.
+     */
+    virtual void Init(const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abUseEnvAudio, int alMaxChannels,
                       int alStreamUpdateFreq, bool abUseThreading, bool abUseVoiceManagement,
                       int alMaxMonoSourceHint, int alMaxStereoSourceHint,
                       int alStreamingBufferSize, int alStreamingBufferCount, bool abEnableLowLevelLog) = 0;

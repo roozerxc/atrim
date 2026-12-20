@@ -109,6 +109,12 @@ private:
 
     void PopulateSoundDevices();
 
+    bool SndDevice_OnChange(iWidget* apWidget, const cGuiMessageData& aData);
+    kGuiCallbackDeclarationEnd(SndDevice_OnChange);
+
+    iSoundDeviceIdentifier* GetSelectedSoundDevice();
+    void UpdateSndHardwareCheckBox();
+
     ////////////////////////
     // Slider value helpers
     void SetUpSlider(cWidgetSlider* apSlider, float afMinValue, float afMaxValue, float afStepValue,
@@ -255,6 +261,7 @@ private:
 
     cWidgetLabel  *mpLSndDevice;
     cWidgetComboBox *mpCBSndDevice;
+    cWidgetCheckBox *mpChBSndHardware;    // NULL when no device has hardware acceleration
 
     float mfGammaMin;
     float mfGammaMax;

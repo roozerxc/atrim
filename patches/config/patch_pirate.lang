@@ -136,6 +136,9 @@
         <Entry Name="SoundVolumeTip">How loud the creaks, howls, voices and menu clatter be.</Entry>
         <Entry Name="MusicVolume">Shanty volume</Entry>
         <Entry Name="MusicVolumeTip">How loud the shanties be.</Entry>
+        <Entry Name="SoundDeviceSystemDefault">Default Horn</Entry>
+        <Entry Name="SoundHardwareAcceleration">Let the sound card do the haulin'</Entry>
+        <Entry Name="SoundHardwareAccelerationTip">Yer sound card mixes the 3D sounds itself (DirectSound3D). Only shows fer cards that can handle it.</Entry>
 
         <Entry Name="ExtraSoundSettings">Extra riggin'</Entry>
         <Entry Name="EnemyActivateSound">Foe wakin' sounds</Entry>

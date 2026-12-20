@@ -10,39 +10,104 @@
 
 #include "OpenAL/OAL_Funcs.h"
 #include "OpenAL/OAL_Effect_Reverb.h"
+#include "OpenAL/OAL_Dispatch.h"
 
 namespace hpl
 {
 
 //-----------------------------------------------------------------------
 
-cSoundDeviceIdentifierOpenAL::cSoundDeviceIdentifierOpenAL(int alID, const tString& asName, bool abDefault)
+cSoundDeviceIdentifierOpenAL::cSoundDeviceIdentifierOpenAL(int alID, const tString& asName, const tString& asDisplayName,
+        bool abDefault, bool abSystemDefault)
 {
     mlID = alID;
     msName = asName;
+    msDisplayName = asDisplayName;
     mbDefault = abDefault;
+    mbSystemDefault = abSystemDefault;
 }
 
 //-----------------------------------------------------------------------
+
+static const char* gsBuiltInSoftware = "Generic Software";
+static const char* gsBuiltInHardware = "Generic Hardware";
+static const char* gsBuiltInOn = " on ";
 
 void iLowLevelSound::PopulateAvailableSoundDevices(tSoundDeviceVec& avSoundDeviceVec)
 {
     STLDeleteAll(avSoundDeviceVec);
 
-    bool bDefaultFound = false;
     tStringVec vDeviceNames = OAL_Info_GetOutputDevices();
+    tString sDefaultName = OAL_Info_GetDefaultOutputDevice();
+
+    ////////////////////////////
+    // Built-in OpenAL: one entry per sound card, "Generic Software[ on <card>]", shown by the card's name.
+    // "Generic Hardware[ on <card>]" is not an entry of its own but the hardware acceleration of the
+    // matching software entry (it is only listed for cards that have it).
+    if(OAL_Dispatch_IsBuiltIn())
+    {
+        const tString sSoftware = gsBuiltInSoftware;
+        const tString sHardware = gsBuiltInHardware;
+        const tString sSoftwareOn = sSoftware + gsBuiltInOn;
+
+        for(int i = 0; i < (int)vDeviceNames.size(); ++i)
+        {
+            const tString& sDev = vDeviceNames[i];
+            bool bSystemDefault = (sDev == sSoftware);
+            if(bSystemDefault == false && sDev.compare(0, sSoftwareOn.size(), sSoftwareOn) != 0)
+            {
+                continue;
+            }
+
+            tString sDisplayName = bSystemDefault ? tString("Default Device") : sDev.substr(sSoftwareOn.size());
+            cSoundDeviceIdentifierOpenAL* pSndDev = hplNew(cSoundDeviceIdentifierOpenAL, ((int)avSoundDeviceVec.size(), sDev, sDisplayName,
+                                                    sDev == sDefaultName, bSystemDefault));
+            avSoundDeviceVec.push_back(pSndDev);
+        }
+
+        for(int i = 0; i < (int)vDeviceNames.size(); ++i)
+        {
+            const tString& sDev = vDeviceNames[i];
+            if(sDev.compare(0, sHardware.size(), sHardware) != 0)
+            {
+                continue;
+            }
+
+            // "Generic Hardware" pairs with "Generic Software", "Generic Hardware on X" with "Generic Software on X"
+            tString sSoftwareName = sSoftware + sDev.substr(sHardware.size());
+            for(int j = 0; j < (int)avSoundDeviceVec.size(); ++j)
+            {
+                cSoundDeviceIdentifierOpenAL* pSndDev = static_cast<cSoundDeviceIdentifierOpenAL*>(avSoundDeviceVec[j]);
+                if(pSndDev->GetName() == sSoftwareName)
+                {
+                    pSndDev->SetHardwareName(sDev);
+                    break;
+                }
+            }
+        }
+
+        if(avSoundDeviceVec.empty() == false)
+        {
+            return;
+        }
+        // Nothing recognised (should not happen): list the names as they are
+    }
+
+    ////////////////////////////
+    // OpenAL from a DLL (OpenAL Soft, Creative's router): every device as it is
+    bool bDefaultFound = false;
     for(int i = 0; i < (int)vDeviceNames.size(); ++i)
     {
         const tString& sDev = vDeviceNames[i];
         bool bIsDefault = false;
 
-        if(bDefaultFound == false && cString::GetFirstStringPos(sDev, OAL_Info_GetDefaultOutputDevice()) != -1)
+        if(bDefaultFound == false && cString::GetFirstStringPos(sDev, sDefaultName) != -1)
         {
             bDefaultFound = true;
             bIsDefault = true;
         }
 
-        iSoundDeviceIdentifier* pSndDev = hplNew(cSoundDeviceIdentifierOpenAL, (i, sDev, bIsDefault));
+        iSoundDeviceIdentifier* pSndDev = hplNew(cSoundDeviceIdentifierOpenAL, ((int)avSoundDeviceVec.size(), sDev, sDev, bIsDefault, false));
         avSoundDeviceVec.push_back(pSndDev);
     }
 }
@@ -221,7 +286,7 @@ void cLowLevelSoundOpenAL::SetMuted(bool abX)
 */
 //-----------------------------------------------------------------------
 
-void cLowLevelSoundOpenAL::Init(int alSoundDeviceID, bool abUseEnvAudio, int alMaxChannels,
+void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abUseEnvAudio, int alMaxChannels,
                                 int alStreamUpdateFreq, bool abUseThreading, bool abUseVoiceManagement,
                                 int alMaxMonoSourceHint, int alMaxStereoSourceHint,
                                 int alStreamingBufferSize, int alStreamingBufferCount, bool abEnableLowLevelLog)
@@ -265,58 +330,47 @@ void cLowLevelSoundOpenAL::Init(int alSoundDeviceID, bool abUseEnvAudio, int alM
     {
         iSoundDeviceIdentifier* pSndDev = vSndDevices[i];
         Log("   %i. %s", pSndDev->GetID(), pSndDev->GetName().c_str());
-        Log("%s\n", pSndDev->IsDefault() ? "(OpenAL default)" : "");
+        if(pSndDev->HasHardwareAcceleration())
+        {
+            Log(" (hardware: %s)", pSndDev->GetHardwareName().c_str());
+        }
+        Log("%s\n", pSndDev->IsDefault() ? " (OpenAL default)" : "");
     }
 
-    /////////////////////////////////////////////////////////
-    // Now get the demanded device out of the filtered list
     const tSoundDeviceVec& vValidSndDevices = GetFilteredSoundDevices();
     if(vValidSndDevices.empty())
     {
         Warning("  No valid sound devices available! Using implementation default\n");
-        alSoundDeviceID = -2;
     }
 
     /////////////////////////////////////////////////////////
-    // Check if demanded ID is inside bounds
-    if(alSoundDeviceID >= 0 && alSoundDeviceID < (int)vSndDevices.size())
+    // The configured device (saved by its OpenAL name), else the default one
+    iSoundDeviceIdentifier* pWantedDev = NULL;
+    if(asSoundDeviceName.empty() == false)
     {
-        iSoundDeviceIdentifier* pDev = vSndDevices[alSoundDeviceID];
-
-        initParams.msDeviceName = pDev->GetName();
-    }
-    else
-    {
-        /////////////////////////////////////////////////////////////
-        // If not, 2 options:
-        //  - ID == -1 : pick first valid default device, meaning the first default in the
-        //                  filtered list, or if no default is found, first one in line
-        //  - ID == -2 : pick first default device, meaning first default in the full
-        //                  available device list
-        //    Any other value will force driver preferred picking
-        if(alSoundDeviceID == -1)
+        for(int i = 0; i < (int)vSndDevices.size(); ++i)
         {
-            iSoundDeviceIdentifier* pValidDefaultDev = GetFirstValidDefaultDevice();
-
-            if(pValidDefaultDev)
+            if(vSndDevices[i]->GetName() == asSoundDeviceName)
             {
-                alSoundDeviceID = pValidDefaultDev->GetID();
-                initParams.msDeviceName = pValidDefaultDev->GetName();
-            }
-            else
-            {
-                alSoundDeviceID = -2;
+                pWantedDev = vSndDevices[i];
+                break;
             }
         }
 
-        if(alSoundDeviceID == -2)
+        if(pWantedDev == NULL)
         {
-            iSoundDeviceIdentifier* pDefaultDev = GetFirstDefaultDevice();
-
-            alSoundDeviceID = pDefaultDev->GetID();
-            initParams.msDeviceName = pDefaultDev->GetName();
+            Warning("  Sound device '%s' from the settings is not available (unplugged, or another OpenAL is used), using the default device\n",
+                    asSoundDeviceName.c_str());
         }
     }
+    if(pWantedDev == NULL)
+    {
+        pWantedDev = GetFirstDefaultDevice();
+    }
+
+    int lCurrentDevID = -1;
+    bool bHardware = abHardwareAcceleration && pWantedDev->HasHardwareAcceleration();
+    initParams.msDeviceName = bHardware ? pWantedDev->GetHardwareName() : pWantedDev->GetName();
 
     Log("  Trying to open device \'%s\'...\n", initParams.msDeviceName.c_str());
     tString sLogFileName = cString::ReplaceCharTo(initParams.msDeviceName, " ", "_");
@@ -325,7 +379,22 @@ void cLowLevelSoundOpenAL::Init(int alSoundDeviceID, bool abUseEnvAudio, int alM
     mbInitialized = OAL_Init(initParams);
 
     //////////////////////////////////////////////////////////////////////
-    // If the above failed, try to get first valid device that works
+    // Hardware acceleration failed: same device without it
+    if(mbInitialized == false && bHardware)
+    {
+        Log("Failed\n  Trying without hardware acceleration... ");
+        bHardware = false;
+        initParams.msDeviceName = pWantedDev->GetName();
+        mbInitialized = OAL_Init(initParams);
+    }
+
+    if(mbInitialized)
+    {
+        lCurrentDevID = pWantedDev->GetID();
+    }
+
+    //////////////////////////////////////////////////////////////////////
+    // If the above failed, try the other valid devices until one works
     if(mbInitialized == false)
     {
         Log("Failed\n  Finding first device matching filter that works... ");
@@ -333,30 +402,7 @@ void cLowLevelSoundOpenAL::Init(int alSoundDeviceID, bool abUseEnvAudio, int alM
         for(int i = 0; i < (int)vValidSndDevices.size(); ++i)
         {
             iSoundDeviceIdentifier* pDev = vValidSndDevices[i];
-
-            initParams.msDeviceName = pDev->GetName();
-
-            mbInitialized = OAL_Init(initParams);
-            if(mbInitialized)
-            {
-                alSoundDeviceID = pDev->GetID();
-                Log("  Device name: %s\n", pDev->GetName().c_str() );
-
-                break;
-            }
-        }
-    }
-
-    ///////////////////////////////////////////////////////////////
-    // If all the above fails, try default device out of all available
-    if(mbInitialized == false)
-    {
-        Log("Failed\n  Trying with default device... ");
-
-        for(int i = 0; i < (int)vSndDevices.size(); ++i)
-        {
-            iSoundDeviceIdentifier* pDev = vSndDevices[i];
-            if(pDev->IsDefault() == false)
+            if(pDev == pWantedDev)
             {
                 continue;
             }
@@ -366,7 +412,7 @@ void cLowLevelSoundOpenAL::Init(int alSoundDeviceID, bool abUseEnvAudio, int alM
             mbInitialized = OAL_Init(initParams);
             if(mbInitialized)
             {
-                alSoundDeviceID = pDev->GetID();
+                lCurrentDevID = pDev->GetID();
                 Log("  Device name: %s\n", pDev->GetName().c_str() );
 
                 break;
@@ -392,7 +438,7 @@ void cLowLevelSoundOpenAL::Init(int alSoundDeviceID, bool abUseEnvAudio, int alM
                 // but should be the first that has it as substring (not 100% sure about this though)
                 if(cString::GetFirstStringPos(vSndDevices[i]->GetName(), sDeviceName) != -1)
                 {
-                    alSoundDeviceID = vSndDevices[i]->GetID();
+                    lCurrentDevID = vSndDevices[i]->GetID();
                     break;
                 }
             }
@@ -408,8 +454,9 @@ void cLowLevelSoundOpenAL::Init(int alSoundDeviceID, bool abUseEnvAudio, int alM
         return;
     }
 
-    mlCurrentSoundDevID = alSoundDeviceID;
-    Log("Success!\n");
+    mlCurrentSoundDevID = lCurrentDevID;
+    mbHardwareAcc = bHardware;
+    Log("Success!%s\n", mbHardwareAcc ? " (hardware acceleration)" : "");
 
     OAL_SetDistanceModel(eOAL_DistanceModel_None);
 

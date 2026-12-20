@@ -89,6 +89,10 @@ void UpdateListener(ALCcontext *ALContext);
 ALuint GetMaxNumStereoBuffers(LPDIRECTSOUND lpDS);
 ALuint GetMaxNum3DMonoBuffers(LPDIRECTSOUND lpDS);
 
+// OpenALWin: one device per sound card
+static void BAL_EnumerateCards(ALboolean abRefresh);
+static ALboolean BAL_FindCard(const ALCchar *szCardName, GUID *pGuid);
+
 // RollOff functions
 void InitializeManualAttenuation(ALCcontext *pContext);
 void SetDistanceModel(ALCcontext *pContext);
@@ -149,9 +153,18 @@ static ALCchar alcErrInvalidValue[] = "Invalid Value";
 
 // Context strings
 // OpenALWin: "Generic Software" is the default (and first in the list), so the game uses the
-// 256-source software mixer unless "Generic Hardware" is picked in the options
+// 256-source software mixer unless a hardware device is picked in the options
 static ALCchar alcDefaultDeviceSpecifier[] = "Generic Software";
-static ALCchar alcDeviceList[] = "Generic Software\0Generic Hardware\0";
+
+// OpenALWin: filled by BAL_EnumerateCards, double null terminated:
+//  "Generic Software" (Windows' default sound device), "Generic Hardware" (same, only if it has 3D acceleration),
+//  then per sound card "Generic Software on <card>" and, if it has 3D acceleration, "Generic Hardware on <card>"
+#define BAL_MAX_CARDS			32
+#define BAL_CARD_NAME_LENGTH	200
+#define BAL_SOFTWARE_ON			"Generic Software on "
+#define BAL_HARDWARE_ON			"Generic Hardware on "
+#define BAL_ON_LENGTH			20
+static ALCchar alcDeviceList[BAL_MAX_CARDS * 2 * (BAL_ON_LENGTH + BAL_CARD_NAME_LENGTH + 1) + 64] = "Generic Software\0";
 static ALCchar alcExtensionList[] = "ALC_ENUMERATION_EXT ALC_EXT_CAPTURE";
 
 static ALCchar alcCaptureDefaultDeviceSpecifier[2048] = { 0 }; //  = "MMSYSTEM";
@@ -870,7 +883,10 @@ ALCAPI const ALCchar* ALCAPIENTRY alcGetString(ALCdevice *pDevice,ALCenum param)
 		if (pDevice)
 			value = pDevice->szDeviceName;
 		else
+		{
+			BAL_EnumerateCards(AL_FALSE);
 			value = alcDeviceList;
+		}
 		break;
 
 	case ALC_CAPTURE_DEVICE_SPECIFIER:
@@ -1367,11 +1383,218 @@ ALCAPI ALCboolean ALCAPIENTRY alcMakeContextCurrent(ALCcontext *context)
 }
 
 
+///////////////////////////////////////////////////////
+// OpenALWin: sound cards
+//
+// The original library always opened Windows' default sound device. These list every DirectSound
+// device (sound card, USB interface, HDMI output...) so a specific one can be picked, and probe which
+// ones have real DirectSound3D acceleration, the same test alcOpenDevice uses for "Generic Hardware".
+
+typedef struct
+{
+	GUID		guid;
+	ALCchar		szName[BAL_CARD_NAME_LENGTH];
+	ALboolean	bHardware;
+} BALCard;
+
+static BALCard		g_BALCards[BAL_MAX_CARDS];
+static ALint		g_lBALNumCards = 0;
+static ALboolean	g_bBALDefaultHardware = AL_FALSE;
+static ALboolean	g_bBALCardsEnumerated = AL_FALSE;
+
+typedef HRESULT (WINAPI *LPBALDIRECTSOUNDCREATE)(LPCGUID pcGuidDevice, LPDIRECTSOUND *ppDS, LPUNKNOWN pUnkOuter);
+typedef HRESULT (WINAPI *LPBALDIRECTSOUNDENUMERATEA)(LPDSENUMCALLBACKA pDSEnumCallback, LPVOID pContext);
+
+/*
+	dsound.dll from the system folder (already loaded for DirectSound itself), kept loaded
+*/
+static HMODULE BAL_GetDSoundModule(void)
+{
+	static HMODULE hDSound = NULL;
+	static ALboolean bTried = AL_FALSE;
+	char szPath[MAX_PATH + 16];
+	UINT uiLen;
+
+	if (!bTried)
+	{
+		bTried = AL_TRUE;
+		uiLen = GetSystemDirectoryA(szPath, MAX_PATH);
+		if ((uiLen > 0) && (uiLen < MAX_PATH))
+		{
+			strcat(szPath, "\\dsound.dll");
+			hDSound = LoadLibraryA(szPath);
+		}
+	}
+
+	return hDSound;
+}
+
+/*
+	True if the card (NULL = Windows' default device) has accelerated DirectSound3D with at least
+	16 hardware 3D voices, as the "Generic Hardware" device needs
+*/
+static ALboolean BAL_CardHasHardware3D(LPBALDIRECTSOUNDCREATE pfnCreate, LPGUID pGuid)
+{
+	LPDIRECTSOUND lpDS = NULL;
+	DSCAPS dsCaps;
+	ALboolean bHardware = AL_FALSE;
+
+	if ((pfnCreate(pGuid, &lpDS, NULL) != DS_OK) || (lpDS == NULL))
+		return AL_FALSE;
+
+	if (IDirectSound_SetCooperativeLevel(lpDS, GetDesktopWindow(), DSSCL_NORMAL) == DS_OK)
+	{
+		memset(&dsCaps, 0, sizeof(DSCAPS));
+		dsCaps.dwSize = sizeof(DSCAPS);
+		if ((IDirectSound_GetCaps(lpDS, &dsCaps) == DS_OK) && (!(dsCaps.dwFlags & DSCAPS_EMULDRIVER)))
+		{
+			if (GetMaxNum3DMonoBuffers(lpDS) >= 16)
+				bHardware = AL_TRUE;
+		}
+	}
+
+	IDirectSound_Release(lpDS);
+	return bHardware;
+}
+
+static BOOL CALLBACK BAL_EnumCallback(LPGUID lpGuid, LPCSTR lpcstrDescription, LPCSTR lpcstrModule, LPVOID lpContext)
+{
+	BALCard *pCard;
+
+	// The entry without a GUID is "Primary Sound Driver": Windows' default device, listed as plain "Generic Software"
+	if ((lpGuid == NULL) || (lpcstrDescription == NULL) || (lpcstrDescription[0] == 0))
+		return TRUE;
+
+	if (g_lBALNumCards >= BAL_MAX_CARDS)
+		return FALSE;
+
+	pCard = &g_BALCards[g_lBALNumCards];
+	memcpy(&pCard->guid, lpGuid, sizeof(GUID));
+	strncpy(pCard->szName, lpcstrDescription, BAL_CARD_NAME_LENGTH - 8);
+	pCard->szName[BAL_CARD_NAME_LENGTH - 8] = 0;
+	pCard->bHardware = AL_FALSE;
+	g_lBALNumCards++;
+
+	return TRUE;
+}
+
+static void BAL_AppendDeviceName(ALCchar **ppList, const ALCchar *szPrefix, const ALCchar *szCardName)
+{
+	strcpy(*ppList, szPrefix);
+	if (szCardName)
+		strcat(*ppList, szCardName);
+	*ppList += strlen(*ppList) + 1;
+}
+
+/*
+	Lists the sound cards and rebuilds alcDeviceList. Done once (devices are listed once per game
+	start) unless abRefresh, which alcOpenDevice uses when a card it is asked for is not known yet.
+*/
+static void BAL_EnumerateCards(ALboolean abRefresh)
+{
+	HMODULE hDSound;
+	LPBALDIRECTSOUNDENUMERATEA pfnEnumerate = NULL;
+	LPBALDIRECTSOUNDCREATE pfnCreate = NULL;
+	ALCchar *pList;
+	ALint i, j, lCopy;
+	char szSuffix[8];
+
+	if (g_bBALCardsEnumerated && !abRefresh)
+		return;
+	g_bBALCardsEnumerated = AL_TRUE;
+
+	g_lBALNumCards = 0;
+	g_bBALDefaultHardware = AL_FALSE;
+
+	hDSound = BAL_GetDSoundModule();
+	if (hDSound)
+	{
+		pfnEnumerate = (LPBALDIRECTSOUNDENUMERATEA)GetProcAddress(hDSound, "DirectSoundEnumerateA");
+		pfnCreate = (LPBALDIRECTSOUNDCREATE)GetProcAddress(hDSound, "DirectSoundCreate");
+	}
+
+	if (pfnEnumerate)
+		pfnEnumerate(BAL_EnumCallback, NULL);
+
+	// Two cards with the same name (two identical cards): number the later ones, so every name is unique
+	for (i = 1; i < g_lBALNumCards; i++)
+	{
+		lCopy = 1;
+		for (j = 0; j < i; j++)
+		{
+			if (!strcmp(g_BALCards[i].szName, g_BALCards[j].szName))
+				lCopy++;
+		}
+		if (lCopy > 1)
+		{
+			sprintf(szSuffix, " #%d", (int)lCopy);
+			strcat(g_BALCards[i].szName, szSuffix);
+		}
+	}
+
+	if (pfnCreate)
+	{
+		g_bBALDefaultHardware = BAL_CardHasHardware3D(pfnCreate, NULL);
+		for (i = 0; i < g_lBALNumCards; i++)
+			g_BALCards[i].bHardware = BAL_CardHasHardware3D(pfnCreate, &g_BALCards[i].guid);
+	}
+
+	pList = alcDeviceList;
+	BAL_AppendDeviceName(&pList, "Generic Software", NULL);
+	if (g_bBALDefaultHardware)
+		BAL_AppendDeviceName(&pList, "Generic Hardware", NULL);
+	for (i = 0; i < g_lBALNumCards; i++)
+	{
+		BAL_AppendDeviceName(&pList, BAL_SOFTWARE_ON, g_BALCards[i].szName);
+		if (g_BALCards[i].bHardware)
+			BAL_AppendDeviceName(&pList, BAL_HARDWARE_ON, g_BALCards[i].szName);
+	}
+	*pList = 0;
+}
+
+/*
+	GUID of the card named szCardName, listing the cards again if it is not known (plugged in later)
+*/
+static ALboolean BAL_FindCard(const ALCchar *szCardName, GUID *pGuid)
+{
+	ALint lPass, i;
+
+	for (lPass = 0; lPass < 2; lPass++)
+	{
+		BAL_EnumerateCards(lPass == 1 ? AL_TRUE : AL_FALSE);
+
+		for (i = 0; i < g_lBALNumCards; i++)
+		{
+			if (!strcmp(g_BALCards[i].szName, szCardName))
+			{
+				memcpy(pGuid, &g_BALCards[i].guid, sizeof(GUID));
+				return AL_TRUE;
+			}
+		}
+	}
+
+	return AL_FALSE;
+}
+
+/*
+	Name of an opened device: "<prefix>" for Windows' default device, "<prefix> on <card>" for a card
+*/
+static void BAL_SetDeviceName(ALCdevice *pDevice, const ALCchar *szPrefix, const ALCchar *szCardName)
+{
+	if (szCardName)
+		_snprintf(pDevice->szDeviceName, sizeof(pDevice->szDeviceName) - 1, "%s on %s", szPrefix, szCardName);
+	else
+		_snprintf(pDevice->szDeviceName, sizeof(pDevice->szDeviceName) - 1, "%s", szPrefix);
+	pDevice->szDeviceName[sizeof(pDevice->szDeviceName) - 1] = 0;
+}
+
+
 /*
 	alcOpenDevice
 
 	Open the Device specified.  Current options are "Generic Hardware", "Generic Software", and for legacy
 	"DirectSound3D", "DirectSound" and "MMSYSTEM"
+	OpenALWin: also "Generic Hardware on <card>" and "Generic Software on <card>", for a specific sound card
 */
 ALCAPI ALCdevice* ALCAPIENTRY alcOpenDevice(const ALCchar *deviceName)
 {
@@ -1388,6 +1611,9 @@ ALCAPI ALCdevice* ALCAPIENTRY alcOpenDevice(const ALCchar *deviceName)
 	ALboolean bUseDS3D;
 	ALboolean bDeviceFound = AL_FALSE;
 	ALint numSources;
+	GUID cardGuid;
+	LPGUID pCardGuid = NULL;		// NULL = Windows' default sound device
+	const ALCchar *szCardName = NULL;
 
 	bUseDS = AL_FALSE;
 	bUseDS3D = AL_FALSE;
@@ -1398,6 +1624,27 @@ ALCAPI ALCdevice* ALCAPIENTRY alcOpenDevice(const ALCchar *deviceName)
 			bUseDS3D = AL_TRUE;
 		else if ((!strcmp(deviceName, "DirectSound")) || (!strcmp(deviceName, "Generic Software")))
 			bUseDS = AL_TRUE;
+		else if (!strncmp(deviceName, BAL_HARDWARE_ON, BAL_ON_LENGTH))
+		{
+			bUseDS3D = AL_TRUE;
+			szCardName = deviceName + BAL_ON_LENGTH;
+		}
+		else if (!strncmp(deviceName, BAL_SOFTWARE_ON, BAL_ON_LENGTH))
+		{
+			bUseDS = AL_TRUE;
+			szCardName = deviceName + BAL_ON_LENGTH;
+		}
+
+		// A card that is not there (unplugged) fails, so the game can pick another device
+		if (szCardName)
+		{
+			if (!BAL_FindCard(szCardName, &cardGuid))
+			{
+				SetALCError(ALC_INVALID_VALUE);
+				return NULL;
+			}
+			pCardGuid = &cardGuid;
+		}
 	}
 	else
 	{
@@ -1444,7 +1691,7 @@ ALCAPI ALCdevice* ALCAPIENTRY alcOpenDevice(const ALCchar *deviceName)
 			//DirectSound Init code
 			if (CoCreateInstance(&CLSID_DirectSound,NULL,CLSCTX_INPROC_SERVER,&IID_IDirectSound,&(device->lpDS))==S_OK)
 			{
-				if (IDirectSound_Initialize(device->lpDS,NULL)==DS_OK)
+				if (IDirectSound_Initialize(device->lpDS,pCardGuid)==DS_OK)
 				{
 					if (IDirectSound_SetCooperativeLevel(device->lpDS,GetForegroundWindow(),DSSCL_PRIORITY)==DS_OK)
 					{
@@ -1476,7 +1723,7 @@ ALCAPI ALCdevice* ALCAPIENTRY alcOpenDevice(const ALCchar *deviceName)
 												if ((deviceName) && (!strcmp(deviceName,"DirectSound3D")))
 													strcpy(device->szDeviceName, "DirectSound3D");
 												else
-													strcpy(device->szDeviceName, "Generic Hardware");
+													BAL_SetDeviceName(device, "Generic Hardware", szCardName);
 
 												// Set-up Timer for serving streaming buffers
 												device->ulDS3DTimerInterval = TIMERINTERVAL;
@@ -1535,7 +1782,7 @@ ALCAPI ALCdevice* ALCAPIENTRY alcOpenDevice(const ALCchar *deviceName)
 			//DirectSound Init code
 			if (CoCreateInstance(&CLSID_DirectSound,NULL,CLSCTX_INPROC_SERVER,&IID_IDirectSound,&device->lpDS)==S_OK)
 			{
-				if (IDirectSound_Initialize(device->lpDS,NULL)==DS_OK)
+				if (IDirectSound_Initialize(device->lpDS,pCardGuid)==DS_OK)
 				{
 					if (IDirectSound_SetCooperativeLevel(device->lpDS,GetForegroundWindow(),DSSCL_PRIORITY)==DS_OK)
 					{
@@ -1574,7 +1821,7 @@ ALCAPI ALCdevice* ALCAPIENTRY alcOpenDevice(const ALCchar *deviceName)
 												if ((deviceName) && (!strcmp(deviceName,"DirectSound")))
 													strcpy(device->szDeviceName, "DirectSound");
 												else
-													strcpy(device->szDeviceName, "Generic Software");
+													BAL_SetDeviceName(device, "Generic Software", szCardName);
 
 												bDeviceFound = AL_TRUE;
 											}
