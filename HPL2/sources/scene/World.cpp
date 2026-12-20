@@ -1438,6 +1438,8 @@ void cWorld::AddRenderableToContainer(iRenderable *apObject)
 {
     if(apObject->IsStatic())
     {
+        //Static objects changed: cached shadow maps must be redrawn
+        iRenderable::IncStaticChangeCount();
         mpRenderableContainer[eWorldContainerType_Static]->Add(apObject);
     }
     else
@@ -1452,6 +1454,8 @@ void cWorld::RemoveRenderableFromContainer(iRenderable *apObject)
 {
     if(apObject->IsStatic())
     {
+        //Static objects changed: cached shadow maps must be redrawn
+        iRenderable::IncStaticChangeCount();
         mpRenderableContainer[eWorldContainerType_Static]->Remove(apObject);
     }
     else

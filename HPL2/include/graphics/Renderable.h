@@ -178,6 +178,20 @@ public:
         return mbStatic;
     }
 
+    /**
+     * Goes up each time a static object is added to or removed from a world, shown, hidden or
+     * has its render flags changed (a static prop breaking, SetEntityActive, ...). Caches that
+     * leave static objects out of their checks (shadow maps) compare it to know they are stale.
+     */
+    static int GetStaticChangeCount()
+    {
+        return mlStaticChangeCount;
+    }
+    static void IncStaticChangeCount()
+    {
+        ++mlStaticChangeCount;
+    }
+
     inline int GetRenderFrameCount() const
     {
         return mlRenderFrameCount;
@@ -246,6 +260,8 @@ protected:
     bool mbIsVisible;
 
     bool mbStatic;
+
+    static int mlStaticChangeCount;
 
     bool mbForceShadow;
 

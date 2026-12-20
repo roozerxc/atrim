@@ -56,6 +56,7 @@ eParallaxQuality iRenderer::mParallaxQuality = eParallaxQuality_Simple;
 bool iRenderer::mbParallaxEnabled = true;
 bool iRenderer::mbOcclusionCullingLatency = false;
 bool iRenderer::mbDebugDisableCulling = false;
+bool iRenderer::mbDebugDisableShadowMapCache = false;
 bool iRenderer::mbFrameLogRequested = false;
 bool iRenderer::mbDebugVanishDetector = false;
 bool iRenderer::mbDebugGBufferDepthLessEqual = false;
@@ -461,6 +462,7 @@ void cShadowMapLightCache::SetFromLight(iLight* apLight)
 {
     mpLight = apLight;
     mlTransformCount = apLight->GetTransformUpdateCount();
+    mlStaticChangeCount = iRenderable::GetStaticChangeCount();
     mfRadius = apLight->GetRadius();
 
     if(apLight->GetLightType() == eLightType_Spot)
@@ -990,8 +992,8 @@ cShadowMapData *iRenderer::GetShadowMapData(eShadowMapResolution aResolution, iL
 
 bool iRenderer::ShadowMapNeedsUpdate(iLight *apLight, cShadowMapData *apShadowData)
 {
-    //Occlusion culling must always be updated!
-    if(apLight->GetOcclusionCullShadowCasters())
+    //Occlusion culling must always be updated! (and always when debugging the cache)
+    if(apLight->GetOcclusionCullShadowCasters() || mbDebugDisableShadowMapCache)
     {
         return true;
     }
@@ -1000,7 +1002,11 @@ bool iRenderer::ShadowMapNeedsUpdate(iLight *apLight, cShadowMapData *apShadowDa
 
     ///////////////////////////
     // Check if texture map and light are valid
+    //Static casters are left out of the caster check below, so any change to a static object
+    //(a static prop breaking, being hidden or shown, ...) makes the shadow map stale too.
     bool bValid =    cacheData.mpLight == apLight &&    cacheData.mlTransformCount == apLight->GetTransformUpdateCount() &&
+                     cacheData.mlStaticChangeCount == iRenderable::GetStaticChangeCount() &&
+                     cacheData.mlCasterCacheCount == apLight->GetShadowCasterCacheCount() &&
                      cacheData.mfRadius == apLight->GetRadius();
 
     /////////////////////////////
@@ -1024,6 +1030,7 @@ bool iRenderer::ShadowMapNeedsUpdate(iLight *apLight, cShadowMapData *apShadowDa
     {
         cacheData.SetFromLight(apLight);
         apLight->SetShadowCasterCacheFromVec(mvShadowCasters);
+        cacheData.mlCasterCacheCount = apLight->GetShadowCasterCacheCount();
     }
 
     return bValid ? false : true;

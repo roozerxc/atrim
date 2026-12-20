@@ -202,12 +202,14 @@ typedef tRendererSortedNodeSet::iterator tRendererSortedNodeSetIt;
 class cShadowMapLightCache
 {
 public:
-    cShadowMapLightCache() : mpLight(NULL), mlTransformCount(-1), mfRadius(0), mfFOV(0), mfAspect(0) {}
+    cShadowMapLightCache() : mpLight(NULL), mlTransformCount(-1), mlStaticChangeCount(-1), mlCasterCacheCount(-1), mfRadius(0), mfFOV(0), mfAspect(0) {}
 
     void SetFromLight(iLight* apLight);
 
     iLight *mpLight;
     int mlTransformCount;
+    int mlStaticChangeCount;
+    int mlCasterCacheCount;
     float mfRadius;
     float mfFOV;
     float mfAspect;
@@ -396,6 +398,12 @@ public:
     static bool GetDebugDisableCulling()
     {
         return mbDebugDisableCulling;
+    }
+
+    //Debug: redraw every shadow map every frame, to tell a stale cached shadow map from a real shadow
+    static void SetDebugDisableShadowMapCache(bool abX)
+    {
+        mbDebugDisableShadowMapCache = abX;
     }
 
     //Debug: the G-buffer pass tests depth with less-or-equal instead of equal. If
@@ -666,6 +674,7 @@ protected:
     static bool mbParallaxEnabled;
     static bool mbOcclusionCullingLatency;
     static bool mbDebugDisableCulling;
+    static bool mbDebugDisableShadowMapCache;
     static bool mbFrameLogRequested;
     static bool mbDebugVanishDetector;
     bool mbTraversalDryRun;

@@ -14,6 +14,10 @@ namespace hpl
 
 //-----------------------------------------------------------------------
 
+int iRenderable::mlStaticChangeCount = 0;
+
+//-----------------------------------------------------------------------
+
 iRenderable::iRenderable(const tString &asName) : iEntity3D(asName)
 {
     mlLastMatrixCount = -1;
@@ -77,6 +81,11 @@ void iRenderable::SetRenderFlagBit(tRenderableFlag alFlagBit, bool abSet)
         mlRenderFlags &= (~alFlagBit);
     }
 
+    if(mbStatic)
+    {
+        IncStaticChangeCount();
+    }
+
     if(mpRenderCallback)
     {
         mpRenderCallback->OnRenderFlagsChange(this);
@@ -87,6 +96,11 @@ void iRenderable::SetRenderFlagBit(tRenderableFlag alFlagBit, bool abSet)
 
 void iRenderable::SetVisible(bool abVisible)
 {
+    if(mbStatic && mbIsVisible != abVisible)
+    {
+        IncStaticChangeCount();
+    }
+
     mbIsVisible = abVisible;
 
     OnChangeVisible();

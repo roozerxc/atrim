@@ -1720,6 +1720,7 @@ bool cLuxBase::InitEngine()
     cLuxProp_MoveObject::mbLogMoveObjects = mpConfigHandler->mbLogMoveObjects;
     iRenderer::SetSmallObjectCullPixels(mpMainConfig->GetFloat("GraphicsAdvanced", "SmallObjectCullPixels", 0.0f));
     iRenderer::SetDebugDisableCulling(mpMainConfig->GetBool("GraphicsAdvanced", "DebugDisableCulling", false));
+    iRenderer::SetDebugDisableShadowMapCache(mpMainConfig->GetBool("GraphicsAdvanced", "DebugDisableShadowMapCache", false));
     iVertexBuffer::DebugVerifyState() = mpMainConfig->GetBool("GraphicsAdvanced", "DebugVerifyVertexState", false);
     iRenderer::SetDebugVanishDetector(mpMainConfig->GetBool("GraphicsAdvanced", "DebugVanishDetector", false));
     if(mpMainConfig->GetBool("GraphicsAdvanced", "DebugVanishDetector", false))

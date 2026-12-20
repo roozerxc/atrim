@@ -55,6 +55,7 @@ iLight::iLight(tString asName, cResources *apResources) : iRenderable(asName)
     mShadowMapResolution = eShadowMapResolution_High;
     mfShadowMapBlurAmount = 6.0f;
     mbOcclusionCullShadowCasters = false;
+    mlShadowCasterCacheCount = 0;
 
     mfShadowMapBiasMul = 1;
     mfShadowMapSlopeScaleBiasMul = 1;
@@ -581,6 +582,7 @@ bool iLight::ShadowCastersAreUnchanged(const tRenderableVec &avObjects)
 void iLight::SetShadowCasterCacheFromVec(const tRenderableVec &avObjects)
 {
     m_mapShadowCasterCache.clear();
+    ++mlShadowCasterCacheCount;
 
     for(size_t i = 0; i < avObjects.size(); ++i)
     {
@@ -594,6 +596,7 @@ void iLight::SetShadowCasterCacheFromVec(const tRenderableVec &avObjects)
 void iLight::ClearShadowCasterCache()
 {
     m_mapShadowCasterCache.clear();
+    ++mlShadowCasterCacheCount;
 }
 
 //-----------------------------------------------------------------------

@@ -140,6 +140,15 @@ public:
     bool ShadowCastersAreUnchanged(const tRenderableVec &avObjects);
     void SetShadowCasterCacheFromVec(const tRenderableVec &avObjects);
     void ClearShadowCasterCache();
+    /**
+     * Goes up each time the caster cache is rebuilt. A light has one caster cache but can have a
+     * shadow map per resolution, so each map keeps the count it was drawn with: if the cache was
+     * rebuilt for another map since, this one was drawn with other casters and is stale.
+     */
+    int GetShadowCasterCacheCount() const
+    {
+        return mlShadowCasterCacheCount;
+    }
 
     //////////////////////////
     //Fading
@@ -436,6 +445,7 @@ protected:
     tObjectVariabilityFlag mlShadowCastersAffected;
 
     tShadowCasterCacheMap m_mapShadowCasterCache;
+    int mlShadowCasterCacheCount;
 
     float mfShadowMapBiasMul;
     float mfShadowMapSlopeScaleBiasMul;
