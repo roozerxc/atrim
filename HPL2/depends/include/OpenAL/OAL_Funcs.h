@@ -9,10 +9,6 @@
 #ifndef _OAL_FUNCS_H
 #define _OAL_FUNCS_H
 
-#ifdef _WIN32
-#pragma comment(lib, "openal32.lib")
-#endif
-
 #include "OAL_Types.h"
 
 ////////////////////////////////////////////
