@@ -1656,11 +1656,6 @@ bool cLuxBase::InitEngine()
     vars.mSound.mlStreamBufferCount = mpConfigHandler->mlSoundStreamBuffers;
     vars.mSound.mlStreamBufferSize = mpConfigHandler->mlSoundStreamBufferSize;
 
-    // Sound device filter set here (if needed)
-#if defined(_WIN32)
-    iLowLevelSound::SetSoundDeviceNameFilter("software");
-#endif
-
     //renderer variables
     iRenderer::SetShadowMapQuality((eShadowMapQuality)mpConfigHandler->mlShadowQuality);
     iRenderer::SetShadowMapResolution((eShadowMapResolution)mpConfigHandler->mlShadowRes);

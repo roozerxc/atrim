@@ -2,9 +2,9 @@
 <VisualStudioProject
 	ProjectType="Visual C++"
 	Version="8.00"
-	Name="freealut"
-	ProjectGUID="{1C45A8AC-C7C2-4CD4-AC01-D3D9C20E8F54}"
-	RootNamespace="freealut"
+	Name="OpenALWin"
+	ProjectGUID="{F8FE463D-9A19-44AA-BAAA-767776082F6A}"
+	RootNamespace="OpenALWin"
 	Keyword="Win32Proj"
 	>
 	<Platforms>
@@ -45,8 +45,8 @@
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/MP"
 				Optimization="0"
-				AdditionalIncludeDirectories="..\..\include\AL;..\..\include\"
-				PreprocessorDefinitions="WIN32;_DEBUG;_LIB;HAVE_STDINT_H;HAVE__STAT;_CRT_SECURE_NO_WARNINGS;HAVE_SLEEP;HAVE_WINDOWS_H"
+				AdditionalIncludeDirectories="include;OpenAL32\Include"
+				PreprocessorDefinitions="WIN32;_DEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;_WINDOWS;BAL_STATIC;_CRT_SECURE_NO_DEPRECATE"
 				MinimalRebuild="false"
 				ExceptionHandling="2"
 				BasicRuntimeChecks="3"
@@ -58,6 +58,7 @@
 				WarningLevel="3"
 				Detect64BitPortabilityProblems="false"
 				DebugInformationFormat="4"
+				ForcedIncludeFiles="$(ProjectDir)bal_prefix.h"
 				UseFullPaths="true"
 			/>
 			<Tool
@@ -116,8 +117,8 @@
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/MP"
 				Optimization="0"
-				AdditionalIncludeDirectories="..\..\include\AL;..\..\include\"
-				PreprocessorDefinitions="_DEBUG;_LIB;HAVE_STDINT_H;HAVE__STAT;_CRT_SECURE_NO_WARNINGS;HAVE_SLEEP;HAVE_WINDOWS_H"
+				AdditionalIncludeDirectories="include;OpenAL32\Include"
+				PreprocessorDefinitions="_DEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;_WINDOWS;BAL_STATIC;_CRT_SECURE_NO_DEPRECATE"
 				MinimalRebuild="false"
 				ExceptionHandling="2"
 				BasicRuntimeChecks="3"
@@ -129,6 +130,7 @@
 				WarningLevel="3"
 				Detect64BitPortabilityProblems="false"
 				DebugInformationFormat="3"
+				ForcedIncludeFiles="$(ProjectDir)bal_prefix.h"
 				UseFullPaths="true"
 			/>
 			<Tool
@@ -184,24 +186,25 @@
 			/>
 			<Tool
 				Name="VCCLCompilerTool"
-				EnableEnhancedInstructionSet="1"
-				FavorSizeOrSpeed="2"
-				Optimization="1"
-				InlineFunctionExpansion="2"
-				BufferSecurityCheck="false"
-				StringPooling="true"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/MP"
+				Optimization="1"
+				InlineFunctionExpansion="2"
 				EnableIntrinsicFunctions="true"
-				AdditionalIncludeDirectories="..\..\include\AL;..\..\include\"
-				PreprocessorDefinitions="WIN32;NDEBUG;_LIB;HAVE_STDINT_H;HAVE__STAT;_CRT_SECURE_NO_WARNINGS;_CRT_SECURE_NO_DEPRECATE;HAVE_SLEEP;HAVE_WINDOWS_H;_SECURE_SCL=0"
+				FavorSizeOrSpeed="2"
+				AdditionalIncludeDirectories="include;OpenAL32\Include"
+				PreprocessorDefinitions="WIN32;NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;_CRT_SECURE_NO_DEPRECATE;_SECURE_SCL=0;_WINDOWS;BAL_STATIC"
+				StringPooling="true"
 				MinimalRebuild="false"
 				RuntimeLibrary="0"
+				BufferSecurityCheck="false"
 				EnableFunctionLevelLinking="true"
+				EnableEnhancedInstructionSet="1"
 				UsePrecompiledHeader="0"
 				WarningLevel="3"
 				Detect64BitPortabilityProblems="false"
 				DebugInformationFormat="3"
+				ForcedIncludeFiles="$(ProjectDir)bal_prefix.h"
 				UndefineAllPreprocessorDefinitions="false"
 				UseFullPaths="true"
 			/>
@@ -259,23 +262,24 @@
 			/>
 			<Tool
 				Name="VCCLCompilerTool"
-				FavorSizeOrSpeed="2"
-				Optimization="1"
-				InlineFunctionExpansion="2"
-				BufferSecurityCheck="false"
-				StringPooling="true"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/MP"
+				Optimization="1"
+				InlineFunctionExpansion="2"
 				EnableIntrinsicFunctions="true"
-				AdditionalIncludeDirectories="..\..\include\AL;..\..\include\"
-				PreprocessorDefinitions="NDEBUG;_LIB;HAVE_STDINT_H;HAVE__STAT;_CRT_SECURE_NO_WARNINGS;_CRT_SECURE_NO_DEPRECATE;HAVE_SLEEP;HAVE_WINDOWS_H;_SECURE_SCL=0"
+				FavorSizeOrSpeed="2"
+				AdditionalIncludeDirectories="include;OpenAL32\Include"
+				PreprocessorDefinitions="NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;_CRT_SECURE_NO_DEPRECATE;_SECURE_SCL=0;_WINDOWS;BAL_STATIC"
+				StringPooling="true"
 				MinimalRebuild="false"
 				RuntimeLibrary="0"
+				BufferSecurityCheck="false"
 				EnableFunctionLevelLinking="true"
 				UsePrecompiledHeader="0"
 				WarningLevel="3"
 				Detect64BitPortabilityProblems="false"
 				DebugInformationFormat="3"
+				ForcedIncludeFiles="$(ProjectDir)bal_prefix.h"
 				UndefineAllPreprocessorDefinitions="false"
 				UseFullPaths="true"
 			/>
@@ -317,43 +321,51 @@
 			UniqueIdentifier="{4FC737F1-C7A5-4376-A066-2A32D752A2FF}"
 			>
 			<File
-				RelativePath=".\alutBufferData.c"
+				RelativePath=".\OpenAL32\alBuffer.c"
 				>
 			</File>
 			<File
-				RelativePath=".\alutCodec.c"
+				RelativePath=".\Alc\ALc.c"
 				>
 			</File>
 			<File
-				RelativePath=".\alutError.c"
+				RelativePath=".\OpenAL32\alEax.c"
 				>
 			</File>
 			<File
-				RelativePath=".\alutInit.c"
+				RelativePath=".\OpenAL32\aleax2.c"
 				>
 			</File>
 			<File
-				RelativePath=".\alutInputStream.c"
+				RelativePath=".\OpenAL32\alError.c"
 				>
 			</File>
 			<File
-				RelativePath=".\alutLoader.c"
+				RelativePath=".\OpenAL32\alExtension.c"
 				>
 			</File>
 			<File
-				RelativePath=".\alutOutputStream.c"
+				RelativePath=".\OpenAL32\alListener.c"
 				>
 			</File>
 			<File
-				RelativePath=".\alutUtil.c"
+				RelativePath=".\OpenAL32\alSource.c"
 				>
 			</File>
 			<File
-				RelativePath=".\alutVersion.c"
+				RelativePath=".\OpenAL32\alState.c"
 				>
 			</File>
 			<File
-				RelativePath=".\alutWaveform.c"
+				RelativePath=".\OpenAL32\alThunk.cpp"
+				>
+			</File>
+			<File
+				RelativePath=".\Alu\ALu.c"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\OpenAL32.c"
 				>
 			</File>
 		</Filter>
@@ -363,11 +375,67 @@
 			UniqueIdentifier="{93995380-89BD-4b04-88EB-625FBE52EBFB}"
 			>
 			<File
-				RelativePath="..\..\include\AL\alut.h"
+				RelativePath=".\include\AL\al.h"
 				>
 			</File>
 			<File
-				RelativePath=".\alutInternal.h"
+				RelativePath=".\OpenAL32\Include\alBuffer.h"
+				>
+			</File>
+			<File
+				RelativePath=".\include\AL\alc.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alEax.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\aleax2.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alEaxPresets.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alError.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alExtension.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alListener.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alMain.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alSource.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alState.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alThunk.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\alu.h"
+				>
+			</File>
+			<File
+				RelativePath=".\bal_prefix.h"
+				>
+			</File>
+			<File
+				RelativePath=".\OpenAL32\Include\eax.h"
 				>
 			</File>
 		</Filter>

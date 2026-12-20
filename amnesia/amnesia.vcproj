@@ -80,7 +80,7 @@
 				Name="VCLinkerTool"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/DYNAMICBASE /NXCOMPAT"
-				AdditionalDependencies="AngelScript.lib DevIL.lib freealut.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib OpenAL32.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
+				AdditionalDependencies="AngelScript.lib DevIL.lib dxguid.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib ole32.lib OpenALWin.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
 				OutputFile="$(OutDir)\$(ProjectName)-$(PlatformName)-$(ConfigurationName).exe"
 				LinkIncremental="2"
 				AdditionalLibraryDirectories="$(SolutionDir)\HPL2\depends\lib\$(PlatformName)-$(ConfigurationName)\"
@@ -178,7 +178,7 @@
 				Name="VCLinkerTool"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/DYNAMICBASE /NXCOMPAT"
-				AdditionalDependencies="AngelScript.lib DevIL.lib freealut.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib OpenAL32.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
+				AdditionalDependencies="AngelScript.lib DevIL.lib dxguid.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib ole32.lib OpenALWin.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
 				OutputFile="$(OutDir)\$(ProjectName)-$(PlatformName)-$(ConfigurationName).exe"
 				LinkIncremental="2"
 				AdditionalLibraryDirectories="$(SolutionDir)\HPL2\depends\lib\$(PlatformName)-$(ConfigurationName)\"
@@ -279,7 +279,7 @@
 				Name="VCLinkerTool"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/DYNAMICBASE /NXCOMPAT"
-				AdditionalDependencies="AngelScript.lib DevIL.lib freealut.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib OpenAL32.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
+				AdditionalDependencies="AngelScript.lib DevIL.lib dxguid.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib ole32.lib OpenALWin.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
 				OutputFile="$(OutDir)\$(ProjectName)-$(PlatformName)-$(ConfigurationName).exe"
 				LinkIncremental="1"
 				AdditionalLibraryDirectories="&quot;$(SolutionDir)\HPL2\depends\lib\$(PlatformName)-$(ConfigurationName)&quot;"
@@ -384,7 +384,7 @@
 				Name="VCLinkerTool"
 				UseUnicodeResponseFiles="false"
 				AdditionalOptions="/DYNAMICBASE /NXCOMPAT"
-				AdditionalDependencies="AngelScript.lib DevIL.lib freealut.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib OpenAL32.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
+				AdditionalDependencies="AngelScript.lib DevIL.lib dxguid.lib GLEW.lib Imm32.lib jpeg.lib Newton.lib ogg.lib ole32.lib OpenALWin.lib png.lib SDL.lib SDLmain.lib setupapi.lib shlwapi.lib Version.lib vorbis.lib winmm.lib zlib.lib"
 				OutputFile="$(OutDir)\$(ProjectName)-$(PlatformName)-$(ConfigurationName).exe"
 				LinkIncremental="1"
 				AdditionalLibraryDirectories="&quot;$(SolutionDir)\HPL2\depends\lib\$(PlatformName)-$(ConfigurationName)&quot;"
@@ -1050,19 +1050,19 @@
 					>
 				</File>
 				<File
-					RelativePath=".\sources\menu\MainMenu\LuxMainMenu_StartGame.cpp"
-					>
-				</File>
-				<File
-					RelativePath=".\include\menu\MainMenu\LuxMainMenu_StartGame.h"
-					>
-				</File>
-				<File
 					RelativePath=".\sources\menu\MainMenu\LuxMainMenu_SelectGame.cpp"
 					>
 				</File>
 				<File
 					RelativePath=".\include\menu\MainMenu\LuxMainMenu_SelectGame.h"
+					>
+				</File>
+				<File
+					RelativePath=".\sources\menu\MainMenu\LuxMainMenu_StartGame.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\menu\MainMenu\LuxMainMenu_StartGame.h"
 					>
 				</File>
 			</Filter>

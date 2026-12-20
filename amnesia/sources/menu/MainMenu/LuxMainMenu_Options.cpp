@@ -2020,9 +2020,12 @@ void cLuxMainMenu_Options::PopulateSoundDevices()
             cWidgetItem* pItem = mpCBSndDevice->AddItem(pSndDev->GetName());
             pItem->SetUserData(pSndDev);
         }
+        ////////////////////////////
+        // The device in use can be missing from the list when the driver picked one whose
+        // name matches none of the listed ones: still show it, so the box has a current value
         if(bCurrentDevFound == false)
         {
-            cWidgetItem* pItem = mpCBSndDevice->AddItem("(Unsupported) " + pCurSndDev->GetName());
+            cWidgetItem* pItem = mpCBSndDevice->AddItem(pCurSndDev->GetName());
             pItem->SetUserData(pCurSndDev);
         }
     }
