@@ -70,6 +70,10 @@ private:
 
     float mfTextDurationMul;
 
+    cColor mHeaderColor;
+    cColor mHeaderOscillateColor;
+    cColor mTextColor;
+
     //////////////////
     // Variables
     bool mbActive;

@@ -25,7 +25,21 @@ cLuxHintHandler::cLuxHintHandler() : iLuxUpdateable("LuxHintHandler")
 
     mfTextDurationMul = gpBase->mpMenuCfg->GetFloat("Hints", "TextDurationMul", 0);
 
-    mHintOscill.SetUp(0, 1, 0, 1, 1);
+    mTextColor = gpBase->mpMenuCfg->GetColor("Hints", "TextColor", cColor(1, 1));
+
+    //////////////
+    // Set up the "HINT:" header color, which by default oscillates halfway to white
+    mHeaderColor = gpBase->mpMenuCfg->GetColor("Hints", "HeaderColor", cColor(1, 0, 0, 1));
+
+    cColor defaultOscillateColor((mHeaderColor.r + 1.0f) * 0.5f, (mHeaderColor.g + 1.0f) * 0.5f, (mHeaderColor.b + 1.0f) * 0.5f, mHeaderColor.a);
+    mHeaderOscillateColor = gpBase->mpMenuCfg->GetColor("Hints", "HeaderOscillateColor", defaultOscillateColor);
+
+    // Time in seconds to go to the oscillate color and back again, the header is a solid color if the speed is 0
+    bool bOscillate = gpBase->mpMenuCfg->GetBool("Hints", "HeaderOscillate", true);
+    float fOscillateTime = gpBase->mpMenuCfg->GetFloat("Hints", "HeaderOscillateTime", 2.0f);
+    float fOscillateSpeed = bOscillate && fOscillateTime > 0 ? 2.0f / fOscillateTime : 0;
+
+    mHintOscill.SetUp(0, 1, 0, fOscillateSpeed, fOscillateSpeed);
 
     cGuiSet* pGuiSet = gpBase->mpGameHudSet;
     cGui* pGui = pGuiSet->GetGui();
@@ -154,8 +168,12 @@ void cLuxHintHandler::DrawHintText(double adFrameTime, cGuiSet *apGuiSet)
         return;
     }
 
-    float fX = mHintOscill.val * 0.5f;
-    cColor hintCol(1, fX, fX, mfAlpha.Get());
+    cColor hintCol = mHeaderColor + (mHeaderOscillateColor - mHeaderColor) * mHintOscill.val;
+    hintCol.a *= mfAlpha.Get();
+
+    cColor textCol = mTextColor;
+    textCol.a *= mfAlpha.Get();
+
     apGuiSet->DrawFont(mpFont, cVector3f(400, mfYPos, 20), mvFontSize, hintCol, eFontAlign_Center, eGuiMaterial_FontNormal,
                        _W(" %ls"), kTranslate("Hints", "HINT:").c_str());
 
@@ -165,14 +183,14 @@ void cLuxHintHandler::DrawHintText(double adFrameTime, cGuiSet *apGuiSet)
     mpFont->GetWordWrapRows(fMaxWidth, 15, mvFontSize, msCurrentText, &vRows);
     if(vRows.size() == 1)
     {
-        apGuiSet->DrawFont(mpFont, cVector3f(400, fStartY, 20), mvFontSize, cColor(1, mfAlpha.Get()), eFontAlign_Center, eGuiMaterial_FontNormal,
+        apGuiSet->DrawFont(mpFont, cVector3f(400, fStartY, 20), mvFontSize, textCol, eFontAlign_Center, eGuiMaterial_FontNormal,
                            _W(" %ls"), msCurrentText.c_str());
     }
     else
     {
         for(size_t i = 0; i < vRows.size(); ++i)
         {
-            apGuiSet->DrawFont(mpFont, cVector3f(400 - fMaxWidth * 0.5f, fStartY + (float)i * (mvFontSize.y + 2.0f), 20), mvFontSize, cColor(1, mfAlpha.Get()), eFontAlign_Left, eGuiMaterial_FontNormal,
+            apGuiSet->DrawFont(mpFont, cVector3f(400 - fMaxWidth * 0.5f, fStartY + (float)i * (mvFontSize.y + 2.0f), 20), mvFontSize, textCol, eFontAlign_Left, eGuiMaterial_FontNormal,
                                _W(" %ls"), vRows[i].c_str());
         }
     }
