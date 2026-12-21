@@ -87,6 +87,12 @@
     <CATEGORY Name="Hints">
         <Entry Name="HardModeDeath">Du bist gestorben...</Entry>
 
+        <Entry Name="EntityWheel">Halte $ButInteract gedrückt und mache mit der Maus eine kreisförmige Bewegung, um das Rad zu drehen. Das Rad dreht sich in die gleiche Richtung wie deine Bewegung.</Entry>
+        <Entry Name="EntityPush">Halte $ButInteract gedrückt und bewege dich mit $ButForward, $ButLeft, $ButBackward und $ButRight, um zu schieben. Drück $ButAttack für einen starken Schub in deine Blickrichtung.</Entry>
+        <Entry Name="EntitySlide">Halte $ButInteract gedrückt und bewege die Maus, um einen Gegenstand zu bewegen.</Entry>
+        <Entry Name="Mouse">Maus</Entry>
+        <Entry Name="Thumbstick">Stick</Entry>
+
         <!-- Shown instead of the ones without _Gamepad while the gamepad is in use -->
         <Entry Name="LeanHint_Gamepad">Um um Ecken zu sehen oder in enge Gänge zu spähen, halte $ButLean gedrückt und bewege den rechten Stick nach links oder rechts.</Entry>
         <Entry Name="EntityWheel_Gamepad">Halte $ButInteract gedrückt und mache mit dem rechten Stick eine kreisförmige Bewegung, um das Rad zu drehen. Das Rad dreht sich in die gleiche Richtung wie dein Stick.</Entry>

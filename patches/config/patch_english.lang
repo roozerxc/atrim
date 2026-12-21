@@ -87,6 +87,14 @@
     <CATEGORY Name="Hints">
         <Entry Name="HardModeDeath">You died...</Entry>
 
+        <Entry Name="LeanHint">Press $ButLeanLeft or $ButLeanRight to lean around corners or to peek into narrow places.</Entry>
+        <Entry Name="EntityWheel">Hold down $ButInteract and move the mouse in circles to turn the wheel. The wheel will turn in the same direction as you rotate.</Entry>
+        <Entry Name="EntityGrab02">Use $ButScrollDown and $ButScrollUp to move a held object closer to you or further away.</Entry>
+        <Entry Name="EntityPush">Hold down $ButInteract and move with $ButForward, $ButLeft, $ButBackward and $ButRight to push. Press $ButAttack for a strong push in the direction you face.</Entry>
+        <Entry Name="EntitySlide">Hold down $ButInteract and move the mouse in order to move the object.</Entry>
+        <Entry Name="PickTinderbox">Tinderboxes are used to light candles and other light sources in the environment. The current number of Tinderboxes is shown in the Inventory ($ButInventory).</Entry>
+        <Entry Name="EnemyTip01">If an enemy is near, stay out of sight and hide in the darkness. Make sure to turn off your lantern ($ButLantern), if possible.</Entry>
+
         <!-- Shown instead of the ones without _Gamepad while the gamepad is in use -->
         <Entry Name="LeanHint_Gamepad">Hold down $ButLean and move the Right Stick left or right to lean around corners or to peek into narrow places.</Entry>
         <Entry Name="PushHint_Gamepad">When holding an object, you can press $ButAttack to give it an extra push.</Entry>

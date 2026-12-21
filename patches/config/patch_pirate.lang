@@ -87,6 +87,12 @@
     <CATEGORY Name="Hints">
         <Entry Name="HardModeDeath">Ye have met Davy Jones...</Entry>
 
+        <Entry Name="LeanHint">Press $ButLeanLeft or $ButLeanRight to lean around corners or peek into narrow places, savvy?</Entry>
+        <Entry Name="EntityWheel">Hold down $ButInteract and move the mouse in circles to turn the wheel. The wheel will turn the same way ye rotate.</Entry>
+        <Entry Name="EntityGrab02">Use $ButScrollDown and $ButScrollUp to move a held object closer to ye or further away.</Entry>
+        <Entry Name="EntityPush">Hold down $ButInteract and move with $ButForward, $ButLeft, $ButBackward and $ButRight to push. Press $ButAttack fer a mighty shove in the direction ye face.</Entry>
+        <Entry Name="EntitySlide">Hold down $ButInteract and move the mouse to move the object.</Entry>
+
         <!-- Shown instead of the ones without _Gamepad while the gamepad is in use -->
         <Entry Name="LeanHint_Gamepad">Hold down $ButLean and move the Right Stick to port or starboard to lean around corners or peek into narrow places, savvy?</Entry>
         <Entry Name="PushHint_Gamepad">When holdin' an object, ye can press $ButAttack to give it an extra shove.</Entry>

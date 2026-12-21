@@ -87,6 +87,15 @@
     <CATEGORY Name="Hints">
         <Entry Name="HardModeDeath">Kuolit...</Entry>
 
+        <Entry Name="LeanHint">Nojaa kulmien takaa tai kurkista ahtaisiin paikkoihin painamalla $ButLeanLeft tai $ButLeanRight.</Entry>
+        <Entry Name="EntityWheel">Käännä ratasta pitämällä $ButInteract alhaalla ja pyörittämällä hiirtä. Ratas kääntyy samaan suuntaan, johon pyörität.</Entry>
+        <Entry Name="EntityGrab01">Kun otat esineen, heitä se painamalla $ButAttack. Pyöritä esinettä pitämällä $ButRotate alhaalla ja liikuttamalla hiirtä.</Entry>
+        <Entry Name="EntityGrab02">Siirrä pitelemääsi esinettä lähemmäksi tai kauemmaksi käyttämällä $ButScrollDown ja $ButScrollUp.</Entry>
+        <Entry Name="EntityPush">Työnnä pitämällä $ButInteract alhaalla ja liikkumalla näppäimillä $ButForward, $ButLeft, $ButBackward ja $ButRight. Työnnä voimakkaasti katselusuuntaasi painamalla $ButAttack.</Entry>
+        <Entry Name="EntitySlide">Siirrä esinettä pitämällä $ButInteract alhaalla ja liikuttamalla hiirtä.</Entry>
+        <Entry Name="EntitySwingDoor">Liikuta ovea pitämällä $ButInteract alhaalla ja liikuttamalla hiirtä. Paiskaa ovi auki tai kiinni painamalla $ButAttack riippuen katselusuunnastasi.</Entry>
+        <Entry Name="EntityLever">Pidä $ButInteract alhaalla ja liikuta hiirtä suuntaan, johon haluat liikuttaa vipua.</Entry>
+
         <!-- Shown instead of the ones without _Gamepad while the gamepad is in use -->
         <Entry Name="LeanHint_Gamepad">Nojaa kulmien takaa tai kurkista ahtaisiin paikkoihin pitämällä $ButLean alhaalla ja liikuttamalla oikeaa sauvaa vasemmalle tai oikealle.</Entry>
         <Entry Name="PushHint_Gamepad">Kun pitelet kohdetta, voit antaa sille lisätyönnön painamalla $ButAttack.</Entry>
