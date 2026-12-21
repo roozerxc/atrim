@@ -1600,6 +1600,19 @@ void cGuiSet::DrawTextFromCharArry(    const wchar_t* apString, iFontData *apFon
     {
         wchar_t lGlyphNum = ((wchar_t)apString[lCount]);
 
+        //Icons are centered on the text line and use their own material and colors.
+        cGuiGfxElement *pIcon = mpGui->GetTextIcon(lGlyphNum);
+        if(pIcon)
+        {
+            cVector2f vIconSize = mpGui->GetTextIconSize(pIcon, avSize);
+
+            DrawGfx(pIcon, vPos + cVector3f(0, (avSize.y - vIconSize.y) * 0.5f, 0), vIconSize, cColor(1, aColor.a));
+
+            vPos.x += vIconSize.x;
+            lCount++;
+            continue;
+        }
+
         //Check if the glyph is valid (in range)
         if(    lGlyphNum < apFont->GetFirstChar() ||
                 lGlyphNum > apFont->GetLastChar())

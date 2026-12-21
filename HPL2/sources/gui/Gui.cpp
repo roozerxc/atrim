@@ -39,6 +39,11 @@ cGui::cGui()  : iUpdateable("HPL_Gui")
     mpSetInFocus = NULL;
 
     mlLastRenderTime = 0;
+
+    for(int i = 0; i < klTextIconNum; ++i)
+    {
+        mvTextIcons[i] = NULL;
+    }
 }
 
 //-----------------------------------------------------------------------
@@ -557,6 +562,35 @@ void cGui::DestroyGfx(cGuiGfxElement* apGfx)
 
 //-----------------------------------------------------------------------
 
+
+void cGui::SetTextIcon(int alIndex, cGuiGfxElement* apGfx)
+{
+    if(alIndex < 0 || alIndex >= klTextIconNum)
+    {
+        Error("Text icon index %d is out of range!\n", alIndex);
+        return;
+    }
+
+    mvTextIcons[alIndex] = apGfx;
+}
+
+//-----------------------------------------------------------------------
+
+cVector2f cGui::GetTextIconSize(cGuiGfxElement* apGfx, const cVector2f& avFontSize)
+{
+    // A bit taller than the text, since the images have an empty border
+    const float fHeight = avFontSize.y * 1.35f;
+
+    cVector2f vImageSize = apGfx->GetImageSize();
+    if(vImageSize.y <= 0)
+    {
+        return cVector2f(fHeight, fHeight);
+    }
+
+    return cVector2f(fHeight * vImageSize.x / vImageSize.y, fHeight);
+}
+
+//-----------------------------------------------------------------------
 
 bool cGui::SendMousePos(const cVector2l &avPos, const cVector2l &avRel)
 {

@@ -7,21 +7,6 @@
 
 //---------------------------------------
 
-#if USE_GAMEPAD
-
-class cLuxHintIcon
-{
-public:
-    cGuiGfxElement *mpGuiIcon;
-    cVector3f mvPosition;
-    cVector2f mvSize;
-    int mlCharacterPosition;
-};
-
-#endif
-
-//----------------------------------------
-
 class cLuxHintHandler : public iLuxUpdateable
 {
     friend class cLuxHintHandler_SaveData;
@@ -56,11 +41,6 @@ public:
     void UnBlock(const tString &asName);
 
 private:
-#if USE_GAMEPAD
-    void ParseStringForGamepadIcons();
-    tWString AddGamepadIconAtPosition(const tWString& asCommand, int alPosition);
-#endif
-
     //////////////////
     // Data
     iFontData *mpFont;
@@ -86,14 +66,6 @@ private:
     cInterpolatedFloat mfAlpha;
     float mfShowTextCount;
     tWString msCurrentText;
-
-#if USE_GAMEPAD
-    cGuiGfxElement *mpGamepadButtonIcon[eGamepadButton_LastEnum];
-    cGuiGfxElement *mpGamepadHatIcon[4];
-    cGuiGfxElement *mpGampadAxisIcon[eGamepadAxis_LastEnum * 2];
-
-    std::vector<cLuxHintIcon> mvHintIcons;
-#endif
 };
 
 //----------------------------------------------

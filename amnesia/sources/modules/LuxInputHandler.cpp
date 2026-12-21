@@ -242,6 +242,38 @@ static tString gsLuxInputStringSeparator = ".";
 
 //-----------------------------------------------------------------------
 
+#if USE_GAMEPAD
+// Button icons for each gamepad layout. The sticks have the same icons in both, and their directions have none.
+struct cLuxGamepadIcon
+{
+    const char *mpInputName;
+    const char *mvFiles[eLuxGamepadLayout_LastEnum];
+};
+
+static const cLuxGamepadIcon gvLuxGamepadIcons[klLuxGamepadIconNum] =
+{
+    // Input            Xenon                       DualShock
+    { "Button 0",        { "gamepad_a.tga",        "gamepad_cross.tga" } },
+    { "Button 1",        { "gamepad_b.tga",        "gamepad_circle.tga" } },
+    { "Button 2",        { "gamepad_x.tga",        "gamepad_square.tga" } },
+    { "Button 3",        { "gamepad_y.tga",        "gamepad_triangle.tga" } },
+    { "Button 4",        { "gamepad_lb.tga",       "gamepad_l1.tga" } },
+    { "Button 5",        { "gamepad_rb.tga",       "gamepad_r1.tga" } },
+    { "Button 6",        { "gamepad_select.tga",   "gamepad_select_ps.tga" } },
+    { "Button 7",        { "gamepad_start.tga",    "gamepad_start_ps.tga" } },
+    { "Button 8",        { "gamepad_ls.tga",       "gamepad_ls.tga" } },
+    { "Button 9",        { "gamepad_rs.tga",       "gamepad_rs.tga" } },
+    { "Hat 0.Up",        { "gamepad_dpad_u.tga",   "gamepad_dpad_u_ps.tga" } },
+    { "Hat 0.Right",     { "gamepad_dpad_r.tga",   "gamepad_dpad_r_ps.tga" } },
+    { "Hat 0.Down",      { "gamepad_dpad_d.tga",   "gamepad_dpad_d_ps.tga" } },
+    { "Hat 0.Left",      { "gamepad_dpad_l.tga",   "gamepad_dpad_l_ps.tga" } },
+    { "Axis 2.Positive", { "gamepad_lt.tga",       "gamepad_l2.tga" } },
+    { "Axis 2.Negative", { "gamepad_rt.tga",       "gamepad_r2.tga" } },
+};
+#endif
+
+//-----------------------------------------------------------------------
+
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
 //////////////////////////////////////////////////////////////////////////
@@ -265,6 +297,8 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
     ////////////////////////////////////
     // Set up gamepad
     SetUpGamepad();
+    LoadGamepadIcons();
+    SetGamepadLayout(eLuxGamepadLayout_Xenon);
 
     mlUIArrowRepeatIdx = -1;
     mfUIArrowRepeatTime = 0;
@@ -314,6 +348,8 @@ void cLuxInputHandler::LoadUserConfig()
     mfGamepadLookSensitivity = gpBase->mpUserConfig->GetFloat("Input", "GamepadLookSensitivity", 1.5f);
 
     mbGamepadLookInvert = gpBase->mpUserConfig->GetBool("Input", "InvertGamepadLook", false);
+
+    SetGamepadLayout((eLuxGamepadLayout)gpBase->mpUserConfig->GetInt("Input", "GamepadLayout", eLuxGamepadLayout_Xenon));
 #endif
 
 
@@ -377,6 +413,7 @@ void cLuxInputHandler::SaveUserConfig()
     gpBase->mpUserConfig->SetFloat("Input", "MouseSensitivity", mfMouseSensitivity);
 
 #if USE_GAMEPAD
+    gpBase->mpUserConfig->SetInt("Input", "GamepadLayout", mGamepadLayout);
     gpBase->mpUserConfig->SetBool("Input", "InvertGamepadLook", mbGamepadLookInvert);
 
     gpBase->mpUserConfig->SetFloat("Input", "GamepadWalkSensitivity", mfGamepadWalkSensitivity);
@@ -708,6 +745,39 @@ tWString cLuxInputHandler::GetInputName(const tString& asActionName)
 
 //-----------------------------------------------------------------------
 
+tWString cLuxInputHandler::GetActionInputText(const tString& asActionName)
+{
+    cAction *pAction = mpInput->GetAction(asActionName);
+    if(pAction == NULL)
+    {
+        return gsInvalidActionString;
+    }
+
+    tWString sOutput = _W("");
+    for(size_t i = 0; i < pAction->GetSubActionNum(); ++i)
+    {
+        iSubAction *pSubAction = pAction->GetSubAction(i);
+        if(i != 0)
+        {
+            sOutput += _W(" / ");
+        }
+
+#if USE_GAMEPAD
+        tString sType = pSubAction->GetInputType();
+        if(sType == "GamepadButton" || sType == "GamepadAxis" || sType == "GamepadHat")
+        {
+            sOutput += GetGamepadInputText(pSubAction->GetInputName());
+            continue;
+        }
+#endif
+        sOutput += kTranslate("ButtonNames", pSubAction->GetInputName());
+    }
+
+    return sOutput;
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxInputHandler::ChangeState(eLuxInputState aState)
 {
     if(aState == eLuxInputState_Game && gpBase->mpDebugHandler && gpBase->mpDebugHandler->GetDebugWindowActive())
@@ -750,6 +820,45 @@ void cLuxInputHandler::SetGamepadLookSensitivity(float afX)
     }
 
     mfGamepadLookSensitivity = afX;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInputHandler::SetGamepadLayout(eLuxGamepadLayout aLayout)
+{
+    if(aLayout < 0 || aLayout >= eLuxGamepadLayout_LastEnum)
+    {
+        aLayout = eLuxGamepadLayout_Xenon;
+    }
+
+    mGamepadLayout = aLayout;
+
+    // The characters in the texts stay the same, only the images they are drawn with change
+    cGui *pGui = gpBase->mpEngine->GetGui();
+    for(int i = 0; i < klLuxGamepadIconNum; ++i)
+    {
+        pGui->SetTextIcon(i, mvGamepadIcons[mGamepadLayout][i]);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+cGuiGfxElement *cLuxInputHandler::GetGamepadIcon(const tString& asInputName)
+{
+    int lIndex = GetGamepadIconIndex(asInputName);
+    return lIndex >= 0 ? mvGamepadIcons[mGamepadLayout][lIndex] : NULL;
+}
+
+//-----------------------------------------------------------------------
+
+tWString cLuxInputHandler::GetGamepadInputText(const tString& asInputName)
+{
+    if(GetGamepadIcon(asInputName) == NULL)
+    {
+        return kTranslate("ButtonNames", asInputName);
+    }
+
+    return tWString(1, (wchar_t)(cGui::klTextIconFirstChar + GetGamepadIconIndex(asInputName)));
 }
 #endif
 
@@ -2109,6 +2218,43 @@ void cLuxInputHandler::SetUpGamepad()
     {
         mpPad->SetAxisDeadZoneRadiusValue(0.15f);
     }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInputHandler::LoadGamepadIcons()
+{
+    cGui *pGui = gpBase->mpEngine->GetGui();
+
+    for(int i = 0; i < klLuxGamepadIconNum; ++i)
+    {
+        for(int lLayout = 0; lLayout < eLuxGamepadLayout_LastEnum; ++lLayout)
+        {
+            // With mipmaps, since the icons are drawn a lot smaller than they are in most texts
+            mvGamepadIcons[lLayout][i] = pGui->CreateGfxTexture(gvLuxGamepadIcons[i].mvFiles[lLayout], eGuiMaterial_Alpha, eTextureType_2D, cColor(1, 1), true);
+
+            // Missing file: use the Xenon icon, so the button doesn't disappear from the text
+            if(mvGamepadIcons[lLayout][i] == NULL)
+            {
+                mvGamepadIcons[lLayout][i] = mvGamepadIcons[eLuxGamepadLayout_Xenon][i];
+            }
+        }
+    }
+}
+
+//-----------------------------------------------------------------------
+
+int cLuxInputHandler::GetGamepadIconIndex(const tString& asInputName)
+{
+    for(int i = 0; i < klLuxGamepadIconNum; ++i)
+    {
+        if(asInputName == gvLuxGamepadIcons[i].mpInputName)
+        {
+            return i;
+        }
+    }
+
+    return -1;
 }
 #endif
 

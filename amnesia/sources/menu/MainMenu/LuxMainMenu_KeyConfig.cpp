@@ -223,7 +223,13 @@ void cLuxInputMenuEntry::UpdateEntry()
         const cSubActionWrapper& subAction = mvSubActions[i];
         cWidgetLabel* pInput = mvLKeyInputs[i];
 
-        //pInput->SetText(kTranslate("ButtonNames", GetStringFromSubAction(subAction)));
+#if USE_GAMEPAD
+        if(subAction.mType == eInputDeviceType_Gamepad)
+        {
+            pInput->SetText(gpBase->mpInputHandler->GetGamepadInputText(GetStringFromSubAction(subAction)));
+            continue;
+        }
+#endif
         pInput->SetText(kTranslate("ButtonNames", GetStringFromSubAction(subAction)));
     }
 }
@@ -469,6 +475,13 @@ void cLuxInputMenuEntry::SetColor(eInputMenuEntryPos aPos, const cColor& aCol)
 
     mvInputColors[aPos] = aCol;
     mvLKeyInputs[aPos]->SetDefaultFontColor(aCol);
+
+#if USE_GAMEPAD
+    // Gamepad icons don't use the text color, so inputs marked as invalid get a colored background
+    bool bMarked = (aCol == cColor(1, 1)) == false;
+    mvLKeyInputs[aPos]->SetDrawBackGround(bMarked && mvSubActions[aPos].mType == eInputDeviceType_Gamepad);
+    mvLKeyInputs[aPos]->SetBackGroundColor(cColor(aCol.r, aCol.g, aCol.b, 0.5f));
+#endif
     //mvLKeyInputs[aPos]->SetBackGroundColor(aCol);
 }
 

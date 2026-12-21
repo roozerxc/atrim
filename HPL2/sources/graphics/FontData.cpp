@@ -47,6 +47,7 @@ iFontData::iFontData(const tString &asName, iLowLevelGraphics* apLowLevelGraphic
 {
     mpLowLevelGraphics = apLowLevelGraphics;
     mpResources = NULL;
+    mpGui = NULL;
 }
 
 //-----------------------------------------------------------------------
@@ -329,6 +330,14 @@ float iFontData::GetLength(const cVector2f& avSize, const wchar_t* sText)
     float fLength = 0;
     while(sText[lCount] != 0)
     {
+        cGuiGfxElement *pIcon = mpGui->GetTextIcon(sText[lCount]);
+        if(pIcon)
+        {
+            fLength += mpGui->GetTextIconSize(pIcon, avSize).x;
+            lCount++;
+            continue;
+        }
+
         unsigned short lGlyphNum = ((wchar_t)sText[lCount]);
         if(lGlyphNum < mlFirstChar || lGlyphNum > mlLastChar)
         {

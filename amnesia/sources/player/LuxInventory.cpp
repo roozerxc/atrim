@@ -1507,13 +1507,8 @@ void cLuxInventory::SetDescText(const tWString &asHeader, const tWString &asNorm
     {
         mfOldDescTextAlpha = 0.0f;
     }
-#if USE_GAMEPAD
-    msHeaderText = ParseStringForGamepadIconsRemoval(gpBase->mpHelpFuncs->ParseString(asHeader));
-    msNormalText = ParseStringForGamepadIconsRemoval(gpBase->mpHelpFuncs->ParseString(asNormal));
-#else
     msHeaderText = gpBase->mpHelpFuncs->ParseString(asHeader);
     msNormalText = gpBase->mpHelpFuncs->ParseString(asNormal);
-#endif
 }
 
 void cLuxInventory::OpenJournal()
@@ -2739,105 +2734,3 @@ void cLuxInventory::DrawFrame(cGuiGfxElement** apGfxCorners, cGuiGfxElement** ap
 
 
 //-----------------------------------------------------------------------
-
-
-
-#if USE_GAMEPAD
-tWString cLuxInventory::ParseStringForGamepadIconsRemoval(const tWString & asCurrentText)
-{
-    tWString sOutput = _W("");
-    tWString sCommand = _W("");
-    bool bParseVar = false;
-
-    int lPosition = 0;
-
-    /////////////////
-    // Find all the icons
-    for(size_t i = 0; i < asCurrentText.size(); ++i)
-    {
-        wchar_t lChar = asCurrentText[i];
-
-        ////////////////////////
-        // Parse variable
-        if(bParseVar)
-        {
-            // Add character to command
-            if( lChar != '$' )
-            {
-                sCommand += lChar;
-            }
-            //Parse command
-            else
-            {
-                ///////////
-                // Create the icon and get the replacement text for buttons that have no icon
-                tWString sReplace = AddGamepadTextAtPosition(sCommand, lPosition);
-
-                /////////
-                // Make room for the icon
-                sOutput += sReplace;
-                lPosition += (int)sReplace.size();
-
-                bParseVar = false;
-            }
-
-        }
-        ////////////////////////
-        // Normal parsing
-        else
-        {
-            if(lChar == '$')
-            {
-                bParseVar = true;
-                sCommand = _W("");
-            }
-            else
-            {
-                lPosition++;
-                sOutput += lChar;
-            }
-        }
-    }
-
-    return sOutput;
-}
-
-//-----------------------------------------------------------------------
-
-tWString cLuxInventory::AddGamepadTextAtPosition(const tWString& asCommand, int alPosition)
-{
-    ////////////
-    // Convert the command from wString to tString
-    tString sCommand;
-    sCommand.reserve(asCommand.size());
-
-    for(tWString::const_iterator si = asCommand.begin(); si != asCommand.end(); ++si)
-    {
-        sCommand += static_cast<char>(*si);
-    }
-
-    ////////////////
-    // Get icon from command string
-    tString sSep = ".";
-    tStringVec vInputParts;
-    cString::GetStringVec(sCommand, vInputParts, &sSep);
-
-    cLuxHintIcon hintIcon;
-    hintIcon.mlCharacterPosition = alPosition;
-
-    if(vInputParts[0] == "GamepadButton")
-    {
-        /////////////
-        // Return the translated command for buttons with no icon
-        return kTranslate("ButtonNames", vInputParts[1]);
-    }
-    else
-    {
-        /////////////
-        // Return the translated command for buttons with no icon
-        return kTranslate("ButtonNames", vInputParts[1] + "." + vInputParts[2]);
-    }
-
-    return _W(" ");
-}
-#endif

@@ -50,6 +50,20 @@ class cLuxPlayer;
 
 //----------------------------------------------
 
+#if USE_GAMEPAD
+// Which gamepad the button icons are for, the values are saved in the user settings
+enum eLuxGamepadLayout
+{
+    eLuxGamepadLayout_Xenon,        // Xbox 360
+    eLuxGamepadLayout_DualShock,    // PlayStation
+
+    eLuxGamepadLayout_LastEnum
+};
+
+const int klLuxGamepadIconNum = 16;
+#endif
+
+//----------------------------------------------
 
 class cLuxInputHandler : public iLuxUpdateable
 {
@@ -66,6 +80,10 @@ public:
     void Reset();
 
     tWString GetInputName(const tString& asActionName);
+    /**
+     * Text with all inputs of an action, such as "W / Up". Gamepad inputs are shown as icons.
+     */
+    tWString GetActionInputText(const tString& asActionName);
 
     void ChangeState(eLuxInputState aState);
     eLuxInputState GetState()
@@ -112,6 +130,24 @@ public:
         return mfGamepadLookSensitivity;
     }
     void SetGamepadLookSensitivity(float afX);
+
+    eLuxGamepadLayout GetGamepadLayout()
+    {
+        return mGamepadLayout;
+    }
+    /**
+     * Changes the button icons, also in texts that are already shown
+     */
+    void SetGamepadLayout(eLuxGamepadLayout aLayout);
+
+    /**
+     * Icon for a gamepad input name ("Button 0", "Hat 0.Up", "Axis 2.Positive"), NULL if it has none
+     */
+    cGuiGfxElement *GetGamepadIcon(const tString& asInputName);
+    /**
+     * Text for a gamepad input name: the icon as a text character, or the translated name if it has no icon
+     */
+    tWString GetGamepadInputText(const tString& asInputName);
 
     iGamepad *GetGamepad()
     {
@@ -173,6 +209,8 @@ private:
 
 #if USE_GAMEPAD
     void SetUpGamepad();
+    void LoadGamepadIcons();
+    int GetGamepadIconIndex(const tString& asInputName);
 #endif
 
     cGraphics *mpGraphics;
@@ -218,6 +256,9 @@ private:
     bool mbGamepadLookInvert;
     iGamepad *mpPad;
     bool mbGamepadUIInput;
+
+    eLuxGamepadLayout mGamepadLayout;
+    cGuiGfxElement *mvGamepadIcons[eLuxGamepadLayout_LastEnum][klLuxGamepadIconNum];
 
     // Auto-repeat of a held D-pad/stick direction in menus
     int mlUIArrowRepeatIdx;

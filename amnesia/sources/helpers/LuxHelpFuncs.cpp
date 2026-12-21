@@ -338,64 +338,7 @@ tWString cLuxHelpFuncs::ParseStringCommand(const tWString& asCommand)
             return _W("BADACTION");
         }
 
-        ///////////////////////////
-        // Create string from action
-        tWString sOutput = _W("");
-        for(size_t i = 0; i < pAction->GetSubActionNum(); ++i)
-        {
-            iSubAction *pSubAction = pAction->GetSubAction(i);
-            if(i != 0)
-            {
-                sOutput += _W(" / ");
-            }
-
-#if USE_GAMEPAD
-            tString sType = pSubAction->GetInputType();
-            ////////////
-            //
-            if(sType == "GamepadButton"
-                    || sType == "GamepadAxis"
-                    || sType == "GamepadHat")
-            {
-                tWString sConverted;
-
-                ///////////
-                // Add a new format containing the gamepad type and button
-                sOutput += _W("$");
-
-                //////////
-                // Convert the type to wstring and append
-                size_t lSize = sType.length() + 1;
-                sConverted.resize(lSize);
-                std::copy(sType.begin(), sType.end(), sConverted.begin());
-
-                sOutput += cString::SubW(sConverted, 0, (int)lSize - 1);
-                sOutput += _W(".");
-
-                //////////
-                // Convert name to wstring and append
-                tString sName = pSubAction->GetInputName();
-                lSize = sName.length() + 1;
-                sConverted.resize(lSize);
-                std::copy(sName.begin(), sName.end(), sConverted.begin());
-
-                sOutput += cString::SubW(sConverted, 0, (int)lSize - 1);
-
-                //////
-                // Enclose it with a $, since "." and " " is used in the names
-                sOutput += _W("$");
-            }
-            else
-            {
-                sOutput += kTranslate("ButtonNames", pSubAction->GetInputName());
-            }
-#else
-            sOutput += kTranslate("ButtonNames", pSubAction->GetInputName());
-#endif
-        }
-
-
-        return sOutput;
+        return gpBase->mpInputHandler->GetActionInputText(sAction);
     }
     else if(asCommand == _W("Look"))
     {

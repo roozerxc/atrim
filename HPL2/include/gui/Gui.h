@@ -114,6 +114,31 @@ public:
     void DestroyGfx(cGuiGfxElement* apGfx);
 
     ///////////////////////////////
+    // Text icons
+
+    /**
+     * Images that can be used as characters in any text. The character is klTextIconFirstChar + index, in the
+     * Unicode private use area. They are measured, word wrapped and aligned like any other character, and scale with
+     * the font size. They keep their own colors and only use the alpha of the text color.
+     */
+    static const int klTextIconFirstChar = 0xF700;
+    static const int klTextIconNum = 32;
+
+    void SetTextIcon(int alIndex, cGuiGfxElement* apGfx);
+    /**
+     * Get the icon a character stands for, NULL if it is a normal character
+     */
+    cGuiGfxElement *GetTextIcon(wchar_t aChar)
+    {
+        int lIndex = (int)aChar - klTextIconFirstChar;
+        return lIndex >= 0 && lIndex < klTextIconNum ? mvTextIcons[lIndex] : NULL;
+    }
+    /**
+     * Size of an icon in a text, the width is also how far it moves the text
+     */
+    cVector2f GetTextIconSize(cGuiGfxElement* apGfx, const cVector2f& avFontSize);
+
+    ///////////////////////////////
     // Input sending TODO (need some other way to pass key modifiers, but this will do now)
     bool SendMousePos(const cVector2l &avPos, const cVector2l &avRel);
     bool SendMouseClickDown(eGuiMouseButton aButton, int alKeyModifiers = 0);
@@ -165,6 +190,8 @@ private:
     tGuiSkinMap m_mapSkins;
 
     iGuiMaterial *mvMaterials[eGuiMaterial_LastEnum];
+
+    cGuiGfxElement *mvTextIcons[klTextIconNum];
 
     tGuiGfxElementList mlstGfxElements;
     tGuiGfxElementList mlstToBeDestroyedGfxElements;

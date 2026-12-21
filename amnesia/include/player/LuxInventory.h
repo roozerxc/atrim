@@ -377,11 +377,6 @@ private:
 
     void DrawElementAtCenter(const cVector3f& avCenter, cGuiGfxElement* apGfx, float afAlpha, const cVector2f& avSize = -1, bool abMulColWithAlpha = false);
 
-#if USE_GAMEPAD
-    tWString ParseStringForGamepadIconsRemoval(const tWString & asCurrentText);
-    tWString AddGamepadTextAtPosition(const tWString& asCommand, int alPosition);
-#endif
-
     ///////////////////////
     // Gui callbacks
 
