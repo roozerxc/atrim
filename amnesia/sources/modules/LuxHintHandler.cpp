@@ -253,4 +253,9 @@ void cLuxHintHandler::UnBlock(const tString &asName)
     m_setHintsBlocked.erase(asName);
 }
 
+bool cLuxHintHandler::IsBlocked(const tString &asName)
+{
+    return m_setHintsBlocked.count(asName) > 0;
+}
+
 //-----------------------------------------------------------------------

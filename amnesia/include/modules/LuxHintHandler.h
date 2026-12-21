@@ -39,6 +39,7 @@ public:
 
     void Block(const tString &asName);
     void UnBlock(const tString &asName);
+    bool IsBlocked(const tString &asName);
 
 private:
     //////////////////
