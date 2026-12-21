@@ -148,6 +148,10 @@
         <Entry Name="TerrorSound">Terror meter noise</Entry>
         <Entry Name="TerrorSoundTip">The rising noise while an enemy is hunting you.</Entry>
 
+        <Entry Name="GamepadLayout">Gamepad layout</Entry>
+        <Entry Name="GamepadLayoutTip">The gamepad whose buttons are shown in hints and menus. Pick DualShock if you have a PlayStation controller.</Entry>
+        <Entry Name="GamepadLayoutXenon">Xenon (Xbox 360)</Entry>
+        <Entry Name="GamepadLayoutDualShock">DualShock (PlayStation)</Entry>
         <Entry Name="InvertGamepadLook">Invert Right Stick look</Entry>
         <Entry Name="InvertGamepadLookTip">Inverts the gamepad analog look Y-axis.</Entry>
         <Entry Name="GamepadLookSensitivity">Stick look sensitivity</Entry>

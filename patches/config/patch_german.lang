@@ -148,6 +148,10 @@
         <Entry Name="TerrorSound">Terror-Meter-Geräusch</Entry>
         <Entry Name="TerrorSoundTip">Das anschwellende Geräusch, während ein Gegner dich jagt.</Entry>
 
+        <Entry Name="GamepadLayout">Gamepad-Layout</Entry>
+        <Entry Name="GamepadLayoutTip">Das Gamepad, dessen Tasten in Hinweisen und Menüs angezeigt werden. Wähle DualShock, wenn du einen PlayStation-Controller hast.</Entry>
+        <Entry Name="GamepadLayoutXenon">Xenon (Xbox 360)</Entry>
+        <Entry Name="GamepadLayoutDualShock">DualShock (PlayStation)</Entry>
         <Entry Name="InvertGamepadLook">Blickrichtung des rechten Sticks umkehren.</Entry>
         <Entry Name="InvertGamepadLookTip">Kehrt die Blickrichtung des Gamepad-Analogpads auf der Y-Achse um.</Entry>
         <Entry Name="GamepadLookSensitivity">Stick-Look-Empfindlichkeit</Entry>

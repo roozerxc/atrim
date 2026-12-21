@@ -267,6 +267,11 @@ void cLuxMainMenu_Options::ExitPressed()
         return;
     }
 
+#if USE_GAMEPAD
+    // Closing without OK, so go back to the saved layout
+    SetGamepadLayout(mInitialValues.GetVarInt("GamepadLayout", eLuxGamepadLayout_Xenon));
+#endif
+
     gpBase->mpMainMenu->SetWindowActive(eLuxMainMenuWindow_LastEnum);
 }
 
@@ -336,16 +341,18 @@ void cLuxMainMenu_Options::CreateMainGui()
 #if USE_GAMEPAD
     ///////////////////
     // Add help icons for tabs
-    cVector2f vImageSize = fUpperBorderSize * 2;
-    vImageSize.x *= 1.5f;
-    vPos.y -= 1;
-    vPos.x -= fUpperBorderSize * 1.3f;
+    // The images are square with an empty border, SetGamepadLayout sets which ones to use
+    cVector2f vImageSize = 28;
+    vPos.x -= 12;
+    vPos.y -= 5;
 
-    mpShoulderHint[0] = mpGuiSet->CreateWidgetImage("gamepad_lb.tga", vPos, vImageSize, eGuiMaterial_Alpha, false, mpWindow, "LB Tip");
+    mpShoulderHint[0] = mpGuiSet->CreateWidgetImage("", vPos, vImageSize, eGuiMaterial_Alpha, false, mpWindow, "LB Tip");
 
-    vPos.x = mpWindow->GetSize().x - fUpperBorderSize * 5.0f;
+    vPos.x = mpWindow->GetSize().x - 49;
 
-    mpShoulderHint[1] = mpGuiSet->CreateWidgetImage("gamepad_rb.tga", vPos, vImageSize, eGuiMaterial_Alpha, false, mpWindow, "RB Tip");
+    mpShoulderHint[1] = mpGuiSet->CreateWidgetImage("", vPos, vImageSize, eGuiMaterial_Alpha, false, mpWindow, "RB Tip");
+
+    SetGamepadLayout(gpBase->mpInputHandler->GetGamepadLayout());
 #endif
 
     for(int i = 0; i < pTabFrame->GetTabNum(); ++i)
@@ -1269,9 +1276,21 @@ void cLuxMainMenu_Options::AddInputOptions(cWidgetTab* apTab)
 #if USE_GAMEPAD
     //////////////////////////////////////////////////
     // Gamepad stuff
+    mpCBGamepadLayout = NULL;
     mpChBGamepadInvertLook = NULL;
     mpLGamepadLookSensitivity = NULL;
     mpSGamepadLookSensitivity = NULL;
+
+    /////////////////////////////
+    // Gamepad layout, which button icons to show (items in the same order as eLuxGamepadLayout)
+    pLabel = mpGuiSet->CreateWidgetLabel(vPos, -1, kTranslate("OptionsMenu", "GamepadLayout"), apTab);
+    mpCBGamepadLayout = mpGuiSet->CreateWidgetComboBox(vPos + cVector3f(pLabel->GetSize().x + 5, -2, 0), cVector2f(200, 25), _W(""), apTab);
+    SetUpInput(pLabel, mpCBGamepadLayout, false, kTranslate("OptionsMenu", "GamepadLayoutTip"));
+    mpCBGamepadLayout->AddItem(kTranslate("OptionsMenu", "GamepadLayoutXenon"));
+    mpCBGamepadLayout->AddItem(kTranslate("OptionsMenu", "GamepadLayoutDualShock"));
+    mpCBGamepadLayout->AddCallback(eGuiMessage_SelectionChange, this, kGuiCallback(GamepadLayout_OnChange));
+
+    vPos.y += mpCBGamepadLayout->GetSize().y + 15;
 
     /////////////////////////////
     // Invert Gamepad look
@@ -1311,7 +1330,8 @@ void cLuxMainMenu_Options::AddInputOptions(cWidgetTab* apTab)
     mpChBSmoothMouse->SetFocusNavigation(eUIArrow_Down, mpSMouseSensitivity);
     mpSMouseSensitivity->SetFocusNavigation(eUIArrow_Down, mpBKeyConfig);
 #if USE_GAMEPAD
-    mpSMouseSensitivity->SetFocusNavigation(eUIArrow_Down, mpChBGamepadInvertLook);
+    mpSMouseSensitivity->SetFocusNavigation(eUIArrow_Down, mpCBGamepadLayout);
+    mpCBGamepadLayout->SetFocusNavigation(eUIArrow_Down, mpChBGamepadInvertLook);
     mpChBGamepadInvertLook->SetFocusNavigation(eUIArrow_Down, mpSGamepadLookSensitivity);
     mpSGamepadLookSensitivity->SetFocusNavigation(eUIArrow_Down, mpBKeyConfig);
 #endif
@@ -1322,7 +1342,8 @@ void cLuxMainMenu_Options::AddInputOptions(cWidgetTab* apTab)
     mpSMouseSensitivity->SetFocusNavigation(eUIArrow_Up, mpChBSmoothMouse);
     mpBKeyConfig->SetFocusNavigation(eUIArrow_Up, mpSMouseSensitivity);
 #if USE_GAMEPAD
-    mpChBGamepadInvertLook->SetFocusNavigation(eUIArrow_Up, mpSMouseSensitivity);
+    mpCBGamepadLayout->SetFocusNavigation(eUIArrow_Up, mpSMouseSensitivity);
+    mpChBGamepadInvertLook->SetFocusNavigation(eUIArrow_Up, mpCBGamepadLayout);
     mpSGamepadLookSensitivity->SetFocusNavigation(eUIArrow_Up, mpChBGamepadInvertLook);
     mpBKeyConfig->SetFocusNavigation(eUIArrow_Up, mpSGamepadLookSensitivity);
 #endif
@@ -1732,6 +1753,10 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
     SetSensitivityLabelString(fSensitivity);
 
 #if USE_GAMEPAD
+    int lGamepadLayout = aObj.GetVarInt("GamepadLayout", eLuxGamepadLayout_Xenon);
+    mpCBGamepadLayout->SetSelectedItem(lGamepadLayout, true, false);
+    SetGamepadLayout(lGamepadLayout);
+
     mpChBGamepadInvertLook->SetChecked(aObj.GetVarBool("GamepadInvertLook"), false);
 
     fSensitivity = aObj.GetVarFloat("GamepadLookSensitivity");
@@ -2003,6 +2028,7 @@ void cLuxMainMenu_Options::ApplyChanges()
 
 #if USE_GAMEPAD
     gpBase->mpInputHandler->SetGamepadLookSensitivity(GetGamepadLookSensitivity());
+    gpBase->mpInputHandler->SetGamepadLayout((eLuxGamepadLayout)mpCBGamepadLayout->GetSelectedItem());
     gpBase->mpInputHandler->SetInvertGamepadLook(mpChBGamepadInvertLook->IsChecked());
 #endif
 
@@ -2061,6 +2087,17 @@ void cLuxMainMenu_Options::SetSensitivityLabelString(float afX)
 void cLuxMainMenu_Options::SetGamepadLookSensitivityLabelString(float afX)
 {
     SetSliderLabelString(mpLGamepadLookSensitivity, afX, mfGamepadLookSensitivityMin, mfGamepadLookSensitivityMax);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxMainMenu_Options::SetGamepadLayout(int alLayout)
+{
+    cLuxInputHandler *pInputHandler = gpBase->mpInputHandler;
+    pInputHandler->SetGamepadLayout((eLuxGamepadLayout)alLayout);
+
+    mpShoulderHint[0]->SetImage(pInputHandler->GetGamepadIcon("Button 4"));
+    mpShoulderHint[1]->SetImage(pInputHandler->GetGamepadIcon("Button 5"));
 }
 #endif
 
@@ -2397,6 +2434,7 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
     aObj.AddVarFloat("MouseSensitivity", gpBase->mpInputHandler->GetMouseSensitivity());
 
 #if USE_GAMEPAD
+    aObj.AddVarInt("GamepadLayout", gpBase->mpInputHandler->GetGamepadLayout());
     aObj.AddVarBool("GamepadInvertLook", gpBase->mpInputHandler->GetInvertGamepadLook());
     aObj.AddVarFloat("GamepadLookSensitivity", gpBase->mpInputHandler->GetGamepadLookSensitivity());
 #endif
@@ -2496,6 +2534,7 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
     aObj.AddVarFloat("MouseSensitivity", GetSensitivity());
 
 #if USE_GAMEPAD
+    aObj.AddVarInt("GamepadLayout", mpCBGamepadLayout->GetSelectedItem());
     aObj.AddVarBool("GamepadInvertLook", mpChBGamepadInvertLook->IsChecked());
     aObj.AddVarFloat("GamepadLookSensitivity", GetGamepadLookSensitivity());
 #endif
@@ -2733,6 +2772,17 @@ bool cLuxMainMenu_Options::GamepadLookSensitivitySlider_OnMove(iWidget* apWidget
     return true;
 }
 kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, GamepadLookSensitivitySlider_OnMove);
+
+//-----------------------------------------------------------------------
+
+bool cLuxMainMenu_Options::GamepadLayout_OnChange(iWidget* apWidget, const cGuiMessageData& aData)
+{
+    // Shown right away, so the icons in this window and the key config match the selected layout
+    SetGamepadLayout(mpCBGamepadLayout->GetSelectedItem());
+
+    return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_Options, GamepadLayout_OnChange);
 #endif
 
 //-----------------------------------------------------------------------
@@ -2856,6 +2906,7 @@ bool cLuxMainMenu_Options::PressCancel(iWidget* apWidget, const cGuiMessageData&
     gpBase->mpEngine->GetGraphics()->GetLowLevel()->SetGammaCorrection(mInitialValues.GetVarFloat("Gamma"));
     gpBase->mpInputHandler->SetMouseSensitivity(mInitialValues.GetVarFloat("MouseSensitivity"));
 #if USE_GAMEPAD
+    SetGamepadLayout(mInitialValues.GetVarInt("GamepadLayout", eLuxGamepadLayout_Xenon));
     gpBase->mpInputHandler->SetGamepadLookSensitivity(mInitialValues.GetVarFloat("GamepadLookSensitivity"));
 #endif
     gpBase->mpEngine->GetSound()->GetLowLevel()->SetVolume(mInitialValues.GetVarFloat("SoundVolume"));

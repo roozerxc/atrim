@@ -98,6 +98,8 @@ private:
     void SetSensitivityLabelString(float afX);
 #if USE_GAMEPAD
     void SetGamepadLookSensitivityLabelString(float afX);
+
+    void SetGamepadLayout(int alLayout);
 #endif
     void SetVolumeLabelString(float afX);
     void SetVolumeLabelString(cWidgetLabel *apLabel, float afX);
@@ -149,7 +151,7 @@ private:
 
     ///////////////////////
     // Data and variables
-    iWidget *mpShoulderHint[2];
+    cWidgetImage *mpShoulderHint[2];
 
     tWStringVec mvLangFiles;
 
@@ -241,6 +243,7 @@ private:
     cWidgetSlider    *mpSMouseSensitivity;
 
 #if USE_GAMEPAD
+    cWidgetComboBox *mpCBGamepadLayout;
     cWidgetCheckBox *mpChBGamepadInvertLook;
     cWidgetLabel    *mpLGamepadLookSensitivity;
     cWidgetSlider    *mpSGamepadLookSensitivity;
@@ -330,6 +333,9 @@ private:
     kGuiCallbackDeclarationEnd(MouseSensitivitySlider_OnMove);
 
 #if USE_GAMEPAD
+    bool GamepadLayout_OnChange(iWidget* apWidget, const cGuiMessageData& aData);
+    kGuiCallbackDeclarationEnd(GamepadLayout_OnChange);
+
     bool GamepadLookSensitivitySlider_OnMove(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(GamepadLookSensitivitySlider_OnMove);
 #endif

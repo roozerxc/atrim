@@ -148,6 +148,10 @@
         <Entry Name="TerrorSound">Kauhumittarin ääni</Entry>
         <Entry Name="TerrorSoundTip">Nouseva ääni, kun vihollinen metsästää sinua.</Entry>
 
+        <Entry Name="GamepadLayout">Peliohjaimen asettelu</Entry>
+        <Entry Name="GamepadLayoutTip">Peliohjain, jonka painikkeet näytetään vihjeissä ja valikoissa. Valitse DualShock, jos sinulla on PlayStation-ohjain.</Entry>
+        <Entry Name="GamepadLayoutXenon">Xenon (Xbox 360)</Entry>
+        <Entry Name="GamepadLayoutDualShock">DualShock (PlayStation)</Entry>
         <Entry Name="InvertGamepadLook">Käännä oikean sauvan katselua</Entry>
         <Entry Name="InvertGamepadLookTip">Kääntää peliohjaimen analogisen sauvan Y-akselia.</Entry>
         <Entry Name="GamepadLookSensitivity">Sauvan katseluherkkyys</Entry>
