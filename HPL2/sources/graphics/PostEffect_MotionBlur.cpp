@@ -248,8 +248,8 @@ cPostEffect_MotionBlur::~cPostEffect_MotionBlur()
 void cPostEffect_MotionBlur::Reset()
 {
     mbHistoryValid = false;
-    mvAngularVelocity = 0;
-    mvLinearVelocity = 0;
+    mvExposureRotation = 0;
+    mvExposureTranslation = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -327,23 +327,23 @@ void cPostEffect_MotionBlur::UpdateCameraMotion(cFrustum *apFrustum)
     if(vRot.Length() > kfMotionBlurCutAngle || vTrans.Length() > kfMotionBlurCutDistance)
     {
         //Camera cut or teleport: never blur across it.
-        mvAngularVelocity = 0;
-        mvLinearVelocity = 0;
+        mvExposureRotation = 0;
+        mvExposureTranslation = 0;
         return;
     }
 
     ////////////////////////////
-    // Smooth the velocity. At high frame rates the mouse does not move every frame,
-    // without this the blur length would flicker from frame to frame.
-    float fInvFrameTime = (float)(1.0 / dFrameTime);
-    float fAlpha = 1.0f;
-    if(mParams.mfSmoothTime > 0.0f)
+    // The part of this frame's motion that is exposed. Never more than the whole frame:
+    // then the blur is exactly the motion on screen, with no lag, and frame time
+    // measurement noise can not make it flicker.
+    float fExposed = 1.0f;
+    if((double)mParams.mfShutter < dFrameTime)
     {
-        fAlpha = 1.0f - (float)exp(-dFrameTime / (double)mParams.mfSmoothTime);
+        fExposed = (float)((double)mParams.mfShutter / dFrameTime);
     }
 
-    mvAngularVelocity += (vRot * fInvFrameTime - mvAngularVelocity) * fAlpha;
-    mvLinearVelocity += (vTrans * fInvFrameTime - mvLinearVelocity) * fAlpha;
+    mvExposureRotation = vRot * fExposed;
+    mvExposureTranslation = vTrans * fExposed;
 }
 
 //-----------------------------------------------------------------------
@@ -368,7 +368,7 @@ iTexture *cPostEffect_MotionBlur::RenderEffect(iTexture *apInputTexture, iFrameB
     {
         float fPixelsPerRadian = vSize.y * 0.5f * mtxProj.m[1][1];
         //Translation is checked against something half a meter away.
-        float fMotion = (mvAngularVelocity.Length() + mvLinearVelocity.Length() * 2.0f) * mParams.mfShutter;
+        float fMotion = mvExposureRotation.Length() + mvExposureTranslation.Length() * 2.0f;
         if(fMotion * fPixelsPerRadian < kfMotionBlurMinPixels)
         {
             return apInputTexture;
@@ -385,8 +385,8 @@ iTexture *cPostEffect_MotionBlur::RenderEffect(iTexture *apInputTexture, iFrameB
 
     ////////////////////////////
     // Camera motion during the exposure time
-    cMatrixf mtxShutter = RotationVectorToMatrix(mvAngularVelocity * mParams.mfShutter);
-    mtxShutter.SetTranslation(mvLinearVelocity * mParams.mfShutter);
+    cMatrixf mtxShutter = RotationVectorToMatrix(mvExposureRotation);
+    mtxShutter.SetTranslation(mvExposureTranslation);
 
     ////////////////////////////
     // Reprojection matrix.

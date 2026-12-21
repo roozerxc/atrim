@@ -20,8 +20,9 @@ class cFrustum;
  * (one full screen pass, no extra geometry). The sampling along the velocity is the same
  * as in HPL1.
  *
- * Unlike HPL1 the blur length does not depend on the frame rate: it is the motion of the
- * camera during a fixed exposure time (mfShutter seconds), so 30, 60 and 240 fps look the same.
+ * The blur is the motion the camera really made this frame, as in HPL1, but at low frame rates
+ * only the part of it that fits in the exposure time (mfShutter seconds). It never covers more
+ * than one frame: a longer blur overlaps the frames before it and feels like it drags behind.
  */
 class cPostEffectParams_MotionBlur : public iPostEffectParams
 {
@@ -29,18 +30,15 @@ public:
     cPostEffectParams_MotionBlur() : iPostEffectParams("MotionBlur"),
         mfShutter(1.0f / 120.0f),
         mfMaxLength(0.04f),
-        mfSmoothTime(0.03f),
         mbHighQuality(true)
     {}
 
     kPostEffectParamsClassInit(cPostEffectParams_MotionBlur)
 
-    /** Exposure time in seconds. 1/120 is a 180 degree shutter at 60 fps. */
+    /** Longest exposure time in seconds (frames shorter than this are blurred over the whole frame). 1/120 is a 180 degree shutter at 60 fps. */
     float mfShutter;
     /** Blur length (in screen heights) that is approached but never reached. */
     float mfMaxLength;
-    /** Camera velocity is smoothed over about this many seconds (mouse input is uneven at high frame rates). */
-    float mfSmoothTime;
     /** 16 samples instead of 8. Falls back to 8 if the card cannot run it. */
     bool mbHighQuality;
 };
@@ -104,9 +102,9 @@ private:
     cFrustum *mpPrevFrustum;
     double mdPrevTime;
 
-    //Smoothed camera motion in view space, per second. Maps the current view to the earlier one.
-    cVector3f mvAngularVelocity;
-    cVector3f mvLinearVelocity;
+    //Camera motion during the exposure, in view space. Maps the current view to the earlier one.
+    cVector3f mvExposureRotation;
+    cVector3f mvExposureTranslation;
 };
 
 //------------------------------------------

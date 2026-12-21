@@ -626,10 +626,9 @@ void cLuxMapHandler::LoadMainConfig()
     mpPostEffect_Bloom->SetDisabled(gpBase->mpMainConfig->GetBool("Graphics", "PostEffectBloom", true) == false);
     {
         cPostEffectParams_MotionBlur motionBlurParams;
-        //Exposure in 1/60ths of a second: 0.5 = 1/120 s (180 degree shutter at 60 fps)
+        //Longest exposure in 1/60ths of a second: 0.5 = 1/120 s (180 degree shutter at 60 fps). Never more than one frame.
         motionBlurParams.mfShutter = cMath::Clamp(gpBase->mpMainConfig->GetFloat("Graphics", "MotionBlurAmount", 0.5f), 0.0f, 2.0f) / 60.0f;
         motionBlurParams.mfMaxLength = cMath::Clamp(gpBase->mpMainConfig->GetFloat("Graphics", "MotionBlurMaxLength", 0.04f), 0.0f, 0.25f);
-        motionBlurParams.mfSmoothTime = cMath::Clamp(gpBase->mpMainConfig->GetFloat("Graphics", "MotionBlurSmoothTime", 0.03f), 0.0f, 0.25f);
         motionBlurParams.mbHighQuality = gpBase->mpMainConfig->GetInt("Graphics", "MotionBlurQuality", 1) != 0;
         mpPostEffect_MotionBlur->SetParams(&motionBlurParams);
     }
@@ -667,7 +666,6 @@ void cLuxMapHandler::SaveMainConfig()
         mpPostEffect_MotionBlur->GetParams(&motionBlurParams);
         gpBase->mpMainConfig->SetFloat("Graphics", "MotionBlurAmount", motionBlurParams.mfShutter * 60.0f);
         gpBase->mpMainConfig->SetFloat("Graphics", "MotionBlurMaxLength", motionBlurParams.mfMaxLength);
-        gpBase->mpMainConfig->SetFloat("Graphics", "MotionBlurSmoothTime", motionBlurParams.mfSmoothTime);
         gpBase->mpMainConfig->SetInt("Graphics", "MotionBlurQuality", motionBlurParams.mbHighQuality ? 1 : 0);
     }
     if(bSavePostEffects)
