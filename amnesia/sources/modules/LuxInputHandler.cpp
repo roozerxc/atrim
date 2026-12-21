@@ -287,6 +287,7 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
     mpInput = gpBase->mpEngine->GetInput();
     mpGraphics = gpBase->mpEngine->GetGraphics();
     mpPlayer = NULL;
+    mbGamepadInUse = false;
 
     ////////////////////////////////////
     // Game settings init
@@ -730,21 +731,6 @@ void cLuxInputHandler::Reset()
 
 tWString gsInvalidActionString = _W("InvalidAction");
 
-tWString cLuxInputHandler::GetInputName(const tString& asActionName)
-{
-    cAction *pAction = mpInput->GetAction(asActionName);
-    if(pAction == NULL)
-    {
-        return gsInvalidActionString;
-    }
-
-    iSubAction *pSubAction = pAction->GetSubAction(0);
-
-    return cString::To16Char(pSubAction->GetInputName());
-}
-
-//-----------------------------------------------------------------------
-
 tWString cLuxInputHandler::GetActionInputText(const tString& asActionName)
 {
     cAction *pAction = mpInput->GetAction(asActionName);
@@ -753,27 +739,39 @@ tWString cLuxInputHandler::GetActionInputText(const tString& asActionName)
         return gsInvalidActionString;
     }
 
-    tWString sOutput = _W("");
+    tWString sGamepadOutput = _W("");
+    tWString sOtherOutput = _W("");
     for(size_t i = 0; i < pAction->GetSubActionNum(); ++i)
     {
         iSubAction *pSubAction = pAction->GetSubAction(i);
-        if(i != 0)
-        {
-            sOutput += _W(" / ");
-        }
+        tWString *pOutput = &sOtherOutput;
+        tWString sInput;
 
 #if USE_GAMEPAD
         tString sType = pSubAction->GetInputType();
         if(sType == "GamepadButton" || sType == "GamepadAxis" || sType == "GamepadHat")
         {
-            sOutput += GetGamepadInputText(pSubAction->GetInputName());
-            continue;
+            pOutput = &sGamepadOutput;
+            sInput = GetGamepadInputText(pSubAction->GetInputName());
         }
+        else
 #endif
-        sOutput += kTranslate("ButtonNames", pSubAction->GetInputName());
+        {
+            sInput = kTranslate("ButtonNames", pSubAction->GetInputName());
+        }
+
+        if(pOutput->empty() == false)
+        {
+            *pOutput += _W(" / ");
+        }
+        *pOutput += sInput;
     }
 
-    return sOutput;
+    if(mbGamepadInUse)
+    {
+        return sGamepadOutput.empty() ? sOtherOutput : sGamepadOutput;
+    }
+    return sOtherOutput.empty() ? sGamepadOutput : sOtherOutput;
 }
 
 //-----------------------------------------------------------------------
@@ -997,8 +995,29 @@ void cLuxInputHandler::AppDeviceWasRemoved()
 
 //-----------------------------------------------------------------------
 
+void cLuxInputHandler::UpdateDeviceInUse()
+{
+#if USE_GAMEPAD
+    // Only changes count, since some triggers do not rest at zero
+    if(IsGamepadPresent() && mpPad->HasInputUpdates())
+    {
+        mbGamepadInUse = true;
+    }
+    // Any key or mouse button. Mouse movement is skipped, the mouse can move by just bumping the desk.
+    else if(mpInput->CheckForInput())
+    {
+        mbGamepadInUse = false;
+    }
+#endif
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxInputHandler::UpdateGlobalInput()
 {
+    // Must be first, the input updates are removed when they are sent to the GUI
+    UpdateDeviceInUse();
+
     /////////////////
     // ScreenShot
     if(mpInput->BecameTriggerd(eLuxAction_ScreenShot))
@@ -2217,6 +2236,10 @@ void cLuxInputHandler::SetUpGamepad()
     if(IsGamepadPresent())
     {
         mpPad->SetAxisDeadZoneRadiusValue(0.15f);
+    }
+    else
+    {
+        mbGamepadInUse = false;
     }
 }
 

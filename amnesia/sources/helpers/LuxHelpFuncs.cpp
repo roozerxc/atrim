@@ -342,18 +342,7 @@ tWString cLuxHelpFuncs::ParseStringCommand(const tWString& asCommand)
     }
     else if(asCommand == _W("Look"))
     {
-        tWString sOutput = _W("");
-#if USE_GAMEPAD
-        sOutput += kTranslate("Hints", "Mouse");
-
-        if(gpBase->mpInputHandler->IsGamepadPresent())
-        {
-            sOutput += +_W(" / ") + kTranslate("Hints", "Thumbstick");
-        }
-#else
-        sOutput += kTranslate("Hints", "Mouse");
-#endif
-        return sOutput;
+        return gpBase->mpInputHandler->IsGamepadInUse() ? kTranslate("Hints", "Thumbstick") : kTranslate("Hints", "Mouse");
     }
 
     ////////////////////////////////

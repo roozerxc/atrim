@@ -372,7 +372,7 @@ void cLuxMessageHandler::DrawPauseMessage()
         gpBase->mpGameHudSet->DrawFont(mpFont, vTextPos, mvFontSize, cColor(1, mfPauseMessageAlpha.Get()), _W("Yes"));
 
         vTextPos.x += 80;
-        gpBase->mpGameHudSet->DrawFont(mpFont, vTextPos, mvFontSize - cVector2f(1), cColor(1, mfPauseMessageAlpha.Get()), _W("(%ls)"), gpBase->mpInputHandler->GetInputName("Interact").c_str());
+        gpBase->mpGameHudSet->DrawFont(mpFont, vTextPos, mvFontSize - cVector2f(1), cColor(1, mfPauseMessageAlpha.Get()), _W("(%ls)"), gpBase->mpInputHandler->GetActionInputText("Interact").c_str());
 
 
         vTextPos.x = 170;
@@ -380,6 +380,6 @@ void cLuxMessageHandler::DrawPauseMessage()
         gpBase->mpGameHudSet->DrawFont(mpFont, vTextPos, mvFontSize, cColor(1, mfPauseMessageAlpha.Get()), _W("No"));
 
         vTextPos.x += 80;
-        gpBase->mpGameHudSet->DrawFont(mpFont, vTextPos, mvFontSize - cVector2f(1), cColor(1, mfPauseMessageAlpha.Get()), _W("(%ls)"), gpBase->mpInputHandler->GetInputName("Attack").c_str());
+        gpBase->mpGameHudSet->DrawFont(mpFont, vTextPos, mvFontSize - cVector2f(1), cColor(1, mfPauseMessageAlpha.Get()), _W("(%ls)"), gpBase->mpInputHandler->GetActionInputText("Attack").c_str());
     }
 }

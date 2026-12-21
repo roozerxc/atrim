@@ -79,11 +79,19 @@ public:
     void OnFrameInput(double adFrameTime);
     void Reset();
 
-    tWString GetInputName(const tString& asActionName);
     /**
-     * Text with all inputs of an action, such as "W / Up". Gamepad inputs are shown as icons.
+     * Text with the inputs of an action on the device in use (see IsGamepadInUse), such as "W / Up". Gamepad inputs are
+     * shown as icons. If the action has no input on that device, the inputs on the other one are used.
      */
     tWString GetActionInputText(const tString& asActionName);
+
+    /**
+     * If the last input came from the gamepad, and not from the keyboard or mouse
+     */
+    bool IsGamepadInUse()
+    {
+        return mbGamepadInUse;
+    }
 
     void ChangeState(eLuxInputState aState);
     eLuxInputState GetState()
@@ -175,6 +183,7 @@ public:
 
 private:
     void UpdateGlobalInput();
+    void UpdateDeviceInUse();
 #if USE_GAMEPAD
     bool UpdateGamepadUIInput();
 #endif
@@ -219,6 +228,8 @@ private:
     cLuxPlayer *mpPlayer;
 
     eLuxInputState mState;
+
+    bool mbGamepadInUse;
 
     bool mbSmoothMouse;
     bool mbInvertMouse;
