@@ -86,6 +86,22 @@
 
     <CATEGORY Name="Hints">
         <Entry Name="HardModeDeath">Kuolit...</Entry>
+
+        <!-- Shown instead of the ones without _Gamepad while the gamepad is in use -->
+        <Entry Name="LeanHint_Gamepad">Nojaa kulmien takaa tai kurkista ahtaisiin paikkoihin pitämällä $ButLean alhaalla ja liikuttamalla oikeaa sauvaa vasemmalle tai oikealle.</Entry>
+        <Entry Name="PushHint_Gamepad">Kun pitelet kohdetta, voit antaa sille lisätyönnön painamalla $ButAttack.</Entry>
+        <Entry Name="ThrowHint_Gamepad">Kun pitelet esinettä, voit heittää sen painamalla $ButAttack.</Entry>
+        <Entry Name="EntityWheel_Gamepad">Käännä ratasta pitämällä $ButInteract alhaalla ja pyörittämällä oikeaa sauvaa. Ratas kääntyy samaan suuntaan, johon pyörität.</Entry>
+        <Entry Name="EntityGrab01_Gamepad">Kun otat esineen, heitä se painamalla $ButAttack. Pyöritä esinettä pitämällä $ButRotate alhaalla ja liikuttamalla vasenta sauvaa.</Entry>
+        <Entry Name="EntityGrab02_Gamepad">Siirrä pitelemääsi esinettä lähemmäksi tai kauemmaksi käyttämällä $ButZoomIn ja $ButZoomOut.</Entry>
+        <Entry Name="EntityPush_Gamepad">Työnnä pitämällä $ButInteract alhaalla ja liikkumalla vasemmalla sauvalla. Työnnä voimakkaasti katselusuuntaasi painamalla $ButAttack.</Entry>
+        <Entry Name="EntitySlide_Gamepad">Siirrä esinettä pitämällä $ButInteract alhaalla ja liikuttamalla vasenta sauvaa.</Entry>
+        <Entry Name="EntitySwingDoor_Gamepad">Liikuta ovea pitämällä $ButInteract alhaalla ja liikuttamalla oikeaa sauvaa. Paiskaa ovi auki tai kiinni painamalla $ButAttack riippuen katselusuunnastasi.</Entry>
+        <Entry Name="EntityLever_Gamepad">Pidä $ButInteract alhaalla ja liikuta oikeaa sauvaa suuntaan, johon haluat liikuttaa vipua.</Entry>
+        <Entry Name="PickSanityPotion_Gamepad">Kohenna mielenterveyttäsi mielenterveysjuomalla. Käytä se valitsemalla se tavaraluettelossa ($ButInventory) ja painamalla $ButUIPrimary.</Entry>
+        <Entry Name="PickHealthPotion_Gamepad">Kohenna kuntoasi laudanumilla. Juo se valitsemalla se tavaraluettelossa ($ButInventory) ja painamalla $ButUIPrimary.</Entry>
+        <Entry Name="PickOil_Gamepad">Lyhty kuluttaa öljyä sen ollessa päällä. Lisää lyhtyyn öljyä valitsemalla öljy tavaraluettelossa ($ButInventory) ja painamalla $ButUIPrimary.</Entry>
+        <Entry Name="CombineHint_Gamepad">Joitakin esineitä voi yhdistää tavaraluettelossa ($ButInventory). Pidä $ButUIPrimary alhaalla esineen kohdalla, siirrä se toisen esineen päälle ja päästä irti yhdistääksesi ne.</Entry>
     </CATEGORY>
 
     <CATEGORY Name="CustomStory">

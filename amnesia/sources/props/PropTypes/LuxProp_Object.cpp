@@ -352,12 +352,12 @@ bool cLuxProp_Object::OnInteract(iPhysicsBody *apBody, const cVector3f &avPos)
     // Grab
     if(mObjectType == eLuxObjectType_Grab)
     {
-        gpBase->mpHintHandler->Add("EntityGrab", kTranslate("Hints", "EntityGrab01"), 0);
+        gpBase->mpHintHandler->Add("EntityGrab", "Hints", "EntityGrab01", 0);
         // Not shown while the first hint is on screen, so it comes up at a later grab.
         // Scripts only know about the first hint, so blocking that one blocks both.
         if(gpBase->mpHintHandler->IsBlocked("EntityGrab") == false)
         {
-            gpBase->mpHintHandler->Add("EntityGrab02", kTranslate("Hints", "EntityGrab02"), 0);
+            gpBase->mpHintHandler->Add("EntityGrab02", "Hints", "EntityGrab02", 0);
         }
 
         cLuxPlayerStateVars::SetupInteraction(pBody, avPos);
@@ -367,7 +367,7 @@ bool cLuxProp_Object::OnInteract(iPhysicsBody *apBody, const cVector3f &avPos)
     // Push
     if(mObjectType == eLuxObjectType_Push)
     {
-        gpBase->mpHintHandler->Add("EntityPush", kTranslate("Hints", "EntityPush"), 0);
+        gpBase->mpHintHandler->Add("EntityPush", "Hints", "EntityPush", 0);
 
         cLuxPlayerStateVars::SetupInteraction(pBody, avPos);
         gpBase->mpPlayer->ChangeState(eLuxPlayerState_InteractPush);
@@ -376,7 +376,7 @@ bool cLuxProp_Object::OnInteract(iPhysicsBody *apBody, const cVector3f &avPos)
     // Slide
     if(mObjectType == eLuxObjectType_Slide)
     {
-        gpBase->mpHintHandler->Add("EntitySlide", kTranslate("Hints", "EntitySlide"), 0);
+        gpBase->mpHintHandler->Add("EntitySlide", "Hints", "EntitySlide", 0);
 
         cLuxPlayerStateVars::SetupInteraction(pBody, avPos);
         gpBase->mpPlayer->ChangeState(eLuxPlayerState_InteractSlide);

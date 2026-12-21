@@ -458,6 +458,18 @@ const tWString &cResources::Translate(const tString& asCat, const tString& asNam
     }
 }
 
+const tWString &cResources::TranslateVariant(const tString& asCat, const tString& asName, const tString& asVariantName)
+{
+    if(mpLanguageFile)
+    {
+        return mpLanguageFile->TranslateVariant(asCat, asName, asVariantName);
+    }
+    else
+    {
+        return mwsEmptyString;
+    }
+}
+
 //-----------------------------------------------------------------------
 
 void cResources::AddEntityLoader(iEntityLoader* apLoader, bool abSetAsDefault)

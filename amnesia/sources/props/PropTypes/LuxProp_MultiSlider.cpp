@@ -136,7 +136,7 @@ bool cLuxProp_MultiSlider::OnInteract(iPhysicsBody *apBody, const cVector3f &avP
         SetStuckState(-1, true);
     }
 
-    gpBase->mpHintHandler->Add("EntitySlide", kTranslate("Hints", "EntitySlide"), 0);
+    gpBase->mpHintHandler->Add("EntitySlide", "Hints", "EntitySlide", 0);
 
     cLuxPlayerStateVars::SetupInteraction(apBody, avPos);
     gpBase->mpPlayer->ChangeState(eLuxPlayerState_InteractSlide);

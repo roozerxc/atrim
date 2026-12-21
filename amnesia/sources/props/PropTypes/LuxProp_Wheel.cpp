@@ -194,7 +194,7 @@ bool cLuxProp_Wheel::OnInteract(iPhysicsBody *apBody, const cVector3f &avPos)
 
     if(mlStuckState == 0 && mbShowHints)
     {
-        gpBase->mpHintHandler->Add("EntityWheel", kTranslate("Hints", "EntityWheel"), 0);
+        gpBase->mpHintHandler->Add("EntityWheel", "Hints", "EntityWheel", 0);
     }
 
     cLuxPlayerStateVars::SetupInteraction(apBody, avPos);

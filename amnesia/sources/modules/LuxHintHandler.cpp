@@ -1,6 +1,7 @@
 #include "LuxHintHandler.h"
 
 #include "LuxHelpFuncs.h"
+#include "LuxInputHandler.h"
 
 #include <stdarg.h>
 #include <stdlib.h>
@@ -225,6 +226,18 @@ bool cLuxHintHandler::Add(const tString &asName, const tWString &asMessage, floa
     mfAlpha = 0;
 
     return true;
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxHintHandler::Add(const tString &asName, const tString &asCat, const tString &asEntry, float afTimeShown)
+{
+    if(gpBase->mpInputHandler->IsGamepadInUse())
+    {
+        return Add(asName, gpBase->mpEngine->GetResources()->TranslateVariant(asCat, asEntry, asEntry + "_Gamepad"), afTimeShown);
+    }
+
+    return Add(asName, kTranslate(asCat, asEntry), afTimeShown);
 }
 
 //-----------------------------------------------------------------------

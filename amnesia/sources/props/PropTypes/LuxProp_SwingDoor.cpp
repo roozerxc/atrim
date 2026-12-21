@@ -186,7 +186,7 @@ bool cLuxProp_SwingDoor::OnInteract(iPhysicsBody *apBody, const cVector3f &avPos
 
     if(mbLocked == false  && mbShowHints)
     {
-        gpBase->mpHintHandler->Add("EntitySwingDoor", kTranslate("Hints", "EntitySwingDoor"), 0);
+        gpBase->mpHintHandler->Add("EntitySwingDoor", "Hints", "EntitySwingDoor", 0);
     }
 
     cLuxPlayerStateVars::SetupInteraction(apBody, avPos);

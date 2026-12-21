@@ -658,7 +658,7 @@ void cLuxJournal::ExitPressed(bool abInstantExit)
         // Don't tell the player how to reread the text if they can't open the journal
         if(mbDisabled == false)
         {
-            gpBase->mpHintHandler->Add("RecentlyReadText", kTranslate("Hints", "RecentlyReadText"), -1);
+            gpBase->mpHintHandler->Add("RecentlyReadText", "Hints", "RecentlyReadText", -1);
         }
     }
     ////////////////////

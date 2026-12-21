@@ -2444,7 +2444,7 @@ void __stdcall cLuxScriptHandler::AddQuest(string& asName, string& asNameAndText
     {
         gpBase->mpProgressLogHandler->AddLog(eLuxProgressLogLevel_High, "Added Memento " + asName);
 
-        gpBase->mpHintHandler->Add("QuestAdded", kTranslate("Hints", "QuestAdded"), 0);
+        gpBase->mpHintHandler->Add("QuestAdded", "Hints", "QuestAdded", 0);
 
         gpBase->mpMessageHandler->StarQuestAddedMessage();
 
@@ -2515,7 +2515,7 @@ void __stdcall cLuxScriptHandler::SetNumberOfQuestsInMap(int alNumberOfQuests)
 
 void __stdcall cLuxScriptHandler::GiveHint(string& asName, string& asMessageCat, string& asMessageEntry, float afTimeShown)
 {
-    gpBase->mpHintHandler->Add(asName, kTranslate(asMessageCat, asMessageEntry), afTimeShown);
+    gpBase->mpHintHandler->Add(asName, asMessageCat, asMessageEntry, afTimeShown);
 }
 
 void __stdcall cLuxScriptHandler::RemoveHint(string &asName)

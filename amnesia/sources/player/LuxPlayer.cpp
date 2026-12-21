@@ -695,7 +695,7 @@ void cLuxPlayer::GiveSanityDamage(float afAmount)
 {
     if(gpBase->mpPlayer->GetGlobalSanityDrainDisabled() == false)
     {
-        gpBase->mpHintHandler->Add("SanityHit", kTranslate("Hints", "SanityHit"), 0);
+        gpBase->mpHintHandler->Add("SanityHit", "Hints", "SanityHit", 0);
 
         LowerSanity(afAmount, true);
 

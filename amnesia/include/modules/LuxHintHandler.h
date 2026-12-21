@@ -35,6 +35,11 @@ public:
     * if time shown is <=0 then the life time is calculated based on string length.
     */
     bool Add(const tString &asName, const tWString &asMessage, float afTimeShown);
+    /**
+    * Adds a hint from a language file entry. If the gamepad is in use and there is an entry with the same name
+    * and "_Gamepad" at the end, then that one is shown instead.
+    */
+    bool Add(const tString &asName, const tString &asCat, const tString &asEntry, float afTimeShown);
     bool Remove(const tString &asName);
 
     void Block(const tString &asName);

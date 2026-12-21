@@ -86,6 +86,22 @@
 
     <CATEGORY Name="Hints">
         <Entry Name="HardModeDeath">Ye have met Davy Jones...</Entry>
+
+        <!-- Shown instead of the ones without _Gamepad while the gamepad is in use -->
+        <Entry Name="LeanHint_Gamepad">Hold down $ButLean and move the Right Stick to port or starboard to lean around corners or peek into narrow places, savvy?</Entry>
+        <Entry Name="PushHint_Gamepad">When holdin' an object, ye can press $ButAttack to give it an extra shove.</Entry>
+        <Entry Name="ThrowHint_Gamepad">When holdin' an object, ye can press $ButAttack to hurl the object overboard.</Entry>
+        <Entry Name="EntityWheel_Gamepad">Hold down $ButInteract and move the Right Stick in circles to turn the wheel. The wheel will turn the same way ye rotate.</Entry>
+        <Entry Name="EntityGrab01_Gamepad">When grabbin' an object, press $ButAttack to throw it. Hold down $ButRotate and move the Left Stick to rotate the object.</Entry>
+        <Entry Name="EntityGrab02_Gamepad">Use $ButZoomIn and $ButZoomOut to move a held object closer to ye or further away.</Entry>
+        <Entry Name="EntityPush_Gamepad">Hold down $ButInteract while movin' with the Left Stick to push. Press $ButAttack fer a mighty shove in the direction ye face.</Entry>
+        <Entry Name="EntitySlide_Gamepad">Hold down $ButInteract and move the Left Stick to move the object.</Entry>
+        <Entry Name="EntitySwingDoor_Gamepad">Hold down $ButInteract and move the Right Stick to move the door. Press $ButAttack to fling the door open or shut, dependin' on the direction ye face.</Entry>
+        <Entry Name="EntityLever_Gamepad">Hold down $ButInteract and move the Right Stick in the direction ye want to move the lever.</Entry>
+        <Entry Name="PickSanityPotion_Gamepad">Use the Sanity Rum to increase yer sanity. To drink it, select it in yer Sea Chest ($ButInventory) and press $ButUIPrimary.</Entry>
+        <Entry Name="PickHealthPotion_Gamepad">Use the Medicinal Grog to increase yer health. To drink it, select it in yer Sea Chest ($ButInventory) and press $ButUIPrimary.</Entry>
+        <Entry Name="PickOil_Gamepad">The Lantern drains Oil when it be lit. To add more Oil to the Lantern, select the Oil in yer Sea Chest ($ButInventory) and press $ButUIPrimary.</Entry>
+        <Entry Name="CombineHint_Gamepad">Some items can be combined in yer Sea Chest ($ButInventory). Hold down $ButUIPrimary on one item, haul it onto another and let go to attempt a combination.</Entry>
     </CATEGORY>
 
     <CATEGORY Name="CustomStory">

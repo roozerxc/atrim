@@ -86,6 +86,21 @@
 
     <CATEGORY Name="Hints">
         <Entry Name="HardModeDeath">Du bist gestorben...</Entry>
+
+        <!-- Shown instead of the ones without _Gamepad while the gamepad is in use -->
+        <Entry Name="LeanHint_Gamepad">Um um Ecken zu sehen oder in enge Gänge zu spähen, halte $ButLean gedrückt und bewege den rechten Stick nach links oder rechts.</Entry>
+        <Entry Name="EntityWheel_Gamepad">Halte $ButInteract gedrückt und mache mit dem rechten Stick eine kreisförmige Bewegung, um das Rad zu drehen. Das Rad dreht sich in die gleiche Richtung wie dein Stick.</Entry>
+        <Entry Name="EntityGrab01_Gamepad">Beim Greifen eines Objektes drück $ButAttack, um es zu werfen. Halte $ButRotate gedrückt und bewege den linken Stick, um das Objekt zu drehen.</Entry>
+        <Entry Name="EntityGrab02_Gamepad">Verwende $ButZoomIn und $ButZoomOut, um das Objekt näher oder weiter weg zu bewegen.</Entry>
+        <Entry Name="EntityPush_Gamepad">Halte $ButInteract gedrückt, während du dich mit dem linken Stick bewegst, um zu schieben. Drück $ButAttack für einen starken Schub in deine Blickrichtung.</Entry>
+        <Entry Name="EntitySlide_Gamepad">Halte $ButInteract gedrückt und bewege den linken Stick, um einen Gegenstand zu bewegen.</Entry>
+        <Entry Name="EntitySwingDoor_Gamepad">Halte $ButInteract gedrückt und bewege den rechten Stick, um die Tür zu bewegen. Drück $ButAttack, um die Tür aufzustoßen oder sie zuzuwerfen (abhängig von deiner Blickrichtung).</Entry>
+        <Entry Name="EntityLever_Gamepad">Halte $ButInteract gedrückt und bewege den rechten Stick in die gewünschte Bewegungsrichtung des Hebels.</Entry>
+        <Entry Name="PickSanityPotion_Gamepad">Verwende den Vernunft-Trank, um deinen geistigen Zustand zu verbessern. Um ihn zu dir zu nehmen, wähle ihn im Bestand aus ($ButInventory) und drück $ButUIPrimary.</Entry>
+        <Entry Name="PickHealthPotion_Gamepad">Verwende das Laudanum, um deinen körperlichen Zustand zu verbessern. Um es zu dir zu nehmen, wähle es im Bestand aus ($ButInventory) und drück $ButUIPrimary.</Entry>
+        <Entry Name="PickOil_Gamepad">Die Laterne verbraucht Öl, wenn sie angezündet ist. Um Öl nachzufüllen, wähle es im Bestand aus ($ButInventory) und drück $ButUIPrimary.</Entry>
+        <Entry Name="PickLantern_Gamepad">Du hast die Laterne aufgehoben. Ist sie mit Öl gefüllt, kannst du sie mit $ButLantern entzünden oder indem du sie im Bestand auswählst ($ButInventory) und $ButUIPrimary drückst.</Entry>
+        <Entry Name="CombineHint_Gamepad">Einige Gegenstände im Bestand können miteinander kombiniert werden ($ButInventory). Halte dazu $ButUIPrimary auf einem Gegenstand gedrückt, bewege ihn auf einen anderen und lass los.</Entry>
     </CATEGORY>
 
     <CATEGORY Name="CustomStory">

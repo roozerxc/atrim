@@ -105,7 +105,7 @@ bool cLuxItemType_Coins::BeforeAddItem(cLuxInventory_Item *apItem)
     lCoins += (int)apItem->GetAmount();
     gpBase->mpPlayer->SetCoins(lCoins);
 
-    gpBase->mpHintHandler->Add("PickCoin", kTranslate("Hints", "PickCoin"), 0);
+    gpBase->mpHintHandler->Add("PickCoin", "Hints", "PickCoin", 0);
 
     return true;
 }
@@ -249,7 +249,7 @@ bool cLuxItemType_Lantern::BeforeAddItem(cLuxInventory_Item *apItem)
 {
     ProgLog(eLuxProgressLogLevel_Medium, "Picked up latern");
 
-    gpBase->mpHintHandler->Add("PickLantern", kTranslate("Hints", "PickLantern"), 0);
+    gpBase->mpHintHandler->Add("PickLantern", "Hints", "PickLantern", 0);
 
     return false;
 }
@@ -299,7 +299,7 @@ cLuxItemType_Health::cLuxItemType_Health() : iLuxItemType("Health", eLuxItemType
 
 bool cLuxItemType_Health::BeforeAddItem(cLuxInventory_Item *apItem)
 {
-    gpBase->mpHintHandler->Add("PickHealthPotion", kTranslate("Hints", "PickHealthPotion"), 0);
+    gpBase->mpHintHandler->Add("PickHealthPotion", "Hints", "PickHealthPotion", 0);
 
     return false;
 }
@@ -340,7 +340,7 @@ cLuxItemType_Sanity::cLuxItemType_Sanity() : iLuxItemType("Sanity", eLuxItemType
 
 bool cLuxItemType_Sanity::BeforeAddItem(cLuxInventory_Item *apItem)
 {
-    gpBase->mpHintHandler->Add("PickSanityPotion", kTranslate("Hints", "PickSanityPotion"), 0);
+    gpBase->mpHintHandler->Add("PickSanityPotion", "Hints", "PickSanityPotion", 0);
 
     return false;
 }
@@ -375,7 +375,7 @@ cLuxItemType_LampOil::cLuxItemType_LampOil()  : iLuxItemType("LampOil", eLuxItem
 
 bool cLuxItemType_LampOil::BeforeAddItem(cLuxInventory_Item *apItem)
 {
-    gpBase->mpHintHandler->Add("PickOil", kTranslate("Hints", "PickOil"), 0);
+    gpBase->mpHintHandler->Add("PickOil", "Hints", "PickOil", 0);
 
     return false;
 }
@@ -422,7 +422,7 @@ cLuxItemType_Tinderbox::cLuxItemType_Tinderbox()  : iLuxItemType("Tinderbox", eL
 
 bool cLuxItemType_Tinderbox::BeforeAddItem(cLuxInventory_Item *apItem)
 {
-    gpBase->mpHintHandler->Add("PickTinderbox", kTranslate("Hints", "PickTinderbox"), 0);
+    gpBase->mpHintHandler->Add("PickTinderbox", "Hints", "PickTinderbox", 0);
 
     gpBase->mpPlayer->AddTinderboxes(1);
 

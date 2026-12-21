@@ -20,6 +20,7 @@ namespace hpl
 cLanguageFile::cLanguageFile(cResources *apResources)
 {
     mpResources = apResources;
+    mlFileCount = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -121,6 +122,8 @@ bool cLanguageFile::AddFromFile(const tWString& asFile, bool abAddResourceDirs, 
     }
 
 
+    const int lFileIdx = mlFileCount++;
+
     ///////////////////////////
     //Iterate the categories
     pugi::xml_node catElem = rootElem.child("CATEGORY");
@@ -175,6 +178,7 @@ bool cLanguageFile::AddFromFile(const tWString& asFile, bool abAddResourceDirs, 
             ////////////////////////
             //Create entry
             cLanguageEntry *pEntry = hplNew( cLanguageEntry, () );
+            pEntry->mlFileIdx = lFileIdx;
 
             if(bLog)
             {
@@ -370,9 +374,40 @@ const tWString &cLanguageFile::Translate(const tString& asCat, const tString& as
 
 //-----------------------------------------------------------------------
 
+const tWString &cLanguageFile::TranslateVariant(const tString& asCat, const tString& asName, const tString& asVariantName)
+{
+    cLanguageEntry *pVariant = GetEntry(asCat, asVariantName);
+    if(pVariant)
+    {
+        cLanguageEntry *pEntry = GetEntry(asCat, asName);
+        if(pEntry == NULL || pVariant->mlFileIdx <= pEntry->mlFileIdx)
+        {
+            return pVariant->mwsText;
+        }
+    }
+
+    return Translate(asCat, asName);
+}
+
+//-----------------------------------------------------------------------
+
 //////////////////////////////////////////////////////////////////////////
 // PRIVATE METHODS
 //////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+cLanguageEntry *cLanguageFile::GetEntry(const tString& asCat, const tString& asName)
+{
+    tLanguageCategoryMapIt CatIt = m_mapCategories.find(asCat);
+    if(CatIt == m_mapCategories.end())
+    {
+        return NULL;
+    }
+
+    tLanguageEntryMapIt EntryIt = CatIt->second->m_mapEntries.find(asName);
+    return EntryIt != CatIt->second->m_mapEntries.end() ? EntryIt->second : NULL;
+}
 
 //-----------------------------------------------------------------------
 

@@ -1810,7 +1810,7 @@ void cLuxPlayerSanity::UpdateEnemySeenEffect(double adFixedDelta)
                 // Only display the message IF global sanity drain is NOT disabled
                 if(mpPlayer->GetGlobalSanityDrainDisabled() == false)
                 {
-                    gpBase->mpHintHandler->Add("EnemySeen", kTranslate("Hints", "EnemySeen"), 0);
+                    gpBase->mpHintHandler->Add("EnemySeen", "Hints", "EnemySeen", 0);
                 }
             }
         }
@@ -1915,7 +1915,7 @@ void cLuxPlayerSanity::UpdateLowSanity(double adFixedDelta)
     if(mfShowHintTimer <= 0)
     {
         mfShowHintTimer = 3.0f;
-        gpBase->mpHintHandler->Add("SanityLow", kTranslate("Hints", "SanityLow"), 0);
+        gpBase->mpHintHandler->Add("SanityLow", "Hints", "SanityLow", 0);
     }
     else
     {
@@ -2133,7 +2133,7 @@ void cLuxPlayerLantern::SetActive(bool abX, bool abUseEffects, bool abCheckForOi
     // Check so player has the lantern item
     if(abCheckForOilAndItems && gpBase->mpInventory->HasItemOfType(eLuxItemType_Lantern) == false)
     {
-        gpBase->mpHintHandler->Add("LanternNoItem", kTranslate("Hints", "LanternNoItem"), 0);
+        gpBase->mpHintHandler->Add("LanternNoItem", "Hints", "LanternNoItem", 0);
         return;
     }
 
@@ -2150,7 +2150,7 @@ void cLuxPlayerLantern::SetActive(bool abX, bool abUseEffects, bool abCheckForOi
     {
         if(abUseEffects)
         {
-            gpBase->mpHintHandler->Add("LanternNoOil", kTranslate("Hints", "LanternNoOil"), 0);
+            gpBase->mpHintHandler->Add("LanternNoOil", "Hints", "LanternNoOil", 0);
             gpBase->mpHelpFuncs->PlayGuiSoundData(GetOutOfOilSound(), eSoundEntryType_Gui);
         }
         return;
@@ -3621,7 +3621,7 @@ void cLuxPlayerInDarkness::Update(double adFixedDelta)
             if(mfShowHintTimer <= 0 && mfSanityLossMul > 0.05f)
             {
                 mfShowHintTimer = 3.0f;
-                gpBase->mpHintHandler->Add("DarknessDecrease", kTranslate("Hints", "DarknessDecrease"), 0);
+                gpBase->mpHintHandler->Add("DarknessDecrease", "Hints", "DarknessDecrease", 0);
             }
             else
             {

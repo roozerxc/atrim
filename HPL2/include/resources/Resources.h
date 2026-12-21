@@ -184,6 +184,7 @@ public:
     bool AddLanguageFile(const tString &asFilePath, bool abAddResourceDirs, const tWString &asAltPath = _W(""));
     void ClearTranslations();
     const tWString &Translate(const tString& asCat, const tString& asName);
+    const tWString &TranslateVariant(const tString& asCat, const tString& asName, const tString& asVariantName);
 
     void AddEntityLoader(iEntityLoader* apLoader, bool abSetAsDefault = false);
     iEntityLoader *GetEntityLoader(const tString& asName);
