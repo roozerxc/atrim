@@ -155,6 +155,9 @@ private:
     bool TopMenuTextMouseLeave(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(TopMenuTextMouseLeave);
 
+    bool TopMenuTextMouseMove(iWidget* apWidget, const cGuiMessageData& aData);
+    kGuiCallbackDeclarationEnd(TopMenuTextMouseMove);
+
     bool TopMenuTextPress(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(TopMenuTextPress);
 

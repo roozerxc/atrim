@@ -45,11 +45,8 @@ private:
     bool PressCancel(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(PressCancel);
 
-    bool UIPressStart(iWidget* apWidget, const cGuiMessageData& aData);
-    kGuiCallbackDeclarationEnd(UIPressStart);
-
-    bool UIPressCancel(iWidget* apWidget, const cGuiMessageData& aData);
-    kGuiCallbackDeclarationEnd(UIPressCancel);
+    bool UIPress(iWidget* apWidget, const cGuiMessageData& aData);
+    kGuiCallbackDeclarationEnd(UIPress);
 
     bool ExitCallback(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(ExitCallback);
@@ -61,16 +58,9 @@ private:
     bool ClickedStartGamePopup(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(ClickedStartGamePopup);
 
-    bool UIPressNormalMode(iWidget* apWidget, const cGuiMessageData& aData);
-    kGuiCallbackDeclarationEnd(UIPressNormalMode);
-
     //HARDMODE
     bool PressHardMode(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(PressHardMode);
-
-    bool UIPressHardmode(iWidget* apWidget, const cGuiMessageData& aData);
-    kGuiCallbackDeclarationEnd(UIPressHardmode);
-
 
 };
 

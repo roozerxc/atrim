@@ -221,10 +221,19 @@ bool cGuiPopUpMessageBox::GamepadButtonPress(iWidget* apWidget, const cGuiMessag
         return false;
     }
 
+    // A focused button handles primary itself: it plays the sound and calls ButtonPress on release
+    if(aData.mlVal == eUIButton_Primary && apWidget->HasFocus())
+    {
+        return false;
+    }
+
     if(aData.mlVal == eUIButton_Secondary && mvButtons[1])
     {
         apWidget = mvButtons[1];
     }
+
+    // The button widget is not involved here, so its sound has to be played too
+    mpSet->PlayUISound(eGuiSound_Button);
 
     return ButtonPress(apWidget, aData);
 }

@@ -515,10 +515,12 @@ void cLuxMainMenu_CustomStory::UpdateDescriptionSize()
 bool cLuxMainMenu_CustomStory::HardModeWarningCallback(iWidget* apWidget, const cGuiMessageData& aData)
 {
     bool bStart = aData.mlVal == 0;
-    mpGuiSet->SetDrawFocus(false);
 
     if(bStart)
     {
+        //Not on No: the window stays open and still needs its selection drawn
+        mpGuiSet->SetDrawFocus(false);
+
         StartStory(true);
     }
 

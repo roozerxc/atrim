@@ -846,6 +846,17 @@ void cLuxMainMenu::UpdateTopMenu(double adFixedDelta)
             }
             bAlphaChanged = true;
         }
+
+        // The labels are only faded out, so the mouse can still give them focus when no button in the
+        // open window has it. Take it away again, or the selection is drawn on an invisible label.
+        for(size_t i = 0; i < mvTopMenuLabels.size(); ++i)
+        {
+            if(mvTopMenuLabels[i]->HasFocus())
+            {
+                mpGuiSet->SetFocusedWidget(NULL);
+                break;
+            }
+        }
     }
 
 
@@ -975,6 +986,7 @@ void cLuxMainMenu::SetupTopMenuLabel(cWidgetLabel *apLabel, tGuiCallbackFunc apP
     apLabel->AddCallback(eGuiMessage_GetUINavFocus, this, kGuiCallback(TopMenuTextGetUINavFocus));
     apLabel->AddCallback(eGuiMessage_MouseEnter, this, kGuiCallback(TopMenuTextMouseEnter));
     apLabel->AddCallback(eGuiMessage_MouseLeave, this, kGuiCallback(TopMenuTextMouseLeave));
+    apLabel->AddCallback(eGuiMessage_MouseMove, this, kGuiCallback(TopMenuTextMouseMove));
     apLabel->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(TopMenuTextPress));
     apLabel->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(TopMenuTextDraw));
     apLabel->SetAutogenerateSize(true);
@@ -1577,6 +1589,19 @@ bool cLuxMainMenu::TopMenuTextMouseLeave(iWidget* apWidget, const cGuiMessageDat
     return true;
 }
 kGuiCallbackDeclaredFuncEnd(cLuxMainMenu, TopMenuTextMouseLeave);
+
+bool cLuxMainMenu::TopMenuTextMouseMove(iWidget* apWidget, const cGuiMessageData& aData)
+{
+    // Sent right after the GUI set gives focus to the widget under the mouse. UpdateTopMenu also
+    // takes focus from hidden labels, but the mouse moves every frame and it would flicker.
+    if(mbTopMenuVisible == false && apWidget->HasFocus())
+    {
+        mpGuiSet->SetFocusedWidget(NULL);
+    }
+
+    return false;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu, TopMenuTextMouseMove);
 
 bool cLuxMainMenu::TopMenuTextPress(iWidget* apWidget, const cGuiMessageData& aData)
 {

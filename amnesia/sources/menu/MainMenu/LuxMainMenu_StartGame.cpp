@@ -58,7 +58,7 @@ void cLuxMainMenu_StartGame::CreateGui()
     // Start Game
     cWidgetButton* pButton = mpGuiSet->CreateWidgetButton(vPos, cVector2f(fButtonWidth * 2.0f + fButtonSepp, 30), kTranslate("MainMenu", "Start Game"), mpWindow);
     pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressStartGame));
-    pButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPressStart));
+    pButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPress));
     mpStartButton = pButton;
     vButtons.push_back(mpStartButton);
 
@@ -67,7 +67,7 @@ void cLuxMainMenu_StartGame::CreateGui()
     // Cancel
     pButton = mpGuiSet->CreateWidgetButton(vPos, cVector2f(fButtonWidth, 30), kTranslate("Global", "Cancel"), mpWindow);
     pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressCancel));
-    pButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPressCancel));
+    pButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPress));
     vButtons.push_back(pButton);
 
     // Normal
@@ -84,7 +84,7 @@ void cLuxMainMenu_StartGame::CreateGui()
     // Normal mode
     mpNormalModeButton = mpGuiSet->CreateWidgetButton(vButtonPosition, cVector2f(fButtonWidth, 30), kTranslate("MainMenu", "NormalMode"), mpWindow); // Translate This
     mpNormalModeButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressNormalMode));
-    mpNormalModeButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPressNormalMode));
+    mpNormalModeButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPress));
     mpNormalModeButton->SetDefaultFontColor(cColor(232.0f / 255.0f, 201.0f / 255.0f, 28.0f / 255.0f, 1.0f));
     vButtons.push_back(mpNormalModeButton);
 
@@ -93,7 +93,7 @@ void cLuxMainMenu_StartGame::CreateGui()
     // Hard mode
     mpHardModeButton = mpGuiSet->CreateWidgetButton(vButtonPosition, cVector2f(fButtonWidth, 30), kTranslate("MainMenu", "HardMode"), mpWindow);// Translate This
     mpHardModeButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressHardMode));
-    mpHardModeButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPressHardmode));
+    mpHardModeButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPress));
     mpHardModeButton->SetDefaultFontColor(cColor(1.f, 1.0f));
 
     vButtons.push_back(mpHardModeButton);
@@ -201,10 +201,12 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_StartGame, PressNormalMode);
 bool cLuxMainMenu_StartGame::ClickedStartGamePopup(iWidget* apWidget, const cGuiMessageData& aData)
 {
     bool bStartGame = aData.mlVal == 0 ? true : false;
-    mpGuiSet->SetDrawFocus(false);
 
     if (bStartGame)
     {
+        //Not on No: the window stays open and still needs its selection drawn
+        mpGuiSet->SetDrawFocus(false);
+
         gpBase->SetCustomStory(NULL);
         gpBase->mpMainMenu->ExitMenu(eLuxMainMenuExit_StartGame);
         gpBase->mpMainMenu->SetWindowActive(eLuxMainMenuWindow_LastEnum);
@@ -274,64 +276,18 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_StartGame, ExitCallback);
 
 //-----------------------------------------------------------------------
 
-bool cLuxMainMenu_StartGame::UIPressStart(iWidget* apWidget, const cGuiMessageData& aData)
+bool cLuxMainMenu_StartGame::UIPress(iWidget* apWidget, const cGuiMessageData& aData)
 {
-    switch(aData.mlVal)
+    //Only back is handled here. The primary button is left to the button widget, which plays the
+    //GUI sound and calls the ButtonPressed callback when it is released.
+    if(aData.mlVal == eUIButton_Secondary)
     {
-    case eUIButton_Primary:
-        return PressStartGame(apWidget, aData);
-    case eUIButton_Secondary:
         return PressCancel(apWidget, aData);
     }
 
     return false;
 }
-kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_StartGame, UIPressStart);
-
-
-bool cLuxMainMenu_StartGame::UIPressNormalMode(iWidget* apWidget, const cGuiMessageData& aData)
-{
-    switch (aData.mlVal)
-    {
-    case eUIButton_Primary:
-        return PressNormalMode(apWidget, aData);
-    case eUIButton_Secondary:
-        return PressCancel(apWidget, aData);
-    }
-
-    return false;
-}
-kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_StartGame, UIPressNormalMode);
-
-
-
-bool cLuxMainMenu_StartGame::UIPressHardmode(iWidget* apWidget, const cGuiMessageData& aData)
-{
-    switch (aData.mlVal)
-    {
-    case eUIButton_Primary:
-        return PressHardMode(apWidget, aData);
-    case eUIButton_Secondary:
-        return PressCancel(apWidget, aData);
-    }
-
-    return false;
-}
-kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_StartGame, UIPressHardmode);
-
-bool cLuxMainMenu_StartGame::UIPressCancel(iWidget* apWidget, const cGuiMessageData& aData)
-{
-    switch(aData.mlVal)
-    {
-    case eUIButton_Primary:
-        return PressCancel(apWidget, aData);
-    case eUIButton_Secondary:
-        return PressCancel(apWidget, aData);
-    }
-
-    return false;
-}
-kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_StartGame, UIPressCancel);
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_StartGame, UIPress);
 
 //-----------------------------------------------------------------------
 

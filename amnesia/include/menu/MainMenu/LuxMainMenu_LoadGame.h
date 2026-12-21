@@ -54,9 +54,6 @@ private:
     bool UIPress(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(UIPress);
 
-    bool UIPressCancel(iWidget* apWidget, const cGuiMessageData& aData);
-    kGuiCallbackDeclarationEnd(UIPressCancel);
-
     bool LoadGameCallback(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(LoadGameCallback);
 

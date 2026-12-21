@@ -181,6 +181,14 @@ void cWidgetButton::OnDraw(double adFixedDelta, cGuiClipRegion *apClipRegion)
 
 void cWidgetButton::OnUpdate(double adFixedDelta)
 {
+    // Hidden widgets get no release or lost focus message, so a button hidden while held down
+    // would still look pressed when it is shown again
+    if(mbPressed && mbToggleable == false && IsVisible() == false)
+    {
+        mbPressed = false;
+        mlRepeatTimes = 0;
+    }
+
     if(mbPressed && mbRepeatActive)
     {
         mfTimer += (float)adFixedDelta;

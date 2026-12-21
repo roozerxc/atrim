@@ -51,14 +51,8 @@ private:
     bool PressCancel(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(PressCancel);
 
-    bool UIPressMainGame(iWidget* apWidget, const cGuiMessageData& aData);
-    kGuiCallbackDeclarationEnd(UIPressMainGame);
-
-    bool UIPressPTest(iWidget* apWidget, const cGuiMessageData& aData);
-    kGuiCallbackDeclarationEnd(UIPressPTest);
-
-    bool UIPressCancel(iWidget* apWidget, const cGuiMessageData& aData);
-    kGuiCallbackDeclarationEnd(UIPressCancel);
+    bool UIPress(iWidget* apWidget, const cGuiMessageData& aData);
+    kGuiCallbackDeclarationEnd(UIPress);
 
     bool ClickedMainGamePopup(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(ClickedMainGamePopup);

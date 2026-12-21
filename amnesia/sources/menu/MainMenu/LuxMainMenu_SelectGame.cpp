@@ -52,14 +52,14 @@ void cLuxMainMenu_SelectGame::CreateGui()
     // The Dark Descent
     mpMainGameButton = mpGuiSet->CreateWidgetButton(vPos, cVector2f(fGameButtonWidth, fButtonHeight), kTranslate("MainMenu", "GameTheDarkDescent"), mpWindow);
     mpMainGameButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressMainGame));
-    mpMainGameButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPressMainGame));
+    mpMainGameButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPress));
 
     vPos.y += fButtonHeight + 5 + fButtonSepp;
 
     // Justine
     mpPTestButton = mpGuiSet->CreateWidgetButton(vPos, cVector2f(fGameButtonWidth, fButtonHeight), kTranslate("MainMenu", "GameJustine"), mpWindow);
     mpPTestButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressPTest));
-    mpPTestButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPressPTest));
+    mpPTestButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPress));
 
     //////////////////////////
     // Cancel, centered at the bottom
@@ -68,7 +68,7 @@ void cLuxMainMenu_SelectGame::CreateGui()
 
     mpCancelButton = mpGuiSet->CreateWidgetButton(vPos, cVector2f(fCancelButtonWidth, fButtonHeight), kTranslate("Global", "Cancel"), mpWindow);
     mpCancelButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressCancel));
-    mpCancelButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPressCancel));
+    mpCancelButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPress));
 
     ////////////////////////////////////////
     // Focus navigation: top to bottom
@@ -161,10 +161,12 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_SelectGame, PressMainGame);
 bool cLuxMainMenu_SelectGame::ClickedMainGamePopup(iWidget* apWidget, const cGuiMessageData& aData)
 {
     bool bStartGame = aData.mlVal == 0 ? true : false;
-    mpGuiSet->SetDrawFocus(false);
 
     if(bStartGame)
     {
+        //Not on No: the window stays open and still needs its selection drawn
+        mpGuiSet->SetDrawFocus(false);
+
         gpBase->SetCustomStory(NULL);
 
         // ForceHardMode in main_init.cfg, whatever AllowHardMode says
@@ -196,10 +198,12 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_SelectGame, PressPTest);
 bool cLuxMainMenu_SelectGame::ClickedPTestPopup(iWidget* apWidget, const cGuiMessageData& aData)
 {
     bool bStartGame = aData.mlVal == 0 ? true : false;
-    mpGuiSet->SetDrawFocus(false);
 
     if(bStartGame)
     {
+        //Not on No: the window stays open and still needs its selection drawn
+        mpGuiSet->SetDrawFocus(false);
+
         gpBase->SetCustomStory(NULL);
         gpBase->mpMainMenu->SetWindowActive(eLuxMainMenuWindow_LastEnum);
         gpBase->LaunchPTest();
@@ -221,45 +225,17 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_SelectGame, PressCancel);
 
 //-----------------------------------------------------------------------
 
-bool cLuxMainMenu_SelectGame::UIPressMainGame(iWidget* apWidget, const cGuiMessageData& aData)
+bool cLuxMainMenu_SelectGame::UIPress(iWidget* apWidget, const cGuiMessageData& aData)
 {
-    switch(aData.mlVal)
+    //Only back is handled here. The primary button is left to the button widget, which plays the
+    //GUI sound and calls the ButtonPressed callback when it is released.
+    if(aData.mlVal == eUIButton_Secondary)
     {
-    case eUIButton_Primary:
-        return PressMainGame(apWidget, aData);
-    case eUIButton_Secondary:
         return PressCancel(apWidget, aData);
     }
 
     return false;
 }
-kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_SelectGame, UIPressMainGame);
-
-bool cLuxMainMenu_SelectGame::UIPressPTest(iWidget* apWidget, const cGuiMessageData& aData)
-{
-    switch(aData.mlVal)
-    {
-    case eUIButton_Primary:
-        return PressPTest(apWidget, aData);
-    case eUIButton_Secondary:
-        return PressCancel(apWidget, aData);
-    }
-
-    return false;
-}
-kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_SelectGame, UIPressPTest);
-
-bool cLuxMainMenu_SelectGame::UIPressCancel(iWidget* apWidget, const cGuiMessageData& aData)
-{
-    switch(aData.mlVal)
-    {
-    case eUIButton_Primary:
-    case eUIButton_Secondary:
-        return PressCancel(apWidget, aData);
-    }
-
-    return false;
-}
-kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_SelectGame, UIPressCancel);
+kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_SelectGame, UIPress);
 
 //-----------------------------------------------------------------------

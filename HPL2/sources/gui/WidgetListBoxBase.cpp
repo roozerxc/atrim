@@ -467,6 +467,8 @@ bool iWidgetListBoxBase::OnMouseDoubleClick(const cGuiMessageData& aData)
     if(mlCursorPos != -1 && mlNumClicksOnSamePos >= 2)
     {
         mlNumClicksOnSamePos = 0;
+        // Play before the callbacks, they might switch to another window
+        mpSet->PlayUISound(eGuiSound_Click);
         ProcessMessage(eGuiMessage_SelectionDoubleClick, aData);
     }
 
@@ -612,6 +614,9 @@ bool iWidgetListBoxBase::OnUIButtonPress(const cGuiMessageData& aData)
     {
         if(aData.mlVal == eUIButton_Primary)
         {
+            // Not needed in OnUIButtonDoublePress, the second press comes through here first
+            mpSet->PlayUISound(eGuiSound_Click);
+
             if(GetSelectedItem() == -1)
             {
                 SetCursorPos(0, true, true);

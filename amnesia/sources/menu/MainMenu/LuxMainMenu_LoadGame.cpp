@@ -78,7 +78,7 @@ void cLuxMainMenu_LoadGame::CreateGui()
     vPos.x += fButtonWidth + fButtonSepp;
     pButton = mpGuiSet->CreateWidgetButton(vPos, cVector2f(fButtonWidth, 30), kTranslate("Global", "Cancel"), mpWindow);
     pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressCancel));
-    pButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPressCancel));
+    pButton->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(UIPress));
     vButtons.push_back(pButton);
 
     ////////////////////////////////////////
@@ -245,31 +245,16 @@ kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_LoadGame, UIPressList);
 
 bool cLuxMainMenu_LoadGame::UIPress(iWidget* apWidget, const cGuiMessageData& aData)
 {
-    switch(aData.mlVal)
+    //Only back is handled here. The primary button is left to the button widget, which plays the
+    //GUI sound and calls the ButtonPressed callback when it is released.
+    if(aData.mlVal == eUIButton_Secondary)
     {
-    case eUIButton_Primary:
-        return PressOK(apWidget, aData);
-    case eUIButton_Secondary:
         return PressCancel(apWidget, aData);
     }
 
     return false;
 }
 kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_LoadGame, UIPress);
-
-bool cLuxMainMenu_LoadGame::UIPressCancel(iWidget* apWidget, const cGuiMessageData& aData)
-{
-    switch(aData.mlVal)
-    {
-    case eUIButton_Primary:
-        return PressCancel(apWidget, aData);
-    case eUIButton_Secondary:
-        return PressCancel(apWidget, aData);
-    }
-
-    return false;
-}
-kGuiCallbackDeclaredFuncEnd(cLuxMainMenu_LoadGame, UIPressCancel);
 
 //-----------------------------------------------------------------------
 
