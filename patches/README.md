@@ -48,6 +48,10 @@ The contents of this folder should be merged within the root of the *Amnesia: Th
 
     Contains the new Frictional Games logo (`pre_menu/startup_fg_logo.jpg`, extracted from *Amnesia: Collection*) and the aspect ratio-corrected version of the menu loading screen image (`general/menu_loading_screen.jpg`).
 
+- `/gui/gamepad`
+
+    Gamepad button icons for hints, messages and menus, 64x64 each, from [Xelu's free controller prompts](https://thoseawesomeguys.com/prompts/) (CC0). The Xenon (Xbox 360) icons use the original file names, and the DualShock (PlayStation) ones have their own names or a `_ps` suffix. Which ones are shown is set with **Gamepad layout** in the Input tab of the options. The stick icons are the same for both.
+
 - `/models/hand_objects/lantern`
 
     Contains the *Amnesia: Collection* lantern model texture which was broken as a result of the porting progress, but added back as a visual flair for version 1.4.6.
