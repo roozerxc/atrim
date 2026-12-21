@@ -357,8 +357,10 @@ void cGLSLShader::LogShaderInfoLog()
 
     if (infologLength > 0)
     {
-        infoLog = (char *)hplMalloc(infologLength);
+        infoLog = (char *)hplMalloc(infologLength + 1);
         glGetShaderInfoLog(mlHandle, infologLength, &charsWritten, infoLog);
+        //Some drivers (e.g. old ATI ones) do not end the text with a zero
+        infoLog[charsWritten] = 0;
         Log("---------------------\n");
         Log("%s\n", infoLog);
         Log("---------------------\n");

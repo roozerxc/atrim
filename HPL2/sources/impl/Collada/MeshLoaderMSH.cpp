@@ -108,7 +108,7 @@ cMesh *cMeshLoaderMSH::LoadMesh(const tWString& asFile, tMeshLoadFlag aFlags)
     cBinaryBuffer binBuff(asFile);
     if(binBuff.Load() == false)
     {
-        Error("Could not load file '%s' in MSH loader.", cString::To8Char(asFile).c_str());
+        Error("Could not load file '%s' in MSH loader.\n", cString::To8Char(asFile).c_str());
         return NULL;
     }
 
@@ -858,7 +858,7 @@ cAnimation *cMeshLoaderMSH::LoadAnimation(const tWString& asFile)
     cBinaryBuffer binBuff(asFile);
     if(binBuff.Load() == false)
     {
-        Error("Could not load file '%s' in MSH loader.", cString::To8Char(asFile).c_str());
+        Error("Could not load file '%s' in MSH loader.\n", cString::To8Char(asFile).c_str());
         return NULL;
     }
 

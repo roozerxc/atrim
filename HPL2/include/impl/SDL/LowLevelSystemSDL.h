@@ -17,6 +17,8 @@ public:
     ~cLogWriter();
 
     void Write(const tString& asMessage);
+    //Starts on a new line if the last write left its line open. asLine must end with a line break.
+    void WriteLine(const tString& asLine);
     void Clear();
 
     void SetFileName(const tWString& asFile);
@@ -26,6 +28,7 @@ private:
 
     FILE *mpFile;
     tWString msFileName;
+    bool mbLineOpen;
 };
 
 //------------------------------------------------------

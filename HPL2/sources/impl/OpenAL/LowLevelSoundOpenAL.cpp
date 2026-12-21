@@ -433,7 +433,7 @@ void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwar
     // Hardware acceleration failed: same device without it
     if(mbInitialized == false && bHardware)
     {
-        Log("Failed\n  Trying without hardware acceleration... ");
+        Log("  Failed\n  Trying without hardware acceleration...\n");
         bHardware = false;
         initParams.msDeviceName = pWantedDev->GetName();
         mbInitialized = OAL_Init(initParams);
@@ -448,7 +448,7 @@ void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwar
     // If the above failed, try the other valid devices until one works
     if(mbInitialized == false)
     {
-        Log("Failed\n  Finding first device matching filter that works... ");
+        Log("  Failed\n  Finding first device matching filter that works...\n");
 
         for(int i = 0; i < (int)vValidSndDevices.size(); ++i)
         {
@@ -475,7 +475,7 @@ void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwar
     // If the above fails, let OpenAL choose
     if(mbInitialized == false)
     {
-        Log("Failed\n  Trying to let your OpenAL driver pick the device... ");
+        Log("  Failed\n  Trying to let your OpenAL driver pick the device...\n");
 
         initParams.msDeviceName = "";
         mbInitialized = OAL_Init(initParams);
@@ -508,7 +508,7 @@ void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwar
 
     mlCurrentSoundDevID = lCurrentDevID;
     mbHardwareAcc = bHardware;
-    Log("Success!%s\n", mbHardwareAcc ? " (hardware acceleration)" : "");
+    Log("  Success!%s\n", mbHardwareAcc ? " (hardware acceleration)" : "");
 
     OAL_SetDistanceModel(eOAL_DistanceModel_None);
 

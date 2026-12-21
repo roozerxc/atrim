@@ -424,7 +424,7 @@ bool cBeam::LoadXMLProperties(const tString asFile)
                 }
                 else
                 {
-                    Error("Couldn't load material '%s' in Beam file '%s'",
+                    Error("Couldn't load material '%s' in Beam file '%s'\n",
                           sMaterial.c_str(), sNewFile.c_str());
                     return false;
                 }

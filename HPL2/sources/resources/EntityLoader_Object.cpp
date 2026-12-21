@@ -347,7 +347,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
     cXmlElement* pModelDataElem = apRootElem->GetFirstElement("ModelData");
     if(pModelDataElem == NULL)
     {
-        Error("Couldn't load element ModelData");
+        Error("Couldn't load element ModelData\n");
         return NULL;
     }
 
@@ -366,7 +366,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
         pMeshElem  = pModelDataElem->GetFirstElement("Mesh");
         if(pMeshElem == NULL)
         {
-            Error("Couldn't load element Mesh");
+            Error("Couldn't load element Mesh\n");
             return NULL;
         }
 
@@ -616,12 +616,12 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
 
             if(pLight == NULL)
             {
-                Warning("Light with name '%s' does not exist!", lightConnect.msLightName.c_str());
+                Warning("Light with name '%s' does not exist!\n", lightConnect.msLightName.c_str());
                 continue;
             }
             if(pBB == NULL)
             {
-                Warning("Billboard with id '%d' does not exist!", lightConnect.msBillboardID);
+                Warning("Billboard with id '%d' does not exist!\n", lightConnect.msBillboardID);
                 continue;
             }
 

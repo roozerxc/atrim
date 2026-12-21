@@ -213,7 +213,7 @@ bool cUpdater::AddUpdate(tString asContainer, iUpdateable* apUpdate)
 {
     if(apUpdate == NULL)
     {
-        Error("Couldn't add NULL updatable!");
+        Error("Couldn't add NULL updatable!\n");
         return false;
     }
 

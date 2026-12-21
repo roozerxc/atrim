@@ -920,7 +920,9 @@ void cLuxScriptHandler::InitScriptFunctions()
 
 void __stdcall cLuxScriptHandler::Print(string& asString)
 {
-    Log("%s", asString.c_str());
+    //Scripts often leave out the line break, each Print is a line of its own.
+    bool bHasLineBreak = asString.empty() == false && asString[asString.size() - 1] == '\n';
+    Log(bHasLineBreak ? "%s" : "%s\n", asString.c_str());
 }
 
 void __stdcall cLuxScriptHandler::AddDebugMessage(string& asString, bool abCheckForDuplicates)
@@ -2265,7 +2267,7 @@ void __stdcall cLuxScriptHandler::StartPlayerLookAt(string& asEntityName, float 
     }
     else
     {
-        Error("Entity %s does not have body or mesh entity! Cannot make player look at it!", asEntityName.c_str());
+        Error("Entity %s does not have body or mesh entity! Cannot make player look at it!\n", asEntityName.c_str());
         return;
     }
 
@@ -4068,7 +4070,7 @@ void __stdcall cLuxScriptHandler::AttachAreaToProp(string& asAreaName, string& a
     if(pArea==NULL)
     {
 #if 1
-        Error("WARNING: AttachAreaToProp Area Not Found:'%s'\n", asAreaName.c_str());
+        Error("AttachAreaToProp: could not find area '%s'\n", asAreaName.c_str());
 #endif
         return;
     }

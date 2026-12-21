@@ -616,7 +616,7 @@ cLightPoint *cWorld::CreateLightPoint(const tString &asName, const tString &asGo
         }
         else
         {
-            Warning("Couldn't load gobo texture '%s' for light '%s'", asGobo.c_str(), asName.c_str());
+            Warning("Couldn't load gobo texture '%s' for light '%s'\n", asGobo.c_str(), asName.c_str());
         }
     }
 
@@ -645,7 +645,7 @@ cLightSpot *cWorld::CreateLightSpot(const tString &asName, const tString &asGobo
         }
         else
         {
-            Warning("Couldn't load gobo texture '%s' for light '%s'", asGobo.c_str(), asName.c_str());
+            Warning("Couldn't load gobo texture '%s' for light '%s'\n", asGobo.c_str(), asName.c_str());
         }
     }
 

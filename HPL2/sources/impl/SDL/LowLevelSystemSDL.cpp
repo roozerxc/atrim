@@ -114,6 +114,7 @@ cLogWriter::cLogWriter(const tWString& asFileName)
 {
     msFileName = asFileName;
     mpFile = NULL;
+    mbLineOpen = false;
 }
 
 cLogWriter::~cLogWriter()
@@ -139,6 +140,23 @@ void cLogWriter::Write(const tString& asMessage)
     {
         fprintf(mpFile, "%s", asMessage.c_str());
         fflush(mpFile);
+    }
+
+    if(asMessage.empty() == false)
+    {
+        mbLineOpen = asMessage[asMessage.size() - 1] != '\n';
+    }
+}
+
+void cLogWriter::WriteLine(const tString& asLine)
+{
+    if(mbLineOpen)
+    {
+        Write("\n" + asLine);
+    }
+    else
+    {
+        Write(asLine);
     }
 }
 
@@ -177,6 +195,7 @@ void cLogWriter::ReopenFile()
     {
         fclose(mpFile);
     }
+    mbLineOpen = false;
 
 #ifdef _WIN32
     mpFile = _wfopen(msFileName.c_str(), _W("w"));
@@ -205,21 +224,50 @@ void SetLogFile(const tWString &asFile)
 
 //-----------------------------------------------------------------------
 
-void FatalError(const char* fmt, ... )
+static tString FormatLogText(const char* fmt, va_list ap)
 {
     char text[4096];
-    va_list ap;
+    text[0] = 0;
+    int lLength = vsnprintf(text, sizeof(text), fmt, ap);
+
+    tString sText = text;
+    if(lLength < 0 || lLength >= (int)sizeof(text))
+    {
+        //The end was cut off, and the line break with it.
+        sText += "\n";
+    }
+    return sText;
+}
+
+//Errors and warnings are always whole lines, whether the caller ended them with
+//a line break (or several) or not.
+static tString MakeLogLine(const tString &asPrefix, const tString &asText)
+{
+    tString sLine = asPrefix + asText;
+    size_t lEnd = sLine.size();
+    while(lEnd > 0 && (sLine[lEnd - 1] == '\n' || sLine[lEnd - 1] == '\r'))
+    {
+        --lEnd;
+    }
+    sLine.resize(lEnd);
+    return sLine + "\n";
+}
+
+//-----------------------------------------------------------------------
+
+void FatalError(const char* fmt, ... )
+{
     if (fmt == NULL)
     {
         return;
     }
+    va_list ap;
     va_start(ap, fmt);
-    vsnprintf(text, sizeof(text), fmt, ap);
+    tString sText = FormatLogText(fmt, ap);
     va_end(ap);
 
-    tString sMess = "FATAL ERROR: ";
-    sMess += text;
-    gLogWriter.Write(sMess);
+    tString sMess = MakeLogLine("FATAL ERROR: ", sText);
+    gLogWriter.WriteLine(sMess);
 
     if(gpLogMessageCallbackFunc)
     {
@@ -306,21 +354,19 @@ static bool AllowRepeatedLogLine(tString &asMess)
 
 void Error(const char* fmt, ...)
 {
-    char text[2048];
-    va_list ap;
     if (fmt == NULL)
     {
         return;
     }
+    va_list ap;
     va_start(ap, fmt);
-    vsnprintf(text, sizeof(text), fmt, ap);
+    tString sText = FormatLogText(fmt, ap);
     va_end(ap);
 
-    tString sMess = "ERROR: ";
-    sMess += text;
+    tString sMess = MakeLogLine("ERROR: ", sText);
     if(AllowRepeatedLogLine(sMess))
     {
-        gLogWriter.Write(sMess);
+        gLogWriter.WriteLine(sMess);
     }
 
     if(gpLogMessageCallbackFunc)
@@ -334,21 +380,19 @@ void Error(const char* fmt, ...)
 
 void Warning(const char* fmt, ...)
 {
-    char text[2048];
-    va_list ap;
     if (fmt == NULL)
     {
         return;
     }
+    va_list ap;
     va_start(ap, fmt);
-    vsnprintf(text, sizeof(text), fmt, ap);
+    tString sText = FormatLogText(fmt, ap);
     va_end(ap);
 
-    tString sMess = "WARNING: ";
-    sMess += text;
+    tString sMess = MakeLogLine("WARNING: ", sText);
     if(AllowRepeatedLogLine(sMess))
     {
-        gLogWriter.Write(sMess);
+        gLogWriter.WriteLine(sMess);
     }
 
     if(gpLogMessageCallbackFunc)
@@ -360,25 +404,23 @@ void Warning(const char* fmt, ...)
 //-----------------------------------------------------------------------
 
 
+//Written as it is, so a line can be built from several calls. The caller ends the line.
 void Log(const char* fmt, ...)
 {
-    char text[4096];
-    va_list ap;
     if (fmt == NULL)
     {
         return;
     }
+    va_list ap;
     va_start(ap, fmt);
-    vsnprintf(text, sizeof(text), fmt, ap);
+    tString sText = FormatLogText(fmt, ap);
     va_end(ap);
 
-    tString sMess = "";
-    sMess += text;
-    gLogWriter.Write(sMess);
+    gLogWriter.Write(sText);
 
     if(gpLogMessageCallbackFunc)
     {
-        gpLogMessageCallbackFunc(eLogOutputType_Normal, sMess.c_str());
+        gpLogMessageCallbackFunc(eLogOutputType_Normal, sText.c_str());
     }
 }
 
@@ -419,19 +461,16 @@ void LogUpdate(const char* fmt, ...)
         return;
     }
 
-    char text[2048];
-    va_list ap;
     if (fmt == NULL)
     {
         return;
     }
+    va_list ap;
     va_start(ap, fmt);
-    vsnprintf(text, sizeof(text), fmt, ap);
+    tString sText = FormatLogText(fmt, ap);
     va_end(ap);
 
-    tString sMess = "";
-    sMess += text;
-    gUpdateLogWriter.Write(sMess);
+    gUpdateLogWriter.Write(sText);
 }
 
 //-----------------------------------------------------------------------
@@ -451,8 +490,6 @@ extern void SetLogMessageCallback(tLogMessageCallbackFunc apFunc)
 
 void cScriptOutput::AddMessage(const asSMessageInfo *msg)
 {
-    char sMess[1024];
-
     tString type = "ERR ";
     if( msg->type == asMSGTYPE_WARNING )
     {
@@ -463,9 +500,10 @@ void cScriptOutput::AddMessage(const asSMessageInfo *msg)
         type = "INFO";
     }
 
-    snprintf(sMess, sizeof(sMess), "%s (%d, %d) : %s : %s\n", msg->section, msg->row, msg->col, type.c_str(), msg->message);
+    char sPosition[64];
+    snprintf(sPosition, sizeof(sPosition), " (%d, %d) : ", msg->row, msg->col);
 
-    msMessage += sMess;
+    msMessage += tString(msg->section ? msg->section : "") + sPosition + type + " : " + msg->message + "\n";
 }
 //-----------------------------------------------------------------------
 

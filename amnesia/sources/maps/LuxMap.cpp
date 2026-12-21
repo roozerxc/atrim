@@ -537,12 +537,12 @@ void cLuxMap::PlacePlayerAtStartPos(const tString& asPosName)
 
 void cLuxMap::SetCheckPoint(const tString& asName, const tString& asStartPos, const tString& asCallback, bool abKeepPlayerInLimbo)
 {
-    Log( "setting checkpoint checkpoint name %s", asName.c_str() );
-
     if(msCheckPointName == asName)
     {
         return;
     }
+
+    Log("Setting checkpoint '%s'\n", asName.c_str());
 
     msCheckPointName = asName;
 

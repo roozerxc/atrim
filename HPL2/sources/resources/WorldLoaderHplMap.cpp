@@ -2754,12 +2754,12 @@ void cWorldLoaderHplMap::LoadEntities(cXmlElement* apXmlContents)
 
         if(pLight == NULL)
         {
-            Warning("Light with name '%s' does not exist!", lightConnect.msLightName.c_str());
+            Warning("Light with name '%s' does not exist!\n", lightConnect.msLightName.c_str());
             continue;
         }
         if(pBB == NULL)
         {
-            Warning("Billboard with id '%d' does not exist!", lightConnect.msBillboardID);
+            Warning("Billboard with id '%d' does not exist!\n", lightConnect.msBillboardID);
             continue;
         }
 

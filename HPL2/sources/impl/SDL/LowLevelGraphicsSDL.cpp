@@ -438,7 +438,8 @@ bool cLowLevelGraphicsSDL::Init(int alWidth, int alHeight, int alBpp, bool abFul
     }
     else
     {
-        Error(" Couldn't init glew!\n");
+        Log("Failed\n");
+        Error("Couldn't init glew!\n");
     }
 
     //Must be known before any texture or shader is created.

@@ -155,7 +155,13 @@ void cLuxProgressLogHandler::AddLog(eLuxProgressLogLevel aLevel, const tString& 
 
     tString sFinalMess = "# " + LevelToString(aLevel) + " # " + sTemp;
     sFinalMess += " | " + sMapName + " | H:" + sHealth + " | S:" + sSanity + " | O:" + sOil + " | T:" + sTinderboxes + " | C:" + sCoins + " \n > ";
-    for(size_t i = 0; i < asMessage.size(); ++i)
+    //Line breaks at the end would only add empty " > " rows
+    size_t lMessageEnd = asMessage.size();
+    while(lMessageEnd > 0 && (asMessage[lMessageEnd - 1] == '\n' || asMessage[lMessageEnd - 1] == '\r'))
+    {
+        --lMessageEnd;
+    }
+    for(size_t i = 0; i < lMessageEnd; ++i)
     {
         char c = asMessage[i];
         sFinalMess += c;

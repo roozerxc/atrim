@@ -1314,7 +1314,7 @@ iLuxHandObject *cLuxPlayerHands::CreateObjectFromType(const tString& asName, eLu
         return hplNew(cLuxHandObject_LightSource, (asName, this));
     }
 
-    Error("HandObject '%s' of type %d could not be created! Type is not implemented in code!", asName.c_str(), aType);
+    Error("HandObject '%s' of type %d could not be created! Type is not implemented in code!\n", asName.c_str(), aType);
 
     return NULL;
 }
@@ -1338,7 +1338,7 @@ eLuxHandObjectType cLuxPlayerHands::ToHandObjectType(const tString& asType)
         return eLuxHandObjectType_LightSource;
     }
 
-    Error("Hand object of type '%s' does not exist!", asType.c_str());
+    Error("Hand object of type '%s' does not exist!\n", asType.c_str());
     return eLuxHandObjectType_LastEnum;
 }
 

@@ -524,7 +524,7 @@ void cLuxProp_Object::BeforePropDestruction()
         if(lIdx < 0)
         {
             lIdx = 0;
-            Warning("Body '%s' was not found in object '%s'", mBreakData.msEntityAlignBody.c_str(), msName.c_str());
+            Warning("Body '%s' was not found in object '%s'\n", mBreakData.msEntityAlignBody.c_str(), msName.c_str());
         }
     }
     iPhysicsBody *pBaseBody = mvBodies[lIdx];

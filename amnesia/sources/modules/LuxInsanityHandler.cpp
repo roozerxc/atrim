@@ -1010,7 +1010,7 @@ void cLuxInsanityHandler::LoadEvents(const tString& asFile)
 {
     if(asFile == "")
     {
-        Warning("No sanity events file specified!");
+        Warning("No sanity events file specified!\n");
         return;
     }
 
