@@ -14,8 +14,10 @@
 - Added Amnesia: Remodded transform script functions: `GetEntityRotationX/Y/Z`, `SetEntityRotation`, `SetEntityRotationAndPosition`, `GetBonePosX/Y/Z`, `GetBoneRotX/Y/Z`, `GetCameraRotationX/Y/Z` and `fLerp`
 - Added `ATRIM` and `REMODDED` script preprocessor words, so `#if REMODDED` blocks in scripts made for Amnesia: Remodded are compiled
 - Added auto-repeat when holding a D-pad or analog stick direction in menus
+- Added built-in OpenAL (Creative's OpenAL 1.1), so OpenAL no longer has to be installed and the game can run as a portable game; a `soft_oal.dll` or `OpenAL32.dll` in the game folder is used instead when there is one (e.g. OpenAL Soft, or Creative's router for sound cards with hardware accelerated OpenAL)
 - Added `CreateRope` script function from Amnesia: Remodded 1.2, creating ropes that are kept in save games and when returning to the map
 - Added debug settings for tracking down disappearing objects in the `GraphicsAdvanced` section of `main_settings.cfg`: `DebugDisableCulling`, `DebugGBufferDepthLessEqual`, `DebugLogFrameOnScreenshot`, `DebugVerifyVertexState` and `DebugVanishDetector`
+- Added default font files (`vera` and `menu_gui_default`), fixing font issues in Amnesia Remastered
 - Added `DisableSaveButton` setting in a custom story's `custom_story_settings.cfg` and a full conversion's `main_init.cfg` (`Variables`), for mods with their own way of saving: it removes Save and exit from the in-game menu, and in hard mode the Save button and its tinderbox cost reminder
 - Added energy conserving specular option (`SpecularModel` in `main_settings.cfg`), using normalized Blinn-Phong with Schlick's Fresnel for brighter glossy highlights and stronger reflections at grazing angles (off by default)
 - Added engine frame profiler with render trace, spike logging, and sound and shader warming scopes (`F8` in the debug toolbar)
@@ -24,12 +26,17 @@
 - Added exponential and height fog types: `SetFogType`, `SetFogDensity` and `SetFogHeight` script functions, so fog can thicken with distance or gather low down in valleys and rooms (kept in save games)
 - Added fallback for older video cards without non-power-of-two (NPOT) texture support, which draws a fullbright placeholder instead of NPOT textures on 3D surfaces rather than dropping to software rendering (e.g. Tenebris Lake, Penumbra: Necrologue and Sacrificium), while GUI and menu images are not affected
 - Added fallbacks for graphics drivers without stencil buffer, rectangle texture or alpha-only shadow map target support
+- Added Finnish game text for The Dark Descent and Justine (translation by ogai, uploaded by okaj)
 - Added FLAC support for sounds and music, and streaming for WAV and FLAC files (high sample rate and multichannel files keep the same buffered time as Ogg streams)
+- Added Gamepad layout option in the input settings (Xenon or DualShock), which picks the Xbox 360 or PlayStation button icons
+- Added gamepad versions of the hints, shown while the gamepad is in use; custom stories can add their own with a language file entry that has the same name and `_Gamepad` at the end
 - Added GPU skinning for animated meshes, enabled automatically on newer video cards
 - Added grid shadow filter (`ShadowFilter` in `main_settings.cfg`), a smooth, noise-free alternative to the vanilla soft shadows (off by default)
 - Added hard mode settings for custom stories in `custom_story_settings.cfg`: `HardModeSupported="true"` starts the story in hard mode without the warning, and `ForceHardMode="true"` hides the Enable Hard Mode checkbox and always starts the story in hard mode; full conversions can also set `ForceHardMode` in their `main_init.cfg` (`Variables`), which skips the Normal / Hard mode choice and always starts a new game in hard mode, whether `AllowHardMode` is set or not
 - Added hardware depth G-buffer mode (`GBufferMode` 2 in `main_settings.cfg`) with a startup self-test
 - Added hemisphere ambient for box lights: the `SetBoxLightGroundColor` script function gives downward facing surfaces a different color than upward facing ones, and `AmbientShading` in `main_settings.cfg` gives it to every box light in vanilla maps (off by default, kept in save games, needs the G-buffer normals)
+- Added high DPI support, so the game no longer runs past the screen edges when Windows display scaling is above 100%
+- Added hint color settings for full conversions in the `Hints` section of `menu.cfg`: `HeaderColor` (the `HINT:` text, `1 0 0 1` by default), `HeaderOscillate` (`false` for a solid color), `HeaderOscillateColor` (the color it changes to and back, halfway from `HeaderColor` to white by default), `HeaderOscillateTime` (seconds for one full cycle, `2` by default) and `TextColor` (the hint message, `1 1 1 1` by default)
 - Added HPL3-style script types: `cVector3f` (with its operators, `Length`, `SqrLength`, `Normalize` and `ToString`, and the `cMath_Vector3Dot`, `cMath_Vector3Cross`, `cMath_Vector3Normalize`, `cMath_Vector3Dist`, `cMath_Vector3DistSqr` and `cMath_Vector3Lerp` functions), `cEntity` (`IsValid`, `GetID`, `GetName`, `GetEntityType`, `IsActive`, `SetActive` and `GetPosition`), `Map_GetEntity`, `Map_GetEntityByID`, `Player_GetPosition`, `Player_GetFeetPosition` and `Player_GetCameraPosition`
 - Added legacy script API fallback, so scripts whose own classes or functions use names added by atrim still compile, without the atrim script types
 - Added light and fog dithering against color banding in dark gradients (`Dithering` in `main_settings.cfg`, on by default)
@@ -49,10 +56,12 @@
 - Added `SetEnemyRunning` script function, so enemies can run in every AI state without having to hunt the player
 - Added `SetGlobalMuteTerrorSound`, `SetPlayerMuteTerrorSound` and `SetEnemyMuteTerrorSound` script functions to mute the terror meter sound for all enemies or specific ones, without changing how enemies react to the terror level
 - Added Shader Warming option in the advanced graphics settings (`ShaderWarming` in `main_settings.cfg`) to precompile shaders before loading maps and saves, skipping shaders recorded under other graphics settings
+- Added silent fallback when no sound device or driver is found, so the game starts without sound instead of not at all, and a `-nosound` command line parameter that does the same (the Sound tab is hidden in the options)
 - Added support for Custom Stories replacing base game files (including player hands and hand objects such as the lantern) without a Full Conversion or an edited `resources.cfg`, while core engine files stay protected
 - Added support for graphics drivers that are only able to compile OpenGL 2.0/GLSL 1.10 shader code
 - Added toggles to force-disable post effects and to force vertex arrays without VBOs
 - Added upscaled English main menu font from version 1.5
+- Added "Use hardware acceleration" checkbox in the sound settings, shown for sound cards with hardware accelerated DirectSound3D
 - Added Xbox-style gamepad layout for controllers passed through by Wine
 - Allowed `B` to be bound in the gamepad input settings (`Start` cancels instead)
 - Changed the screenshot key from `F12` to `Print Screen`
@@ -63,6 +72,8 @@
 - Fixed and restored broken gamepad support from version 1.3, making DirectInput controllers work again
 - Fixed billboards and lamp halos popping in and out or shining through walls
 - Fixed billboards and halos of inactive lamps being visible before the lamp was activated
+- Fixed borderless mode showing up black or as the desktop in OBS Display Capture, by making the window one pixel wider than the monitor (`BorderlessScreenCapture` in the `Screen` section of `main_settings.cfg`, on by default)
+- Fixed borderless window being moved into place after it was created, and coming out bigger than the screen on scaled displays
 - Fixed broken door pieces hurting enemies and making them flinch instead of going through the door (e.g. the Brute in `27_torture_chancel_redux`)
 - Fixed broken map cache loading and building
 - Fixed camera and hand sway jitter at high frame rates
@@ -78,6 +89,7 @@
 - Fixed crash from G-buffer layouts with an unsupported number of textures
 - Fixed crash from loading the A Machine for Pigs `hands.ent`
 - Fixed crash from shader programs with empty feature lists
+- Fixed crash on startup on Windows 2000 when making the map cache key
 - Fixed crash when a fleeing Manpig found no path node to run to
 - Fixed crash when a spotlight's animated gobo texture is missing
 - Fixed crash when an AI state machine changed state without a current state
@@ -86,6 +98,7 @@
 - Fixed crash when loading maps with large, dense mesh colliders (e.g. `12_1_base_entrance` in Penumbra: Necrologue)
 - Fixed crash when saving the cache of a DAE model without animations
 - Fixed crash when script errors or the final error message contain `%` characters (e.g. in a script or full conversion folder name)
+- Fixed crash when `StartPhoneRinging`, `StopPhoneRinging` or `HangUpPhone` was called on props that are not phone boxes
 - Fixed crashes and memory corruption from broken or crafted mesh (`.msh`) and animation (`.anm`) files, which are now refused with an error in `hpl.log` (unknown, repeated or badly laid out vertex arrays, out of range indices, bone pairs and bone indices, huge counts, very deep bone and node trees and out of order key frames)
 - Fixed Custom Story menu activation and gamepad and keyboard navigation between its buttons
 - Fixed deactivated enemies still running their AI and playing their activation sound
@@ -114,19 +127,26 @@
 - Fixed enemy path node picks ignoring walls (the free path checks were given the ray count as flags), so enemies went searching and wandering to nodes behind walls
 - Fixed enemy music not coming back after its stream stopped or failed to play (e.g. map ambience playing during a water lurker chase)
 - Fixed entities with zero scale or broken transforms making entire maps flicker (e.g. Lifeless - Descent Into Abandon)
+- Fixed fatal error messages being hidden behind the game window in borderless mode
 - Fixed flashbacks and emotion flashes making idle enemies start patrolling and patrolling enemies stop and re-path
 - Fixed frame time histogram rounding that made 0.1% lows faster than 1% lows
+- Fixed framerate statistics counting menus, loading screens, screenshots and frames without window focus, which raised the average and softened the 1% and 0.1% lows
 - Fixed gamepad and keyboard navigation getting stuck on hidden or disabled menu options
 - Fixed gamepad and keyboard navigation in the advanced graphics options
+- Fixed gamepad buttons showing up as `$GamepadButton.Button 5$` in messages; messages, the inventory and the key config now show the button icons, like hints do
 - Fixed gamepad right analog sticks that only worked on one axis
+- Fixed gamepad selection disappearing after answering No to starting a new game or Justine, or to the hard mode warning
 - Fixed global sanity drain setting being lost when loading a save
 - Fixed Grunts and Brutes walking straight into walls when a patrol node could not be reached
 - Fixed heap corruption when taking screenshots or saving the game at resolutions with odd row sizes (e.g. 1366x768)
+- Fixed hint about moving held objects closer or further away never showing up
+- Fixed hints telling keyboard and mouse players to use the gamepad sticks (or the other way around); hints, messages and Yes/No prompts now only show the buttons of the device in use
 - Fixed hunting enemies running around the room when the player is in sight but out of reach (on a closet, a ledge or other enemies), they now go straight below the player and wait there
 - Fixed investigating enemies walking into the wall under sounds they can't reach and ignoring louder sounds, they now go to the closest reachable spot or give up
 - Fixed jagged edges, warping, swirling and shimmering on relief parallax surfaces
 - Fixed joint minimum limit speed fallback being applied to the maximum limit
 - Fixed key presses shorter than one game update being missed, which also made `Print Screen` do nothing when bound
+- Fixed lines running together in `hpl.log`: errors and warnings always get a line of their own, and so does each script `Print` without a line break at the end
 - Fixed main menu, inventory and journal crashing when their effect shaders failed to compile
 - Fixed map cache being saved while files were missing, which kept objects missing even after the mod was reinstalled
 - Fixed map cache corruption after skipping invalid vertex data
@@ -134,7 +154,10 @@
 - Fixed map script `OnUpdate` not running after map changes or loading a save, and running twice per step or while paused
 - Fixed map script collide callbacks missing events while physics pre-settled on map load
 - Fixed `MaxExamineSanity` being ignored in full conversions that set it under `Player_Interaction` in `game.cfg`, where vanilla and Amnesia: Remodded read it
+- Fixed menu buttons staying pressed after closing a window with the gamepad, and the selection box being drawn outside of the window
+- Fixed menu sounds not playing with the gamepad in some windows and popups, and lists never playing a sound when an entry is picked
 - Fixed missing material placeholder covering whole rooms when used on lamp halos, billboards, beams, particles and decals, which now draw nothing like in vanilla (e.g. Penumbra: Necrologue)
+- Fixed motion blur dragging behind the camera above 120 FPS and lingering after the camera stopped (the `MotionBlurSmoothTime` setting is gone)
 - Fixed music priority issues with event and enemy music
 - Fixed objects with broken (NaN) bounds making groups of other objects disappear for single frames, and spotlights faded to a radius of 0 producing such bounds (e.g. the hand flashlight in Penumbra: Necrologue)
 - Fixed Ogg Vorbis size check overflowing on corrupt or very long files
@@ -144,7 +167,10 @@
 - Fixed rope geometry turning invalid when two rope segments overlap
 - Fixed search music getting stuck after an enemy attack
 - Fixed searching enemies being restored as attackers after loading a save
+- Fixed `SetJournalDisabled` script function doing nothing, it now blocks the journal keys and hides the journal icon in the inventory (kept in save games)
+- Fixed sound device picked in the options never being saved or used; devices are now listed by sound card name and saved by name (`DeviceName` in the `Sound` section of `main_settings.cfg`)
 - Fixed SSAO darkening flat surfaces seen at an angle and bumpy surfaces, and leaving dark halos around the edges of objects, by using the G-buffer normals and upsampling by depth. SSAO now needs those normals, so it is turned off whenever the lite G-buffer is in use, which is the default with the lite light shader (set `LiteGBuffer="false"` in the `GraphicsAdvanced` section of `main_settings.cfg` to keep SSAO with it)
+- Fixed stale shadows staying on screen after objects moved or static props were broken, hidden or shown (e.g. the cave-in debris in `12_storage`), with a `DebugDisableShadowMapCache` setting in the `GraphicsAdvanced` section of `main_settings.cfg` to redraw every shadow map every frame
 - Fixed timer callbacks receiving the wrong script string type, and callbacks with a wrong signature running anyway
 - Fixed truncated mesh and animation caches being read as garbage instead of being rejected
 - Fixed vertical-only UV subdivision being ignored
@@ -153,6 +179,7 @@
 - Fixed WAV files failing to load when they are not plain 8 or 16 bit PCM (e.g. WAVE_FORMAT_EXTENSIBLE, 24 and 32 bit, float, A-law, mu-law and ADPCM, as most audio editors export) or are in a folder with non-ASCII characters, and added multichannel (quad up to 7.1) sound support with a stereo downmix for devices without it
 - Gamma now controls the entire game framebuffer (Still not using `SDL_SetGamma`!)
 - Improved Release build optimizations and linked the C runtime statically (no `msvcr80.dll` needed)
+- Improved version line in `hpl.log`, which now also shows the branch, architecture and build type (e.g. `Version 1.4.666 (v1.4.666) Win64 Release`)
 - Limited game logic catch-up so the game keeps full speed down to 20 FPS and slows down below that instead of lagging further
 - Limited repeated errors and warnings in `hpl.log` to 5 copies each
 - Limited script `#include` paths and resource folders in `resources.cfg` and language files to the game folder, refusing absolute paths, other drives, network shares and `..` that leads outside it
@@ -165,11 +192,13 @@
 - Optimized flashback intensity so it is no longer read from the config every frame, and slider changes apply right away
 - Optimized lights to skip shadow map lookups on pixels facing away from the light on video cards with dynamic branching
 - Optimized nested point lights (e.g. the lantern) to draw in a single pass with the lite light shader
+- Optimized occlusion queries to make fewer graphics driver calls
 - Optimized relief parallax to take relaxed steps and secant refinement, using far fewer height map samples
 - Optimized script callbacks and `OnUpdate` to call script functions directly instead of compiling a line of code on every call, which also fixes callbacks for entity names with quotes or backslashes
 - Optimized sound streaming to decode without locking the playing sound source, reducing audio hitches
 - Replaced the awful ImageTrail shader with the beautiful motion blur program from HPL1 (scripts can no longer turn it on)
 - Restored the `StartDemoEnd` script function as a no-op, so scripts that call it (e.g. Amnesia: Remodded mods) compile again
+- Scaled the main menu for higher resolutions, up to 4K, and for resolutions below 600p
 - Screenshots are now named by date and time (e.g. `Screenshot_20261127_035346.jpg`) instead of being numbered
 - Sounds named with a file extension that doesn't exist are also looked for as `.wav`, `.flac` and `.ogg`, so mods can convert sounds and music without renaming every reference
 - Sounds over 256 KB (2.5 MB for WAV, 1.25 MB for FLAC) are now streamed and commonly used sounds are preloaded
