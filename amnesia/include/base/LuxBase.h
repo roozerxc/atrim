@@ -218,6 +218,9 @@ public:
     bool mbRelaunchAtExit;
     tString msRelaunchCommandLine;
 
+    //-nosound: no sound device is opened, sounds play silently (set by hplMain before Init)
+    bool mbNoSound;
+
     void SaveConfig();
 
     bool InitUserConfig();

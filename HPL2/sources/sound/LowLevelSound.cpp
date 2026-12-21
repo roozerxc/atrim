@@ -23,6 +23,7 @@ iLowLevelSound::iLowLevelSound()
     mfEnvVolume = 0;
     mbListenerAttenuation = true;
     mbHardwareAcc = false;
+    mbSilent = false;
     mbEnvAudioEnabled = false;
 }
 

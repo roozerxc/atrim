@@ -425,6 +425,7 @@ cLuxBase::cLuxBase()
 
     mbFullConversionMode = false;
     mbRelaunchAtExit = false;
+    mbNoSound = false;
 
     mpMenuCfg = NULL;
     mpGameCfg = NULL;
@@ -1653,6 +1654,7 @@ bool cLuxBase::InitEngine()
 
     vars.mSound.msSoundDeviceName = mpConfigHandler->msSoundDevice;
     vars.mSound.mbSoundHardwareAcceleration = mpConfigHandler->mbSoundHardwareAcceleration;
+    vars.mSound.mbNoSound = mbNoSound;
     vars.mSound.mlMaxChannels = mpConfigHandler->mlMaxSoundChannels;
     vars.mSound.mlStreamBufferCount = mpConfigHandler->mlSoundStreamBuffers;
     vars.mSound.mlStreamBufferSize = mpConfigHandler->mlSoundStreamBufferSize;

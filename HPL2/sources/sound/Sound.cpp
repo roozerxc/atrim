@@ -60,7 +60,7 @@ void cSound::Update(double adFixedDelta)
 
 //-----------------------------------------------------------------------
 
-void cSound::Init(    cResources *apResources, const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abUseEnvAudio, int alMaxChannels,
+void cSound::Init(    cResources *apResources, const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abNoSound, bool abUseEnvAudio, int alMaxChannels,
                       int alStreamUpdateFreq, bool abUseThreading, bool abUseVoiceManagement,
                       int alMaxMonoSourceHint, int alMaxStereoSourceHint,
                       int alStreamingBufferSize, int alStreamingBufferCount, bool abEnableLowLevelLog)
@@ -70,7 +70,7 @@ void cSound::Init(    cResources *apResources, const tString& asSoundDeviceName,
     Log("Initializing Sound Module\n");
     Log("--------------------------------------------------------\n");
 
-    mpLowLevelSound->Init(    asSoundDeviceName, abHardwareAcceleration, abUseEnvAudio, alMaxChannels, alStreamUpdateFreq, abUseThreading,
+    mpLowLevelSound->Init(    asSoundDeviceName, abHardwareAcceleration, abNoSound, abUseEnvAudio, alMaxChannels, alStreamUpdateFreq, abUseThreading,
                               abUseVoiceManagement, alMaxMonoSourceHint, alMaxStereoSourceHint,
                               alStreamingBufferSize, alStreamingBufferCount, abEnableLowLevelLog);
 

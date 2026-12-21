@@ -44,6 +44,7 @@ public:
         cSoundVars() :
             msSoundDeviceName(""),
             mbSoundHardwareAcceleration(false),
+            mbNoSound(false),
             mbUseEnvironmentalAudio(false),
             mbUseThreading(true),
             mbUseVoiceManagement(true),
@@ -58,6 +59,7 @@ public:
 
         tString msSoundDeviceName;            // iSoundDeviceIdentifier::GetName(), empty = default device
         bool mbSoundHardwareAcceleration;    // use the device's hardware acceleration when it has one
+        bool mbNoSound;                        // open no sound device, sounds play silently (-nosound)
         bool mbUseEnvironmentalAudio;
         bool mbUseThreading;
         bool mbUseVoiceManagement;

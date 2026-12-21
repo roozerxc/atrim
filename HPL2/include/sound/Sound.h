@@ -17,7 +17,7 @@ public:
     cSound(iLowLevelSound *apLowLevelSound);
     ~cSound();
 
-    void Init(    cResources *apResources, const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abUseEnvAudio, int alMaxChannels,
+    void Init(    cResources *apResources, const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abNoSound, bool abUseEnvAudio, int alMaxChannels,
                   int alStreamUpdateFreq, bool abUseThreading, bool abUseVoiceManagement,
                   int alMaxMonoSourceHint, int alMaxStereoSourceHint,
                   int alStreamingBufferSize, int alStreamingBufferCount, bool abEnableLowLevelLog);

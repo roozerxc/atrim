@@ -1313,6 +1313,14 @@
 					RelativePath=".\include\impl\OpenAL\OpenALSoundEnvironment.h"
 					>
 				</File>
+				<File
+					RelativePath=".\sources\impl\OpenAL\SilentSound.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\OpenAL\SilentSound.h"
+					>
+				</File>
 				<Filter
 					Name="OALWrapper"
 					>

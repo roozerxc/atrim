@@ -3,6 +3,7 @@
 #include "system/String.h"
 #include "impl/OpenAL/OpenALSoundData.h"
 #include "impl/OpenAL/OpenALSoundEnvironment.h"
+#include "impl/OpenAL/SilentSound.h"
 
 #include "math/Math.h"
 
@@ -130,6 +131,9 @@ cLowLevelSoundOpenAL::cLowLevelSoundOpenAL()
     mbInitialized = false;
     mbEnvAudioEnabled = false;
     mbNullEffectAttached = false;
+    mlCurrentSoundDevID = -1;
+    mpEffect = NULL;
+    mpNoSoundDevice = hplNew(cSoundDeviceIdentifierOpenAL, (-1, "", "No Sound", false, false));
 }
 
 //-----------------------------------------------------------------------
@@ -140,6 +144,7 @@ cLowLevelSoundOpenAL::~cLowLevelSoundOpenAL()
     {
         OAL_Close();
     }
+    hplDelete(mpNoSoundDevice);
 }
 
 //-----------------------------------------------------------------------
@@ -153,6 +158,18 @@ cLowLevelSoundOpenAL::~cLowLevelSoundOpenAL()
 iSoundData *cLowLevelSoundOpenAL::LoadSoundData(const tString& asName, const tWString& asFilePath,
         const tString& asType, bool abStream, bool abLoopStream)
 {
+    if(mbSilent)
+    {
+        cSilentSoundData* pSilentData = hplNew( cSilentSoundData, (asName, abStream) );
+        pSilentData->SetLoopStream(abLoopStream);
+        if(pSilentData->CreateFromFile(asFilePath) == false)
+        {
+            hplDelete(pSilentData);
+            return NULL;
+        }
+        return pSilentData;
+    }
+
     cOpenALSoundData* pSoundData = hplNew( cOpenALSoundData, (asName, abStream) );
     pSoundData->SetLoopStream(abLoopStream);
 
@@ -181,6 +198,12 @@ void cLowLevelSoundOpenAL::GetSupportedFormats(tStringList &alstFormats)
 
 void cLowLevelSoundOpenAL::UpdateSound(double adFixedDelta)
 {
+    if(mbSilent)
+    {
+        cSilentSoundChannel::AdvanceClock(adFixedDelta);
+        return;
+    }
+
     OAL_Update();
 
     ////////////////////////////
@@ -229,7 +252,10 @@ void cLowLevelSoundOpenAL::SetListenerAttributes(const cVector3f &avPos, const c
     m_mtxListener = cMath::MatrixInverse(m_mtxListener);
     m_mtxListener.SetTranslation(mvListenerPosition);
 
-    float fVel[3] = {0, 0, 0};
+    if(mbSilent)
+    {
+        return;
+    }
     OAL_Listener_SetAttributes ( avPos.v, avVel.v, (avForward * (-1)).v, avUp.v );
 }
 
@@ -239,6 +265,10 @@ void cLowLevelSoundOpenAL::SetListenerPosition(const cVector3f &avPos)
 {
     mvListenerPosition = avPos;
 
+    if(mbSilent)
+    {
+        return;
+    }
     OAL_Listener_SetAttributes ( avPos.v, mvListenerVelocity.v, (mvListenerForward * (-1)).v, mvListenerUp.v );
 }
 
@@ -253,6 +283,10 @@ void cLowLevelSoundOpenAL::SetListenerAttenuation (bool abEnabled)
 
 void cLowLevelSoundOpenAL::SetSetRolloffFactor(float afFactor)
 {
+    if(mbSilent)
+    {
+        return;
+    }
     OAL_SetRollOffFactor ( afFactor );
 }
 
@@ -262,6 +296,10 @@ void cLowLevelSoundOpenAL::SetVolume(float afVolume)
 {
     mfVolume = afVolume;
 
+    if(mbSilent)
+    {
+        return;
+    }
     OAL_Listener_SetMasterVolume ( mbMuted ? 0.0f : afVolume );
 }
 
@@ -273,6 +311,10 @@ void cLowLevelSoundOpenAL::SetMuted(bool abX)
     }
     mbMuted = abX;
 
+    if(mbSilent)
+    {
+        return;
+    }
     OAL_Listener_SetMasterVolume ( mbMuted ? 0.0f : mfVolume );
 }
 
@@ -286,7 +328,7 @@ void cLowLevelSoundOpenAL::SetMuted(bool abX)
 */
 //-----------------------------------------------------------------------
 
-void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abUseEnvAudio, int alMaxChannels,
+void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abNoSound, bool abUseEnvAudio, int alMaxChannels,
                                 int alStreamUpdateFreq, bool abUseThreading, bool abUseVoiceManagement,
                                 int alMaxMonoSourceHint, int alMaxStereoSourceHint,
                                 int alStreamingBufferSize, int alStreamingBufferCount, bool abEnableLowLevelLog)
@@ -296,6 +338,13 @@ void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwar
     //cOpenALSoundEnvironment* pEnv = hplNew(cOpenALSoundEnvironment,());
 
     mbLogSounds = abEnableLowLevelLog;
+
+    if(abNoSound)
+    {
+        Log(" Sound disabled (-nosound): no sound device is opened, sounds play silently\n");
+        StartSilent();
+        return;
+    }
 
     Log(" Initializing OpenAL\n");
 
@@ -323,7 +372,9 @@ void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwar
     const tSoundDeviceVec& vSndDevices = GetAvailableSoundDevices();
     if(vSndDevices.empty())
     {
-        FatalError("   No sound devices available! Check your OpenAL installation\n");
+        Warning("   No sound devices available! The game runs without sound\n");
+        StartSilent();
+        return;
     }
 
     for(int i = 0; i < (int)vSndDevices.size(); ++i)
@@ -450,7 +501,8 @@ void cLowLevelSoundOpenAL::Init(const tString& asSoundDeviceName, bool abHardwar
     // If none of the above worked, then we are pretty much screwed
     if(mbInitialized == false)
     {
-        FatalError("Failed! Check your OpenAL installation\n");
+        Warning("Failed! No sound device could be opened, the game runs without sound\n");
+        StartSilent();
         return;
     }
 
@@ -534,6 +586,11 @@ void cLowLevelSoundOpenAL::SetEnvVolume( float afEnvVolume )
 
 iSoundDeviceIdentifier *cLowLevelSoundOpenAL::GetCurrentSoundDevice()
 {
+    if(mbSilent)
+    {
+        return mpNoSoundDevice;
+    }
+
     if(mlCurrentSoundDevID < 0 || mlCurrentSoundDevID >= (int)mvSoundDevices.size())
     {
         return GetFirstDefaultDevice();
@@ -794,6 +851,22 @@ void cLowLevelSoundOpenAL::FadeSoundEnvironment( iSoundEnvironment* apSourceSoun
 ///////////////////////////////////////////////////////////////////////
 // PRIVATE METHODS
 ///////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+void cLowLevelSoundOpenAL::StartSilent()
+{
+    mbSilent = true;
+    mbInitialized = false;
+    mbHardwareAcc = false;
+    mbEnvAudioEnabled = false;
+    mlCurrentSoundDevID = -1;
+
+    mvListenerForward = cVector3f(0, 0, 1);
+    mvListenerUp = cVector3f(0, 1, 0);
+
+    SetVolume(1.0f);
+}
 
 //-----------------------------------------------------------------------
 

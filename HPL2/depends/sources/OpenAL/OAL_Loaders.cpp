@@ -10,6 +10,9 @@
 #include "OpenAL/OAL_Device.h"
 #include "OpenAL/OAL_Sample.h"
 #include "OpenAL/OAL_Stream.h"
+#include "OpenAL/OAL_OggHelper.h"
+#include "OpenAL/OAL_PCMDecoder.h"
+#include "system/String.h"
 
 extern cOAL_Device* gpDevice;
 
@@ -122,3 +125,21 @@ int	OAL_Stream_GetChannels(cOAL_Stream* apStream)
 
 //------------------------------------------------------------------------
 
+//------------------------------------------------------------------------
+
+bool OAL_File_GetInfo(const wstring& asFilename, int& alChannels, double& afTotalTime)
+{
+	alChannels = 0;
+	afTotalTime = 0;
+
+	//Same formats, picked the same way, as cOAL_Device::LoadSample / LoadStream
+	wstring strExt = hpl::cString::ToLowerCaseW(hpl::cString::GetFileExtW(asFilename));
+	if(strExt.compare(L"ogg") == 0)
+		return OAL_Ogg_ReadFileInfo(asFilename, alChannels, afTotalTime);
+	if(strExt.compare(L"wav") == 0)
+		return cOAL_PCMDecoder::ReadFileInfo(asFilename, eOAL_PCMFileType_WAV, alChannels, afTotalTime);
+	if(strExt.compare(L"flac") == 0)
+		return cOAL_PCMDecoder::ReadFileInfo(asFilename, eOAL_PCMFileType_FLAC, alChannels, afTotalTime);
+
+	return false;
+}

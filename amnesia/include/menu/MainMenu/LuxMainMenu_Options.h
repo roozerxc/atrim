@@ -130,6 +130,7 @@ private:
     // Persistence of vars
     void DumpInitialValues(cResourceVarsObject& aObj);
     void DumpCurrentValues(cResourceVarsObject& aObj);
+    void DumpSoundSettings(cResourceVarsObject& aObj);
 
     ////////////////////////
     // Callbacks

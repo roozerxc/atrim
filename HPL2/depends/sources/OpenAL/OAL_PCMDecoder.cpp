@@ -169,6 +169,59 @@ cOAL_PCMDecoder::~cOAL_PCMDecoder()
 
 //-----------------------------------------------------------------------------------
 
+bool cOAL_PCMDecoder::ReadFileInfo(const wstring& asFilename, eOAL_PCMFileType aType, int& alChannels, double& afTotalTime)
+{
+	alChannels = 0;
+	afTotalTime = 0;
+
+	FILE* pFile = hpl::cPlatform::OpenFile(asFilename, L"rb");
+	if(pFile == NULL)
+		return false;
+
+	unsigned int lChannels = 0;
+	unsigned int lFrequency = 0;
+	long long lFrames = 0;
+	bool bOk = false;
+
+	if(aType == eOAL_PCMFileType_WAV)
+	{
+		drwav* pWav = (drwav*)malloc(sizeof(drwav));
+		if(pWav && drwav_init(pWav, OAL_PCM_Read, OAL_WAV_Seek, OAL_WAV_Tell, pFile, NULL))
+		{
+			lChannels = pWav->channels;
+			lFrequency = pWav->sampleRate;
+			lFrames = (long long)pWav->totalPCMFrameCount;
+			drwav_uninit(pWav);
+			bOk = true;
+		}
+		free(pWav);
+	}
+	else
+	{
+		drflac* pFlac = drflac_open(OAL_PCM_Read, OAL_FLAC_Seek, OAL_FLAC_Tell, pFile, NULL);
+		if(pFlac)
+		{
+			lChannels = pFlac->channels;
+			lFrequency = pFlac->sampleRate;
+			lFrames = (long long)pFlac->totalPCMFrameCount;
+			drflac_close(pFlac);
+			bOk = true;
+		}
+	}
+	fclose(pFile);
+
+	if(bOk == false || lChannels < 1 || lChannels > OAL_PCM_MAX_CHANNELS || lFrequency < 1 || lFrequency > OAL_PCM_MAX_FREQUENCY)
+		return false;
+
+	alChannels = (int)lChannels;
+	if(lFrames > 0)
+		afTotalTime = (double)lFrames / (double)lFrequency;
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------
+
 bool cOAL_PCMDecoder::Open(const wstring& asFilename, eOAL_PCMFileType aType)
 {
 	Close();

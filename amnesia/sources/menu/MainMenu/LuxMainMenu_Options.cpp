@@ -19,6 +19,36 @@
 
 //-----------------------------------------------------------------------
 
+static tWString GetSoundDeviceItemName(iSoundDeviceIdentifier* apSndDev)
+{
+    if(apSndDev->IsSystemDefault())
+    {
+        const tWString& sDefault = kTranslate("OptionsMenu", "SoundDeviceSystemDefault");
+        if(sDefault.empty() == false)
+        {
+            return sDefault;
+        }
+    }
+    return cString::To16Char(apSndDev->GetDisplayName());
+}
+
+//-----------------------------------------------------------------------
+
+/**
+ * The Sound/DeviceName setting for a device picked in the menu: its name, "" for the device that
+ * follows the Windows default. No device, or the silent stand-in, keeps the saved one.
+ */
+static tString GetSoundDeviceSetting(iSoundDeviceIdentifier* apSndDev, const tString& asCurrent)
+{
+    if(apSndDev == NULL || apSndDev->IsNoSound())
+    {
+        return asCurrent;
+    }
+    return apSndDev->IsSystemDefault() ? tString("") : apSndDev->GetName();
+}
+
+//-----------------------------------------------------------------------
+
 static int GetIndexFromAnisotropy(float afX)
 {
     if(afX <= 1)
@@ -294,7 +324,14 @@ void cLuxMainMenu_Options::CreateMainGui()
     mpTabGame = pTabFrame->AddTab(kTranslate("MainMenu", "OptionsGame"));
     mpTabGraphics = pTabFrame->AddTab(kTranslate("MainMenu", "OptionsGraphics"));
     mpTabInput = pTabFrame->AddTab(kTranslate("MainMenu", "OptionsInput"));
-    mpTabSound = pTabFrame->AddTab(kTranslate("MainMenu", "OptionsSound"));
+    //////////////////////////
+    // No Sound tab while there is no sound (-nosound, or no sound device): nothing in it would do
+    // anything. The sound settings stay as saved, for when sound is back.
+    mpTabSound = NULL;
+    if(gpBase->mpEngine->GetSound()->GetLowLevel()->IsSilent() == false)
+    {
+        mpTabSound = pTabFrame->AddTab(kTranslate("MainMenu", "OptionsSound"));
+    }
 
 #if USE_GAMEPAD
     ///////////////////
@@ -328,7 +365,26 @@ void cLuxMainMenu_Options::CreateMainGui()
     }
 
     AddGraphicsOptions(mpTabGraphics);
-    AddSoundOptions(mpTabSound);
+    if(mpTabSound)
+    {
+        AddSoundOptions(mpTabSound);
+    }
+    else
+    {
+        mpLVolume = NULL;
+        mpSVolume = NULL;
+        mpLSoundVolume = NULL;
+        mpSSoundVolume = NULL;
+        mpLMusicVolume = NULL;
+        mpSMusicVolume = NULL;
+        mpChBEnemyActivateSound = NULL;
+        mpChBInsanityRingSound = NULL;
+        mpChBTerrorSound = NULL;
+        mpLSndDevice = NULL;
+        mpCBSndDevice = NULL;
+        mpChBSndHardware = NULL;
+        mvSoundDevices.clear();
+    }
     AddGameOptions(mpTabGame);
     AddInputOptions(mpTabInput);
 
@@ -1685,6 +1741,12 @@ void cLuxMainMenu_Options::SetInputValues(cResourceVarsObject& aObj)
 
     ////////////////////////////////
     // Sound
+    if(mpTabSound == NULL)
+    {
+        mbSettingInitialValues = false;
+        return;
+    }
+
     float fVolume = aObj.GetVarFloat("SoundVolume");
     SetSliderValue(mpSVolume, fVolume, false, mfVolumeMin, mfVolumeMax);
     SetVolumeLabelString(fVolume);
@@ -1947,12 +2009,13 @@ void cLuxMainMenu_Options::ApplyChanges()
     //////////////////////////////
     // Sound device, used at the next start. Saved by name; the device following Windows' default as "".
     // The hardware setting is only changed while its box shows, so it is kept for devices without it.
+    // Without the Sound tab nothing here is changed.
+    if(mpTabSound == NULL)
     {
-        iSoundDeviceIdentifier* pSndDev = GetSelectedSoundDevice();
-        if(pSndDev)
-        {
-            pCfgHdr->msSoundDevice = pSndDev->IsSystemDefault() ? tString("") : pSndDev->GetName();
-        }
+        return;
+    }
+    {
+        pCfgHdr->msSoundDevice = GetSoundDeviceSetting(GetSelectedSoundDevice(), pCfgHdr->msSoundDevice);
         if(mpChBSndHardware && mpChBSndHardware->IsVisible())
         {
             pCfgHdr->mbSoundHardwareAcceleration = mpChBSndHardware->IsChecked();
@@ -2057,19 +2120,6 @@ void cLuxMainMenu_Options::PopulateLanguageList()
 
 //-----------------------------------------------------------------------
 
-static tWString GetSoundDeviceItemName(iSoundDeviceIdentifier* apSndDev)
-{
-    if(apSndDev->IsSystemDefault())
-    {
-        const tWString& sDefault = kTranslate("OptionsMenu", "SoundDeviceSystemDefault");
-        if(sDefault.empty() == false)
-        {
-            return sDefault;
-        }
-    }
-    return cString::To16Char(apSndDev->GetDisplayName());
-}
-
 void cLuxMainMenu_Options::PopulateSoundDevices()
 {
     iLowLevelSound* pLowLevelSound = gpBase->mpEngine->GetSound()->GetLowLevel();
@@ -2113,6 +2163,10 @@ void cLuxMainMenu_Options::PopulateSoundDevices()
 
 iSoundDeviceIdentifier* cLuxMainMenu_Options::GetSelectedSoundDevice()
 {
+    if(mpCBSndDevice == NULL)
+    {
+        return NULL;
+    }
     cWidgetItem* pItem = mpCBSndDevice->GetItem(mpCBSndDevice->GetSelectedItem());
     if(pItem == NULL)
     {
@@ -2125,6 +2179,11 @@ iSoundDeviceIdentifier* cLuxMainMenu_Options::GetSelectedSoundDevice()
 
 void cLuxMainMenu_Options::UpdateSndHardwareCheckBox()
 {
+    if(mpCBSndDevice == NULL)
+    {
+        return;
+    }
+
     iSoundDeviceIdentifier* pSndDev = GetSelectedSoundDevice();
     bool bShow = mpChBSndHardware && pSndDev && pSndDev->HasHardwareAcceleration();
 
@@ -2344,14 +2403,7 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 
     ////////////////////////////////
     // Sound
-    aObj.AddVarFloat("SoundVolume", gpBase->mpEngine->GetSound()->GetLowLevel()->GetVolume());
-    aObj.AddVarFloat("EffectsVolume", gpBase->mpEngine->GetSound()->GetSoundHandler()->GetUserVolume());
-    aObj.AddVarFloat("MusicVolume", gpBase->mpEngine->GetSound()->GetMusicHandler()->GetUserVolume());
-    aObj.AddVarString("SoundDevice", gpBase->mpConfigHandler->msSoundDevice);
-    aObj.AddVarBool("SoundHardwareAcceleration", gpBase->mpConfigHandler->mbSoundHardwareAcceleration);
-    aObj.AddVarBool("EnemyActivateSound", gpBase->mpGlobalDataHandler->GetEnemyActivateSoundEnabled());
-    aObj.AddVarBool("InsanityRingSound", gpBase->mpGlobalDataHandler->GetInsanityRingSoundEnabled());
-    aObj.AddVarBool("TerrorSound", gpBase->mpGlobalDataHandler->GetTerrorSoundEnabled());
+    DumpSoundSettings(aObj);
 }
 
 //-----------------------------------------------------------------------
@@ -2449,17 +2501,17 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
 #endif
 
     ////////////////////////////////
-    // Sound
+    // Sound (without the Sound tab: as they are, nothing can change them)
+    if(mpTabSound == NULL)
+    {
+        DumpSoundSettings(aObj);
+        return;
+    }
+
     aObj.AddVarFloat("SoundVolume", GetVolume());
     aObj.AddVarFloat("EffectsVolume", GetSoundVolume());
     aObj.AddVarFloat("MusicVolume", GetMusicVolume());
-    iSoundDeviceIdentifier* pSndDev = GetSelectedSoundDevice();
-    tString sSndDev = gpBase->mpConfigHandler->msSoundDevice;
-    if(pSndDev)
-    {
-        sSndDev = pSndDev->IsSystemDefault() ? tString("") : pSndDev->GetName();
-    }
-    aObj.AddVarString("SoundDevice", sSndDev);
+    aObj.AddVarString("SoundDevice", GetSoundDeviceSetting(GetSelectedSoundDevice(), gpBase->mpConfigHandler->msSoundDevice));
 
     bool bSndHardware = gpBase->mpConfigHandler->mbSoundHardwareAcceleration;
     if(mpChBSndHardware && mpChBSndHardware->IsVisible())
@@ -2471,6 +2523,20 @@ void cLuxMainMenu_Options::DumpCurrentValues(cResourceVarsObject &aObj)
     aObj.AddVarBool("EnemyActivateSound", mpChBEnemyActivateSound->IsChecked());
     aObj.AddVarBool("InsanityRingSound", mpChBInsanityRingSound->IsChecked());
     aObj.AddVarBool("TerrorSound", mpChBTerrorSound->IsChecked());
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxMainMenu_Options::DumpSoundSettings(cResourceVarsObject &aObj)
+{
+    aObj.AddVarFloat("SoundVolume", gpBase->mpEngine->GetSound()->GetLowLevel()->GetVolume());
+    aObj.AddVarFloat("EffectsVolume", gpBase->mpEngine->GetSound()->GetSoundHandler()->GetUserVolume());
+    aObj.AddVarFloat("MusicVolume", gpBase->mpEngine->GetSound()->GetMusicHandler()->GetUserVolume());
+    aObj.AddVarString("SoundDevice", gpBase->mpConfigHandler->msSoundDevice);
+    aObj.AddVarBool("SoundHardwareAcceleration", gpBase->mpConfigHandler->mbSoundHardwareAcceleration);
+    aObj.AddVarBool("EnemyActivateSound", gpBase->mpGlobalDataHandler->GetEnemyActivateSoundEnabled());
+    aObj.AddVarBool("InsanityRingSound", gpBase->mpGlobalDataHandler->GetInsanityRingSoundEnabled());
+    aObj.AddVarBool("TerrorSound", gpBase->mpGlobalDataHandler->GetTerrorSoundEnabled());
 }
 
 

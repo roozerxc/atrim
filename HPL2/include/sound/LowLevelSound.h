@@ -46,6 +46,14 @@ public:
      * True for the built-in OpenAL's device that follows Windows' default sound device
      */
     virtual bool IsSystemDefault() = 0;
+    /**
+     * True for the stand-in device used while there is no sound (see iLowLevelSound::IsSilent()),
+     * which has no OpenAL name
+     */
+    bool IsNoSound()
+    {
+        return GetName().empty();
+    }
 };
 
 //---------------------------------------
@@ -128,8 +136,9 @@ public:
     /**
      * asSoundDeviceName is the device's GetName() (empty = default device). abHardwareAcceleration opens its
      * GetHardwareName() instead when it has one; IsHardwareAccelerated() tells if that happened.
+     * abNoSound (-nosound) opens no device and runs silent, as when no device can be opened.
      */
-    virtual void Init(const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abUseEnvAudio, int alMaxChannels,
+    virtual void Init(const tString& asSoundDeviceName, bool abHardwareAcceleration, bool abNoSound, bool abUseEnvAudio, int alMaxChannels,
                       int alStreamUpdateFreq, bool abUseThreading, bool abUseVoiceManagement,
                       int alMaxMonoSourceHint, int alMaxStereoSourceHint,
                       int alStreamingBufferSize, int alStreamingBufferCount, bool abEnableLowLevelLog) = 0;
@@ -137,6 +146,14 @@ public:
     bool IsHardwareAccelerated ()
     {
         return mbHardwareAcc;
+    }
+    /**
+     * No sound device is open (-nosound, or none could be opened). Sounds still load and "play" for
+     * their length, without being heard, so the game runs the same.
+     */
+    bool IsSilent()
+    {
+        return mbSilent;
     }
     bool IsEnvAudioAvailable ()
     {
@@ -176,6 +193,7 @@ protected:
     bool mbListenerAttenuation;
 
     bool mbHardwareAcc;
+    bool mbSilent;
     bool mbEnvAudioEnabled;
 
     cVector3f mvListenerUp;

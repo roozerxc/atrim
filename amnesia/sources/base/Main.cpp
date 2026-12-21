@@ -32,6 +32,55 @@ cLuxBase *gpBase = NULL;
 //---------------------------------------
 
 static const char *gsWaitForDebuggerArg = "-waitdebugger";
+static const char *gsNoSoundArg = "-nosound";
+
+//---------------------------------------
+
+/**
+ * Removes asFlag (any case, as a word of its own, not inside quotes) from the command line,
+ * so the rest is parsed as before. Returns true if it was there.
+ */
+static bool RemoveCommandLineFlag(tString &asCommandline, const char *asFlag)
+{
+    const tString sFlag = cString::ToLowerCase(asFlag);
+    const tString sLower = cString::ToLowerCase(asCommandline);
+
+    size_t lPos = sLower.find(sFlag);
+    while(lPos != tString::npos)
+    {
+        size_t lEnd = lPos + sFlag.size();
+        bool bWordStart = lPos == 0 || sLower[lPos - 1] == ' ' || sLower[lPos - 1] == '\t';
+        bool bWordEnd = lEnd == sLower.size() || sLower[lEnd] == ' ' || sLower[lEnd] == '\t';
+
+        size_t lQuotes = 0;
+        for(size_t i = 0; i < lPos; ++i)
+        {
+            if(sLower[i] == '"')
+            {
+                ++lQuotes;
+            }
+        }
+
+        if(bWordStart && bWordEnd && (lQuotes % 2) == 0)
+        {
+            tString sBefore = asCommandline.substr(0, lPos);
+            tString sAfter = asCommandline.substr(lEnd);
+            while(sBefore.empty() == false && (sBefore[sBefore.size() - 1] == ' ' || sBefore[sBefore.size() - 1] == '\t'))
+            {
+                sBefore = sBefore.substr(0, sBefore.size() - 1);
+            }
+            size_t lRest = sAfter.find_first_not_of(" \t");
+            sAfter = lRest == tString::npos ? tString("") : sAfter.substr(lRest);
+
+            asCommandline = (sBefore.empty() || sAfter.empty()) ? sBefore + sAfter : sBefore + " " + sAfter;
+            return true;
+        }
+
+        lPos = sLower.find(sFlag, lPos + 1);
+    }
+
+    return false;
+}
 
 #ifdef _WIN32
 static void WaitForDebugger()
@@ -78,7 +127,7 @@ static void WaitForDebugger()
  * Called after everything was shut down, so the new instance gets the window, sound device
  * and files to itself.
  */
-static void RelaunchGame(const tString &asCommandline)
+static void RelaunchGame(const tString &asCommandline, bool abNoSound)
 {
 #ifdef _WIN32
     wchar_t sExePath[MAX_PATH];
@@ -95,6 +144,12 @@ static void RelaunchGame(const tString &asCommandline)
     if(IsDebuggerPresent())
     {
         sCmd += _W(" ") + cString::To16Char(gsWaitForDebuggerArg);
+    }
+
+    //Still without sound after the switch
+    if(abNoSound)
+    {
+        sCmd += _W(" ") + cString::To16Char(gsNoSoundArg);
     }
 
     if(asCommandline != "")
@@ -170,8 +225,13 @@ int hplMain(const tString &asCommandlineIn)
     }
 
     //////////////////////////
+    // -nosound anywhere on the command line (the rest is parsed as before)
+    bool bNoSound = RemoveCommandLineFlag(asCommandline, gsNoSoundArg);
+
+    //////////////////////////
     // Game creation and exit
     gpBase = hplNew( cLuxBase, ());
+    gpBase->mbNoSound = bNoSound;
 
     //Init and run if all okay
     if(gpBase->Init(asCommandline))
@@ -210,7 +270,7 @@ int hplMain(const tString &asCommandlineIn)
 
     if(bRelaunch)
     {
-        RelaunchGame(sRelaunchCommandline);
+        RelaunchGame(sRelaunchCommandline, bNoSound);
     }
 
     return 0;

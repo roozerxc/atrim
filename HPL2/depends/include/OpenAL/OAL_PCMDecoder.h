@@ -53,6 +53,10 @@ public:
 	//The OpenAL format for 16 bit data with this many channels, or 0 if the device has none
 	static ALenum GetFormatForChannels(int alChannels);
 
+	//Channels and length of a file, from its header only (no OpenAL device needed). The length
+	//is 0 when the file doesn't say.
+	static bool ReadFileInfo(const wstring& asFilename, eOAL_PCMFileType aType, int& alChannels, double& afTotalTime);
+
 private:
 	long ReadFileFrames(short* apDest, long alFrames);
 	void Downmix(const short* apSrc, short* apDest, long alFrames);
