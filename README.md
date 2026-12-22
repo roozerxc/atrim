@@ -1,15 +1,17 @@
 # atrim
 **A legal, unmodified and DRM-free copy of *Amnesia: The Dark Descent* is required.**
 
-This is atrim, a custom client for *Amnesia: The Dark Descent* which attempts to port the game to very old and weak machines, and make it compatible with operating systems as early as Windows 2000.
+atrim is a free and open-source client for *Amnesia: The Dark Descent*, built on a heavily modified version of Frictional Games' HPL Engine 2. It installs over your existing copy of the game and fixes many bugs, glitches and crashes, while adding quality of life improvements and new features, including some from *Amnesia: A Machine for Pigs*.
 
-The client is based on version 1.4.3 of the game and it also brings out new enhancements and features from *Amnesia: A Machine for Pigs*, as well as fixes and improvements to bugs and glitches in the game and engine.
+It is optimized for much weaker and older hardware than the original game, and runs on systems as early as Windows 2000. It also supports existing custom stories, including mods made for version 1.5 and from the Steam Workshop.
+
+For modders and developers, atrim is also an engine framework for rapid prototyping, custom content and new standalone games. See [Making Mods](#making-mods) for the documentation.
 
 atrim is currently being maintained by one person ([@RoozerXC](https://github.com/roozerxc)). If you want to contribute to atrim, feel free to fork and submit your own pull requests, as long as everything follows the [Code of Conduct (or Anti-CoC)](CODE-OF-CONDUCT.md).
 
 > [!IMPORTANT]
-> - **This port is based on the official *Amnesia: The Dark Descent* version 1.4.3 (1.41b) source code release from October 12th, 2020.**
-> - **This port now works with mods made for version 1.5, and mods installed from the Steam Workshop!**
+> - **atrim is based on the official *Amnesia: The Dark Descent* version 1.4.3 (1.41b) source code release from October 12th, 2020.**
+> - **atrim keeps its own saves and settings in the `settings` folder of your game folder, so your existing saves from the original game won't show up automatically.**
 
 See instructions below on how to install the atrim client and installing Steam Workshop mods for it.
 
@@ -19,19 +21,26 @@ For a list of changes, read [`CHANGELOG.md`](CHANGELOG.md). Special thanks are i
 ### Normal Installation
 1. Install *Amnesia: The Dark Descent* from DVD, Steam, GOG.com, Epic Games, or any source, provided it has the 1.2 *Justine* update.
 - **Tip: You can check this after installation by searching for `ptest` in your game folder.**
-2. Copy the atrim client files (found in Releases) into your *Amnesia: The Dark Descent* game folder.
+2. Download the latest atrim client files found in Releases (e.g. `v1.4.666-release.zip`) and copy its contents into your *Amnesia: The Dark Descent* game folder, overwrite all files.
+- **Tip: Some of the original game files will be overwritten, so make a backup of your game folder first if you want to keep them.**
 3. Run `amnesia-Win32-Release.exe` for legacy systems, or `amnesia-x64-Release.exe` for modern systems.
 
 ### Installing *Amnesia: The Dark Descent - Remastered*
 Installing [*Amnesia: The Dark Descent - Remastered*](https://archive.org/details/the-dark-descent-remaster-mod) is also possible with this client and it is a very easy 3-step process.
 1. Backup your *Amnesia: The Dark Descent* game folder before installing *Amnesia: The Dark Descent - Remastered*.
 2. Copy the *Amnesia: The Dark Descent - Remastered* files into your *Amnesia: The Dark Descent* game folder, overwrite all files.
-3. Copy the atrim client files (i.e. from `v1.4.6-beta.zip`) into the game folder, overwrite all files.
+3. Copy the atrim client files (e.g. from `v1.4.666-release.zip`) into the game folder with *Amnesia: The Dark Descent - Remastered* installed, overwrite all files.
 
 ### Installing Mods from the Steam Workshop
+> [!IMPORTANT]
+> **Folders of content downloaded from the Steam Workshop are numbered. As a result, they will appear on top of your Custom Story list.**
 1. Go to this path: `steamapps/workshop/content/57300`
 2. Copy all of the Workshop mod folders.
 3. Go to the `custom_stories` folder in your game directory and paste all of them.
+
+## Making Mods
+- [`MODDING.md`](MODDING.md): settings for custom stories and full conversions, such as config files, entity variables and hard mode support.
+- [`SCRIPTING.md`](SCRIPTING.md): script functions that atrim adds or changes.
 
 ## Building & Debugging
 ### Prerequisites
@@ -48,17 +57,18 @@ You will also need to [configure the *DirectX SDK* in your *Visual C++* director
 > [!IMPORTANT]
 > **You must compile the dependencies first before building `atrim.sln`**
 1. `git clone` the repository or download it from the **Code** button.
-2. Open the `HPL2/depends` folder and open the `depends.sln` solution file.
+2. Navigate to the `HPL2/depends` folder and open the `depends.sln` Visual Studio solution file.
 3. Press `F7` to build the solution. This will compile the dependencies needed for the `HPL2` project.
 
 #### Engine and Game
-1. Open the `atrim.sln` solution file.
-2. Right click on the `amnesia` project and in **Properties** change the **Working Directory** to your *Amnesia: The Dark Descent* install folder.
-3. Press `F5` to debug the solution. This will build the `HPL2` project first, then `amnesia`, and then launch the game after building.
+1. Open the `atrim.sln` Visual Studio solution file.
+2. Right click on the `amnesia` project and set it as the startup project.
+3. In **Properties**, change the **Working Directory** for the `amnesia` project to your *Amnesia: The Dark Descent* install folder.
+4. Press `F5` to debug the solution. This will build the `HPL2` project first, then `amnesia`, and then launch the game after building.
 
 ## License
 atrim is licensed under Version 3 of the GNU General Public License (GNU GPL).
 
 Read the license information via the **GPL-3.0 license** tab on the top, or open the [`LICENSE.md`](LICENSE.md) file.
 
-© 2009-2010 Frictional Games. Frictional, Amnesia: The Dark Descent, and the HPL Engine software are all registered trademarks of Frictional Games. All rights reserved.
+© 2009-2010 Frictional Games. Frictional, Amnesia: The Dark Descent, Amnesia: A Machine for Pigs, and the HPL Engine software are all registered trademarks of Frictional Games. All rights reserved.
