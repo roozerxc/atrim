@@ -2,6 +2,8 @@
 
 This page lists everything atrim changes in the HPL2/Amnesia script API compared to the vanilla *Amnesia: The Dark Descent* client: new functions, new overloads, fixed functions, and functions that now do nothing or have been removed from the game. Most of the new functions come from *Amnesia: A Machine for Pigs*, which was merged into atrim in v1.4.6.
 
+For config files, entity variables and the other settings a mod can use, see [MODDING.md](MODDING.md).
+
 Anything that's not listed here works exactly as described on the [Frictional Games Engine Scripts page](https://wiki.frictionalgames.com/page/HPL2/Engine_Scripts).
 
 > [!WARNING]
@@ -89,6 +91,10 @@ Timer callbacks with the usual signature `void MyTimer(string &in asTimer)` are 
 ### Wildcards
 
 Functions that take an entity name and change a property accept `*` wildcards, as in vanilla (e.g. `SetLampLit("candle_*", true, true)`). `AddPropForce` and `AddPropImpulse` now accept them as well.
+
+### Script classes and `cEntity`
+
+An entity can run its own script class, without callbacks in the map script. This also adds the script types `cEntity` and `cVector3f`, and the functions `Map_GetEntity`, `Map_GetEntityByID`, `Player_GetPosition`, `Player_GetFeetPosition` and `Player_GetCameraPosition`, which map scripts can use too. See [Script props](MODDING.md#script-props) in MODDING.md.
 
 ---
 
@@ -195,6 +201,48 @@ void ReleasePlayerFromLimbo();
 ```
 
 Lets a player who is held in limbo (see `CheckPoint` above) respawn at the checkpoint.
+
+```cpp
+void SetFogType(int alType);
+```
+
+Sets how the map's fog thickens with distance (v1.4.666+). `SetFogActive` and `SetFogColor` work the same for all types.
+
+| Value | Type | Meaning |
+|---|---|---|
+| 0 | Linear | The vanilla fog (the default). Goes from the start to the end distance set with `SetFogProperties`. |
+| 1 | Exponential | Thickens with distance, by the density set with `SetFogDensity`. |
+| 2 | Height | Like exponential, but thins out above the height set with `SetFogHeight`. Use it for fog that lies low in valleys and rooms. |
+
+```cpp
+void SetFogDensity(float afDensity);
+```
+
+Sets how fast exponential and height fog thickens, per meter. The default is 0.05. Has no effect on linear fog.
+
+```cpp
+void SetFogHeight(float afHeight, float afFalloff);
+```
+
+Sets the layer used by height fog.
+
+1. *afHeight* - the height (Y position in the map) where the fog has the density set with `SetFogDensity`. It's thicker below it and thinner above it. The default is 0
+2. *afFalloff* - how fast the fog thins out with height. Higher values give a thinner layer. The default is 0.5
+
+```cpp
+// A low layer of mist
+SetFogActive(true);
+SetFogColor(0.5f, 0.55f, 0.6f, 1);
+SetFogProperties(0, 100, 1, false);
+SetFogType(2);
+SetFogDensity(0.2f);
+SetFogHeight(0, 1.5f);
+```
+
+> [!IMPORTANT]
+> Exponential and height fog still start at the start distance of `SetFogProperties`, but ignore its end distance and falloff exponent. Its *abCulling* does still hide everything past the end distance, so set it to false for these types, or objects may disappear before the fog covers them.
+
+The fog type, density and height are kept in save games.
 
 ---
 
@@ -491,6 +539,17 @@ void SetLampFlickerActive(string &in asName, bool abActive);
 
 Turns a lamp entity's flickering on or off. `SetLightFlickerActive` does the same for plain lights.
 
+```cpp
+void SetBoxLightGroundColor(string &in asLightName, float afR, float afG, float afB);
+```
+
+Gives surfaces that face down a different color than surfaces that face up in a box light, for softer ambient light (v1.4.666+). This is kept in save games.
+
+1. *asLightName* - the box light's name. Wildcards don't work here
+2. *afR*, *afG*, *afB* - multiplies the light's color for surfaces that face down. `1, 1, 1` lights all sides the same, as in vanilla. A negative value goes back to the default, which is the player's `AmbientShading` setting
+
+The effect isn't shown in the simpler render modes for weak video cards, where the box light looks as in vanilla.
+
 ### Doors
 
 ```cpp
@@ -576,6 +635,17 @@ Makes the enemy always move at its run speed, in every AI state (patrol, investi
 
 > [!IMPORTANT]
 > The ManPig's `RunSpeedMul` is applied by its own states when they switch to running. If you turn `SetEnemyRunning` on or off in the middle of a ManPig state, it moves at plain run speed until its next state change.
+
+```cpp
+void SetEnemyRoaming(string &in asName, bool abX);
+```
+
+Makes an enemy that has no patrol nodes roam around the map's path nodes instead of standing still (v1.4.666+). It prefers places it hasn't been to lately. Patrol nodes still come first if it has any. This is kept in save games.
+
+1. *asName* - the enemy's name (`*` wildcards work)
+2. *abX* - turn roaming on or off
+
+It can also be set with the `Roaming` variable of the enemy. See [Enemies](MODDING.md#enemies) in MODDING.md.
 
 ```cpp
 void SetEnemyActivationDistance(string &in asName, float afX);
@@ -974,8 +1044,8 @@ All script functions added in atrim (✱ = written for atrim, the rest come from
 | Category | Functions |
 |---|---|
 | Sanity | `SetGlobalSanityDrainDisabled`✱, `SetPlayerSanityDrainDisabled`✱ |
-| Terror meter | `SetGlobalMuteTerrorMeter`✱, `SetPlayerMuteTerrorMeter`✱, `SetEnemyMuteTerrorMeter`✱ |
-| General | `CheckPoint` (limbo overload), `ReleasePlayerFromLimbo` |
+| Terror meter | `SetGlobalMuteTerrorSound`✱, `SetPlayerMuteTerrorSound`✱, `SetEnemyMuteTerrorSound`✱ |
+| General | `CheckPoint` (limbo overload), `ReleasePlayerFromLimbo`, `SetFogType`✱, `SetFogDensity`✱, `SetFogHeight`✱ |
 | Screen effects | `ShowScreenImage`, `HideScreenImageImmediately`, `HideScreenImageWithFade`, `AddEffectVoice` (priority overload), `AddEffectVoice2`–`AddEffectVoice7` |
 | Player | `GetPlayerBodyPitch`✱, `GetPlayerBodyYaw`✱, `GetPlayerCameraPitch`✱, `GetPlayerCameraYaw`✱, `GetPlayerXSpeed`✱, `GetPlayerZSpeed`✱, `FadePlayerPitchTo`, `SetLanternFlickerActive` |
 | Journal | `SetJournalDisabled`, `GetJournalDisabled` |
@@ -983,9 +1053,10 @@ All script functions added in atrim (✱ = written for atrim, the rest come from
 | Sound | `PlaySoundAtPosition` |
 | Entities | `GetEntityActive`, `CreateEntityAtArea` (offset overload), `SetPhysicsAutoDisable` |
 | Props | `PlayCurrentPropAnimation`, `PauseCurrentPropAnimation`, `StopPropAnimation`, `SetPropAnimationSpeed`, `SetPropAnimationPosition`, `AttachPropToBone`, `DetachPropFromBone`, `AttachAreaToProp` |
-| Lamps | `FadeLampTo`, `SetLampCanBeLitByPlayer`, `SetLampFlickerActive` |
+| Lamps | `FadeLampTo`, `SetLampCanBeLitByPlayer`, `SetLampFlickerActive`, `SetBoxLightGroundColor`✱ |
 | Doors | `SetSwingDoorOpenAmount` |
 | Buttons | `SetButtonCanBeSwitchedOn`, `SetButtonCanBeSwitchedOff` |
 | Phones | `StartPhoneRinging`, `StopPhoneRinging`, `HangUpPhone` |
-| Enemies | `GetEnemyState`, `GetEnemyPlayerDistance`, `GetPlayerCanSeeEnemy`, `SetEnemyBlind`, `SetEnemyDeaf`, `SetEnemyRunning`✱, `SetEnemyActivationDistance`, `ForceEnemyWaitState`, `SendEnemyTimeOut`, `PlayEnemyAnimation`, `PlayScriptedAnimation`, `ChangeEnemyPose`, `AddEnemyPatrolNode` (loop overload), `SetEnemyMoveType`, `SetManPigType`, `StopAnimationAndContinue` |
+| Enemies | `GetEnemyState`, `GetEnemyPlayerDistance`, `GetPlayerCanSeeEnemy`, `SetEnemyBlind`, `SetEnemyDeaf`, `SetEnemyRunning`✱, `SetEnemyRoaming`✱, `SetEnemyActivationDistance`, `ForceEnemyWaitState`, `SendEnemyTimeOut`, `PlayEnemyAnimation`, `PlayScriptedAnimation`, `ChangeEnemyPose`, `AddEnemyPatrolNode` (loop overload), `SetEnemyMoveType`, `SetManPigType`, `StopAnimationAndContinue` |
+| Script types | `Map_GetEntity`✱, `Map_GetEntityByID`✱, `Player_GetPosition`✱, `Player_GetFeetPosition`✱, `Player_GetCameraPosition`✱ |
 | Remodded | `GetEntityRotationX/Y/Z`, `SetEntityRotation`, `SetEntityRotationAndPosition`, `GetBonePosX/Y/Z`, `GetBoneRotX/Y/Z`, `GetCameraRotationX/Y/Z`, `fLerp`, `CheckEntityLineOfSight`, `CheckIfEnemyDetectsPlayer`, `GetLightLevelAtPos`, `GetLampLit`, `GetPropAwake`, `SetPropAwake`, `DeleteEntity`, `IsHardMode`, `GetHardmodeEnabled`, `SetPlayerGravity`, `ResetPlayerGravity`, `SetWorldGravity`, `ResetWorldGravity`, `RemoveNote`, `RemoveAllNotes`, `RemoveDiary`, `RemoveDiaries`, `RemoveAllDiaries`, `GetTinderboxes`, `SetTinderboxes`, `AddTinderboxes`, `RemoveTinderboxes`, `SetCurrentLantern`, `GetCurrentLantern`, `SetLantern`, `GetLantern`, `ForceSave`, `CreateRope`, `SetCurrentHands`, `GetCurrentHands`, `SetArm`, `GetArm`, `AttachPlayerCameraToEntity`, `DetachPlayerCamera`, `GiveItemStack`, `RemoveItemStack`, `SetLanternDisabledEx`, `SetLanternActiveWithCallback` |
