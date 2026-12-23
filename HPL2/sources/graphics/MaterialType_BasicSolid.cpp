@@ -339,6 +339,10 @@ void cMaterialType_SolidDiffuse::LoadSpecificData()
         {
             defaultVars.Add("GBufferLiteSparse");
         }
+        if(cRendererDeferred::GetLiteNormalsActive())
+        {
+            defaultVars.Add("GBufferLiteNormals");
+        }
     }
 
     //Set up relief mapping method
@@ -600,7 +604,7 @@ iGpuProgram *cMaterialType_SolidDiffuse::GetGpuProgram(cMaterial *apMaterial, eM
     {
         tFlag lFlags = 0;
         bool bParallax = apMaterial->GetTexture(eMaterialTexture_Height) && iRenderer::GetParallaxEnabled();
-        //The lite light shader ignores normals, so skip the normal map lookup (parallax still needs the tangents)
+        //The lite light shader has no or only vertex normals, so skip the normal map lookup (parallax still needs the tangents)
         bool bNormalMap = apMaterial->GetTexture(eMaterialTexture_NMap) &&
                           (cRendererDeferred::GetLiteLightShaderActive() == false || bParallax);
         if(bNormalMap)

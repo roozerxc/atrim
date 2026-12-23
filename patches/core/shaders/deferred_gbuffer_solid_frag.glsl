@@ -12,6 +12,9 @@
 
 @include helper_float_packing.glsl
 @include helper_reflection.glsl
+@ifdef GBufferLiteNormals
+    @include helper_dither.glsl
+@endif
 
 ////////////////////
 //Normal interpolated values
@@ -367,18 +370,36 @@ void main()
 
     //////////////////////////////////
     //Set Diffuse color if no environemnt mapping is used.
-    @ifdef UseEnvMap
+    @ifdef UseEnvMap || GBufferLiteNormals
     @else
         gl_FragData[0] = vDiffuseColor;
     @endif
 
     //////////////////////////////////
     //Normal
-    @ifdef UseNormalMapping
+    //Lite: always the vertex normal. Materials with parallax have UseNormalMapping set for its
+    //tangents, and they would be the only ones lit with their normal map.
+    @ifdef GBufferLiteNormals
+        vec3 vScreenNormal = normalize(gvNormal);
+    @elseif UseNormalMapping
         vec3 vNormal = SampleUv(aNormalMap, vTexCoord).xyz - 0.5; //No need for full unpack x*2-1, becuase normal is normalized. (but now we do not normalize...)
         vec3 vScreenNormal = normalize(vNormal.x * gvTangent + vNormal.y * gvBinormal + vNormal.z * gvNormal);
     @else
         vec3 vScreenNormal = normalize(gvNormal);
+    @endif
+
+    //Lite G-buffer: no normal target, so the normal goes in the two spare channels (depth and
+    //color alpha), as a stereographic projection. The scale covers normals up to 121 degrees
+    //away from the view axis, visible surfaces do not get further than that.
+    @ifdef GBufferLiteNormals
+        vec2 vPackedNormal = vScreenNormal.xy * (0.5 / 1.7777) / max(vScreenNormal.z + 1.0, 0.05) + 0.5;
+        //8 bits per axis: a whole flat floor rounds the same way, so its brightness would jump in
+        //steps when the camera turns (and curved surfaces get bands). Noise hides the steps.
+        vPackedNormal += DitherNoise(gl_FragCoord.xy) * (1.0 / 255.0);
+        @ifdef UseEnvMap
+        @else
+            gl_FragData[0] = vec4(vDiffuseColor.xyz, vPackedNormal.y);
+        @endif
     @endif
 
     //If 32 bit we need to pack, else no packing is needed.
@@ -407,16 +428,28 @@ void main()
             vReflectionColor *= fEnvMapAlpha;
         @endif
 
-        gl_FragData[0] = vDiffuseColor + vReflectionColor * fFresnel;
+        @ifdef GBufferLiteNormals
+            gl_FragData[0] = vec4(vDiffuseColor.xyz + vReflectionColor.xyz * fFresnel, vPackedNormal.y);
+        @else
+            gl_FragData[0] = vDiffuseColor + vReflectionColor * fFresnel;
+        @endif
     @endif
 
     //////////////////////////////////
     //Depth
     @ifdef GBufferAlbedoOnly
     @elseif GBufferLiteSparse
-        gl_FragData[2] = vec4(PackFloatInVec3(gfLinearDepth), 0.0);
+        @ifdef GBufferLiteNormals
+            gl_FragData[2] = vec4(PackFloatInVec3(gfLinearDepth), vPackedNormal.x);
+        @else
+            gl_FragData[2] = vec4(PackFloatInVec3(gfLinearDepth), 0.0);
+        @endif
     @elseif GBufferLite
-        gl_FragData[1] = vec4(PackFloatInVec3(gfLinearDepth), 0.0);
+        @ifdef GBufferLiteNormals
+            gl_FragData[1] = vec4(PackFloatInVec3(gfLinearDepth), vPackedNormal.x);
+        @else
+            gl_FragData[1] = vec4(PackFloatInVec3(gfLinearDepth), 0.0);
+        @endif
     @elseif Deferred_32bit
         gl_FragData[2].xyz = PackFloatInVec3(gfLinearDepth);
     @elseif Deferred_64bit

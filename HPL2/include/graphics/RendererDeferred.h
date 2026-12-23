@@ -307,6 +307,14 @@ public:
     {
         mbLiteGBufferAllowed = abX;
     }
+    /**
+     * Lite light shader with normals, packed in unused channels of the lite G-buffer. Only used
+     * if it passes a self-test on this driver.
+     */
+    static void SetLiteNormalsAllowed(bool abX)
+    {
+        mbLiteNormalsAllowed = abX;
+    }
     static void SetMergeInsideLights(bool abX)
     {
         mbMergeInsideLights = abX;
@@ -368,8 +376,8 @@ public:
         return mbLightColorGrade;
     }
 
-    //True when the lite light shader is used: it reads no normals, so the G-buffer
-    //does not need to sample normal maps.
+    //True when the lite light shader is used: it has no normals, or only the ones of the
+    //vertices (GetLiteNormalsActive), so the G-buffer does not need to sample normal maps.
     static bool GetLiteLightShaderActive()
     {
         return mbLiteLightShaderActive;
@@ -381,6 +389,10 @@ public:
     static bool GetLiteGBufferActive()
     {
         return mbLiteGBufferActive;
+    }
+    static bool GetLiteNormalsActive()
+    {
+        return mbLiteNormalsActive;
     }
 
     static void SetLightSpecularEnabled(bool abX)
@@ -615,11 +627,12 @@ private:
     void AttachGBufferDepth(iFrameBuffer *apBuffer, int alType);
     void UpdateDepthUnproject();
     bool GBufferShaderSupportsLite();
+    void SetupLiteNormals();
     bool TestLiteGBufferLayout(iFrameBuffer *apBuffer, bool abSparse, tString &asReason);
     void MergeInsideLights();
     cColor GetLightRenderColor(iLight *apLight);
     bool RunLightShaderSelfTest(const tString& asFragShader, bool abTestNormals, bool abTestShadows,
-                                bool *apCompiled, bool *apBaseCombosPassed);
+                                bool *apCompiled, bool *apBaseCombosPassed, bool abLiteNormals = false);
 
     tString msActiveLightFragShader;
     bool mbLiteLightShader;
@@ -740,6 +753,8 @@ private:
     static bool mbLiteGBufferActive;
     static bool mbLiteGBufferSparse;
     static bool mbLiteGBufferAllowed;
+    static bool mbLiteNormalsActive;
+    static bool mbLiteNormalsAllowed;
     static bool mbMergeInsideLights;
     static bool mbMotionBlurActive;
 

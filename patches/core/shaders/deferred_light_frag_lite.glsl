@@ -60,6 +60,18 @@ uniform sampler1D aAttenuationMap;
 
 //--------------------------------------------------------------
 
+@ifdef LiteNormals
+//How much the surface faces the light, same curve as deferred_light_frag.glsl
+float LightFacing(float afLDotN)
+{
+    @ifdef UseLightColorGrade
+        return pow(max(afLDotN, 0.000001), 0.625);
+    @else
+        return clamp(afLDotN, 0.0, 1.0);
+    @endif
+}
+@endif
+
 void main()
 {
     vec4 vColorVal = texture2DRect(aDiffuseMap, gl_FragCoord.xy);
@@ -72,6 +84,9 @@ void main()
     @ifdef HardwareDepth
         //The depth map is the depth buffer (GBufferMode=2)
         float fDepth = HardwareDepthToLinear(vDepthVal.x);
+    @elseif LiteNormals
+        // All 24 bits: the light direction shows the 16 bit steps (6 mm) as bands near a light
+        float fDepth = dot(vDepthVal.xyz, vec3(1.0, 1.0/255.0, 1.0/65025.0));
     @else
         // Manually unpack vDepthVal due to ati 9xxx 16bit mantissa
         float fDepth = dot(vDepthVal.xy, vec2(1.0, 1.0/255.0));
@@ -87,8 +102,21 @@ void main()
     @endif
 
     vec3 vLightDir = (avLightPos - vPos) * afInvLightRadius;
-    float fAttenuation = texture1D(aAttenuationMap, dot(vLightDir, vLightDir)).x;
-    vLightDir = normalize(vLightDir);
+    @ifdef LiteNormals
+        //Normal packed in the alpha of the depth and color targets (see
+        //deferred_gbuffer_solid_frag.glsl), so it needs no extra texture lookup.
+        //Unpacked it is vNormalEnc * fNormalMul - vec3(0, 0, 1).
+        vec3 vNormalEnc = vec3(vec2(vDepthVal.w, vColorVal.w) * (2.0 * 1.7777) - 1.7777, 1.0);
+        float fNormalMul = 2.0 / dot(vNormalEnc, vNormalEnc);
+
+        float fLightDistSqr = dot(vLightDir, vLightDir);
+        float fAttenuation = texture1D(aAttenuationMap, fLightDistSqr).x;
+        vLightDir *= inversesqrt(fLightDistSqr);
+        fAttenuation *= LightFacing(dot(vLightDir, vNormalEnc) * fNormalMul - vLightDir.z);
+    @else
+        float fAttenuation = texture1D(aAttenuationMap, dot(vLightDir, vLightDir)).x;
+        vLightDir = normalize(vLightDir);
+    @endif
 
     @ifdef LightType_Spot
         float fOneMinusCos = 1.0 - dot(vLightDir, avLightForward);
@@ -97,7 +125,13 @@ void main()
 
     @ifdef UseSecondLight
         vec3 vLightDir2 = (avLightPos2 - vPos) * afInvLightRadius2;
-        float fAttenuation2 = texture1D(aAttenuationMap2, dot(vLightDir2, vLightDir2)).x;
+        @ifdef LiteNormals
+            float fLightDistSqr2 = dot(vLightDir2, vLightDir2);
+            float fAttenuation2 = texture1D(aAttenuationMap2, fLightDistSqr2).x;
+            fAttenuation2 *= LightFacing((dot(vLightDir2, vNormalEnc) * fNormalMul - vLightDir2.z) * inversesqrt(fLightDistSqr2));
+        @else
+            float fAttenuation2 = texture1D(aAttenuationMap2, dot(vLightDir2, vLightDir2)).x;
+        @endif
         gl_FragColor.xyz = vColorVal.xyz * (avLightColor.xyz * fAttenuation + avLightColor2.xyz * fAttenuation2);
     @else
         gl_FragColor.xyz = vColorVal.xyz * avLightColor.xyz * fAttenuation;

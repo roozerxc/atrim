@@ -104,6 +104,7 @@ void cLuxConfigHandler::LoadMainConfig()
     msGpuSkinning = cString::ToLowerCase(gpBase->mpMainConfig->GetString("GraphicsAdvanced", "GPUSkinning", "auto"));
     mbOcclusionCullingLatency = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "OcclusionCullingLatency", false);
     mbLiteGBuffer = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "LiteGBuffer", true);
+    mbLiteNormals = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "LiteNormals", true);
     mbMergeInsideLights = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "MergeInsideLights", true);
     mbForceNoStencil = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "ForceNoStencil", false);
     mbForceRectAs2D = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "ForceRectAs2D", false);
@@ -236,6 +237,7 @@ void cLuxConfigHandler::SaveMainConfig()
     gpBase->mpMainConfig->SetString("GraphicsAdvanced", "GPUSkinning", msGpuSkinning);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "OcclusionCullingLatency", mbOcclusionCullingLatency);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "LiteGBuffer", mbLiteGBuffer);
+    gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "LiteNormals", mbLiteNormals);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "MergeInsideLights", mbMergeInsideLights);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "ForceNoStencil", mbForceNoStencil);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "ForceRectAs2D", mbForceRectAs2D);

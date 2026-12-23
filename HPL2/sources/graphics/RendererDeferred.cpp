@@ -71,6 +71,8 @@ bool cRendererDeferred::mbLiteLightShaderActive = false;
 bool cRendererDeferred::mbLiteGBufferActive = false;
 bool cRendererDeferred::mbLiteGBufferSparse = false;
 bool cRendererDeferred::mbLiteGBufferAllowed = true;
+bool cRendererDeferred::mbLiteNormalsActive = false;
+bool cRendererDeferred::mbLiteNormalsAllowed = true;
 bool cRendererDeferred::mbMotionBlurActive = false;
 bool cRendererDeferred::mbMergeInsideLights = true;
 
@@ -846,6 +848,7 @@ bool cRendererDeferred::LoadData()
             mbLiteLightShaderActive = mbLiteLightShader;
             mbLiteGBufferActive = false;
             mbLiteGBufferSparse = false;
+            mbLiteNormalsActive = false;
             if(mbFullbrightActive || mbHardwareDepthActive)
             {
                 //No G-buffer layout to change (fullbright renders no lights, hardware depth is already color only)
@@ -856,6 +859,7 @@ bool cRendererDeferred::LoadData()
                 {
                     return false;
                 }
+                SetupLiteNormals();
             }
             else if(mbLiteLightShaderActive && mbLiteGBufferAllowed == false)
             {
@@ -880,6 +884,10 @@ bool cRendererDeferred::LoadData()
             if(mbHardwareDepthActive)
             {
                 defaultVars.Add("HardwareDepth");
+            }
+            if(mbLiteNormalsActive)
+            {
+                defaultVars.Add("LiteNormals");
             }
 
             mpProgramManager->SetupGenerateProgramData(    eDefferredProgramMode_Lights, "Lights", "deferred_base_vtx.glsl", msActiveLightFragShader, gvLightFeatureVec,
@@ -3807,7 +3815,8 @@ void cRendererDeferred::RenderDecals()
 
     SetAlphaLimit(0.01f);
     SetAlphaMode(eMaterialAlphaMode_Trans);
-    SetChannelMode(eMaterialChannelMode_RGBA); //RGB?
+    //With lite normals the alpha of the color target holds a part of the normal
+    SetChannelMode(mbLiteNormalsActive ? eMaterialChannelMode_RGB : eMaterialChannelMode_RGBA);
     SetDepthTestFunc(eDepthTestFunc_LessOrEqual);
 
     float fHalfFovTan = 0;
@@ -3833,6 +3842,7 @@ void cRendererDeferred::RenderDecals()
 
     SetAlphaMode(eMaterialAlphaMode_Solid);
     SetAlphaLimit(mfDefaultAlphaLimit);
+    SetChannelMode(eMaterialChannelMode_RGBA);
 
     END_RENDER_PASS();
 }
@@ -5789,6 +5799,42 @@ bool cRendererDeferred::SetupLiteGBuffer()
 
 //-----------------------------------------------------------------------
 
+//The lite G-buffer has no normal target, but the alpha of the two targets that the lite light
+//shader reads anyway is unused: the normal goes there, packed in two 8 bit values.
+//Without it, lights behind a wall light up the front of it (N.L is what keeps it dark).
+void cRendererDeferred::SetupLiteNormals()
+{
+    if(mbLiteGBufferActive == false)
+    {
+        return;
+    }
+    if(mbLiteNormalsAllowed == false)
+    {
+        Log(" Lite normals: off (LiteNormals=\"false\" in config)\n");
+        return;
+    }
+    if(ShaderFileHasText("deferred_gbuffer_solid_frag.glsl", "GBufferLiteNormals") == false ||
+            ShaderFileHasText(msActiveLightFragShader, "LiteNormals") == false ||
+            mpResources->GetFileSearcher()->GetFilePath("_test_deferred_light_vtx.glsl") == _W(""))
+    {
+        Warning("Lite normals: off, not supported by the shader files (old files?)\n");
+        return;
+    }
+
+    //Some drivers (Radeon 9550) get certain light shaders wrong, so check this one too
+    if(RunLightShaderSelfTest(msActiveLightFragShader, true, false, NULL, NULL, true))
+    {
+        mbLiteNormalsActive = true;
+        Log(" Lite normals: on (packed in the alpha of the color and depth targets)\n");
+    }
+    else
+    {
+        Warning("Lite normals: off (failed the self-test), lights ignore which way surfaces face\n");
+    }
+}
+
+//-----------------------------------------------------------------------
+
 bool cRendererDeferred::GBufferShaderSupportsLite()
 {
     const tWString& sPath = mpResources->GetFileSearcher()->GetFilePath("deferred_gbuffer_solid_frag.glsl");
@@ -6076,7 +6122,7 @@ tString cRendererDeferred::SelectLightFragShader()
 //-----------------------------------------------------------------------
 
 bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool abTestNormals, bool abTestShadows,
-        bool *apCompiled, bool *apBaseCombosPassed)
+        bool *apCompiled, bool *apBaseCombosPassed, bool abLiteNormals)
 {
     if(apCompiled)
     {
@@ -6093,6 +6139,7 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
     {
         {"point",                     0,                                                                                   false, false, false, false},
         {"point+specular",            eFeature_Light_Specular,                                                             true,  false, false, false},
+        {"point+inside",              eFeature_Light_DivideInFrag,                                                         false, false, false, false},
         {"spot",                      eFeature_Light_SpotLight,                                                            false, true,  false, false},
         {"spot+specular",             eFeature_Light_SpotLight | eFeature_Light_Specular,                                  true,  true,  false, false},
         {"point+second light",        eFeature_Light_SecondLight,                                                          false, false, false, false},
@@ -6115,6 +6162,26 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
     std::vector<unsigned char> vDepth(kLT_Size * kLT_Size * 4);
     std::vector<unsigned char> vExtra(kLT_Size * kLT_Size * 4);
     LTBuildGBuffer(&vColor[0], &vNormal[0], &vDepth[0], &vExtra[0]);
+    if(abLiteNormals)
+    {
+        //Same packing as GBufferLiteNormals in deferred_gbuffer_solid_frag.glsl
+        for(int i = 0; i < kLT_Size * kLT_Size * 4; i += 4)
+        {
+            float vN[3];
+            for(int j = 0; j < 3; ++j)
+            {
+                vN[j] = LTFromByte(vNormal[i + j]) * 2.0f - 1.0f;
+            }
+            LTNormalize(vN);
+
+            //Straight away from the viewer can not be packed (and is never visible), so use
+            //the closest thing that can: a corner of the range
+            float fMul = 0.5f / 1.7777f / (vN[2] + 1.0f);
+            bool bAway = vN[2] < -0.95f;
+            vDepth[i + 3] = bAway ? 0 : LTToByte(vN[0] * fMul + 0.5f);
+            vColor[i + 3] = bAway ? 0 : LTToByte(vN[1] * fMul + 0.5f);
+        }
+    }
 
     unsigned char *pGBufferData[4] = {&vColor[0], &vNormal[0], &vDepth[0], &vExtra[0]};
     iTexture *pGBufferTex[4] = {NULL, NULL, NULL, NULL};
@@ -6151,6 +6218,14 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
     {
         cParserVarContainer defaultVars;
         AddLightProgramDefaultVars(defaultVars);
+        if(abLiteNormals)
+        {
+            defaultVars.Add("LiteNormals");
+            if(mbDithering)
+            {
+                defaultVars.Add("UseDither");
+            }
+        }
         pComboManager->SetupGenerateProgramData(0, "LightSelfTest", "_test_deferred_light_vtx.glsl", asFragShader,
                                                 gvLightFeatureVec, kLightFeatureNum, defaultVars);
 
@@ -6229,9 +6304,13 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
         {
             continue;
         }
-        //Only the lite shader merges lights (the full shader is tested with normals)
+        if((test.mlFlags & eFeature_Light_DivideInFrag) && abLiteNormals == false)
+        {
+            continue;
+        }
+        //Only the lite shader merges lights
         bool bSecondLight = (test.mlFlags & eFeature_Light_SecondLight) != 0;
-        if(bSecondLight && abTestNormals)
+        if(bSecondLight && abTestNormals && abLiteNormals == false)
         {
             continue;
         }
@@ -6239,7 +6318,14 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
         tString sReason = "";
         bool bPassed = true;
 
-        iGpuProgram *pProgram = pComboManager->GenerateProgram(0, test.mlFlags);
+        //Lite normals: test the variants used in game. Spotlights and lights the camera is
+        //inside of divide in the fragment shader.
+        tFlag lTestFlags = test.mlFlags;
+        if(abLiteNormals && (test.mbSpot || bSecondLight))
+        {
+            lTestFlags |= eFeature_Light_DivideInFrag;
+        }
+        iGpuProgram *pProgram = pComboManager->GenerateProgram(0, lTestFlags);
         if(pProgram == NULL)
         {
             sReason = "program does not compile/link";
