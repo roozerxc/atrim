@@ -132,7 +132,8 @@ void main()
 	// Position
 	@ifdef UseDecalDepthPull
 		vec4 vDecalViewPos = gl_ModelViewMatrix * vInVertex;
-		vDecalViewPos.xyz *= 0.9995;
+		//Less than this and decals lying on big floors flicker on Radeon 9550 (depth is not exact enough)
+		vDecalViewPos.xyz *= 0.997;
 		gl_Position = gl_ProjectionMatrix * vDecalViewPos;
 	@elseif UseSkeleton
 		gl_Position = gl_ModelViewProjectionMatrix * vInVertex;
