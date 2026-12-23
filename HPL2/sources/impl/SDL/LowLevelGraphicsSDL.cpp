@@ -693,6 +693,7 @@ void cLowLevelGraphicsSDL::SetupGL()
                     "Set the texture quality / texture preference in the driver control panel to the highest and the desktop to 32 bit.\n", lTexRed);
         }
     }
+    Log("  Compact vertices: %d\n", mlCompactVertices);
     if(mbForceVertexArrays)
     {
         Log("  ForceVertexArrays is on, no vertex buffer objects are used\n");

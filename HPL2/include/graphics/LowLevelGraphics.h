@@ -321,6 +321,17 @@ public:
         return mbForceNoStencil;
     }
 
+    //Smaller vertices in vertex buffer objects. 0 = off (all floats), 1 = smaller positions, uvs and
+    //colors, 2 = also normals and tangents. Only affects buffers created after the call.
+    static void SetCompactVertices(int alX)
+    {
+        mlCompactVertices = alX;
+    }
+    static int GetCompactVertices()
+    {
+        return mlCompactVertices;
+    }
+
     //Vertex buffers are plain vertex arrays, no VBOs. For finding driver trouble.
     static void SetForceVertexArrays(bool abX)
     {
@@ -445,6 +456,7 @@ protected:
     static int mlFullscreenMode;
     static bool mbBorderlessScreenCapture;
     static bool mbForceVertexArrays;
+    static int mlCompactVertices;
     static bool mbPostEffectsDisabled;
     static bool mbRectAs2D;
     static int mlNonPow2TexturesMode;

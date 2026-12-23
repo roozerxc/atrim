@@ -1766,6 +1766,7 @@ bool cLuxBase::InitEngine()
     iLowLevelGraphics::SetNonPow2TexturesMode(mpConfigHandler->mlNonPow2Textures);
     iLowLevelGraphics::SetLogGLErrors(mpConfigHandler->mbLogGLErrors);
     iLowLevelGraphics::SetForceVertexArrays(mpConfigHandler->mbForceVertexArrays);
+    iLowLevelGraphics::SetCompactVertices(mpConfigHandler->mlCompactVertices);
     iLowLevelGraphics::SetPostEffectsDisabled(mpConfigHandler->mbDisablePostEffects);
     iLowLevelGraphics::SetMaxFramesAhead(mpConfigHandler->mlMaxFramesAhead);
     iLowLevelGraphics::SetFullscreenMode(mpConfigHandler->mlFullscreenMode);

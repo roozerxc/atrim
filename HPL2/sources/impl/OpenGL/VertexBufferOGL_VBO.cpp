@@ -64,6 +64,147 @@ static inline void PackElementStrided(char *apDst, size_t alDstStride, const cha
 }
 
 //////////////////////////////////////////////////////////////////////////
+// COMPACT VERTICES
+//////////////////////////////////////////////////////////////////////////
+
+//The arrays on the CPU are always floats, only the copy in the buffer object is made smaller:
+//72 bytes for a normal mesh vertex becomes 52 (CompactVertices=1) or 40 (2).
+enum eVertexPack
+{
+    eVertexPack_None,           //Stored as is
+    eVertexPack_Float4To3,      //Positions with w = 1, OpenGL adds the 1
+    eVertexPack_Float3To2,      //Uvs with z = 0, OpenGL adds the 0
+    eVertexPack_MeshUvTo2,      //Uvs where z is not used, many .msh files have garbage in it
+    eVertexPack_ColorToByte,    //Colors in the 0 - 1 range
+    eVertexPack_NormalToShort,  //Three shorts and two bytes of padding
+    eVertexPack_TangentToShort, //Not scaled back by OpenGL (texture coordinate), the vertex shader normalizes it
+};
+
+//The buffer that the vertex pointers are set up for. Needs new ones if its layout changes.
+static cVertexBufferOGL_VBO *gpPointerBuffer = NULL;
+
+static size_t GetVertexPackBytes(int alPack, size_t alNormalBytes)
+{
+    switch(alPack)
+    {
+    case eVertexPack_Float4To3:
+        return 12;
+    case eVertexPack_Float3To2:
+    case eVertexPack_MeshUvTo2:
+    case eVertexPack_NormalToShort:
+    case eVertexPack_TangentToShort:
+        return 8;
+    case eVertexPack_ColorToByte:
+        return 4;
+    }
+    return alNormalBytes;
+}
+
+//Only the direction matters, so a vector that is too long for the format is made shorter.
+static inline void PackDirection(const float *apSrc, short *apDst)
+{
+    float fMax = 1.0f;
+    for(int i = 0; i < 3; ++i)
+    {
+        float fAbs = apSrc[i] < 0 ? -apSrc[i] : apSrc[i];
+        if((fAbs <= 3.4e38f) == false)
+        {
+            //NaN or infinite
+            apDst[0] = apDst[1] = apDst[2] = 0;
+            return;
+        }
+        if(fAbs > fMax)
+        {
+            fMax = fAbs;
+        }
+    }
+    const float fMul = 32767.0f / fMax;
+    for(int i = 0; i < 3; ++i)
+    {
+        float fX = apSrc[i] * fMul;
+        apDst[i] = (short)(fX < 0 ? fX - 0.5f : fX + 0.5f);
+    }
+}
+
+//Returns false if the data does not fit the format
+static bool PackElementCompact(char *apDst, size_t alDstStride, const float *apSrc, int alPack, int alCount)
+{
+    switch(alPack)
+    {
+    case eVertexPack_Float4To3:
+        for(int v = 0; v < alCount; ++v)
+        {
+            if(apSrc[3] != 1.0f)
+            {
+                return false;
+            }
+            memcpy(apDst, apSrc, 12);
+            apDst += alDstStride;
+            apSrc += 4;
+        }
+        return true;
+
+    case eVertexPack_Float3To2:
+    case eVertexPack_MeshUvTo2:
+        for(int v = 0; v < alCount; ++v)
+        {
+            if(alPack == eVertexPack_Float3To2 && apSrc[2] != 0.0f)
+            {
+                return false;
+            }
+            memcpy(apDst, apSrc, 8);
+            apDst += alDstStride;
+            apSrc += 3;
+        }
+        return true;
+
+    case eVertexPack_ColorToByte:
+        for(int v = 0; v < alCount; ++v)
+        {
+            unsigned char vCol[4];
+            for(int i = 0; i < 4; ++i)
+            {
+                if((apSrc[i] >= 0.0f && apSrc[i] <= 1.0f) == false)
+                {
+                    return false;
+                }
+                vCol[i] = (unsigned char)(apSrc[i] * 255.0f + 0.5f);
+            }
+            memcpy(apDst, vCol, 4);
+            apDst += alDstStride;
+            apSrc += 4;
+        }
+        return true;
+
+    case eVertexPack_NormalToShort:
+        for(int v = 0; v < alCount; ++v)
+        {
+            short vDir[4];
+            PackDirection(apSrc, vDir);
+            vDir[3] = 0;
+            memcpy(apDst, vDir, 8);
+            apDst += alDstStride;
+            apSrc += 3;
+        }
+        return true;
+
+    case eVertexPack_TangentToShort:
+        for(int v = 0; v < alCount; ++v)
+        {
+            short vDir[4];
+            PackDirection(apSrc, vDir);
+            //Only the sign is used, it is the side that the binormal is on
+            vDir[3] = apSrc[3] < 0 ? -32767 : (apSrc[3] > 0 ? 32767 : 0);
+            memcpy(apDst, vDir, 8);
+            apDst += alDstStride;
+            apSrc += 4;
+        }
+        return true;
+    }
+    return false;
+}
+
+//////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
 //////////////////////////////////////////////////////////////////////////
 
@@ -87,6 +228,11 @@ cVertexBufferOGL_VBO::cVertexBufferOGL_VBO(iLowLevelGraphics* apLowLevelGraphics
 
 cVertexBufferOGL_VBO::~cVertexBufferOGL_VBO()
 {
+    if(gpPointerBuffer == this)
+    {
+        gpPointerBuffer = NULL;
+    }
+
     if(mlInterleavedHandle)
     {
         glDeleteBuffersARB(1, &mlInterleavedHandle);
@@ -126,7 +272,7 @@ void cVertexBufferOGL_VBO::UpdateData(tVertexElementFlag aTypes, bool abIndices)
     if(aTypes != 0 && mlInterleavedStride > 0)
     {
         const int lVertexCount = GetVertexNum();
-        const size_t lTotalBytes = (size_t)lVertexCount * (size_t)mlInterleavedStride;
+        size_t lTotalBytes = (size_t)lVertexCount * (size_t)mlInterleavedStride;
 
         if(lTotalBytes > 0 && mlInterleavedHandle != 0)
         {
@@ -143,28 +289,23 @@ void cVertexBufferOGL_VBO::UpdateData(tVertexElementFlag aTypes, bool abIndices)
             const tVertexElementFlag lPackMask = (tVertexElementFlag)~0;
 #endif
 
-            for(size_t i = 0; i < mvElementArrays.size(); ++i)
+            bool bNewLayout = false;
+            if(PackElements(&mvInterleavedShadow[0], lPackMask) == false)
             {
-                cVtxBufferGLElementArray *pElement = mvElementArrays[i];
-                if((pElement->mFlag & lPackMask) == 0)
-                {
-                    continue; // not changed
-                }
-
-                const size_t lElementBytes = pElement->mlElementNum * GetVertexFormatByteSize(pElement->mFormat);
-                const char *src = (const char*)pElement->GetArrayPtr();
-                if(src == NULL)
-                {
-                    continue; // empty element
-                }
-
-                PackElementStrided(&mvInterleavedShadow[0] + mvElementOffsets[i], mlInterleavedStride,
-                                   src, lElementBytes, lVertexCount);
+                //The new data does not fit the compact format, so the whole layout changes
+                PackAllElements(mvInterleavedShadow);
+                lTotalBytes = mvInterleavedShadow.size();
+                bNewLayout = true;
             }
 
             glBindBufferARB(GL_ARRAY_BUFFER_ARB, mlInterleavedHandle);
             glBufferDataARB(GL_ARRAY_BUFFER_ARB, (GLsizeiptr)lTotalBytes, &mvInterleavedShadow[0], usageType);
             glBindBufferARB(GL_ARRAY_BUFFER_ARB, 0);
+
+            if(bNewLayout && gpPointerBuffer == this)
+            {
+                SetVertexStates();
+            }
         }
     }
 
@@ -365,6 +506,7 @@ void cVertexBufferOGL_VBO::VerifyState()
 
 void cVertexBufferOGL_VBO::InvalidateClientStateCache()
 {
+    gpPointerBuffer = NULL;
     gClientArrayMaskKnown = false;
     ReleaseElementBuffer();
 }
@@ -380,6 +522,7 @@ void cVertexBufferOGL_VBO::Bind()
 
 void cVertexBufferOGL_VBO::UnBind()
 {
+    gpPointerBuffer = NULL;
     glBindBufferARB(GL_ARRAY_BUFFER_ARB, 0);
     ReleaseElementBuffer();
 
@@ -407,6 +550,117 @@ void cVertexBufferOGL_VBO::UnBind()
 
 //-----------------------------------------------------------------------
 
+int cVertexBufferOGL_VBO::ChooseElementPack(size_t alElement)
+{
+    cVtxBufferGLElementArray *pElement = mvElementArrays[alElement];
+    const int lLevel = iLowLevelGraphics::GetCompactVertices();
+
+    //Stream buffers (particles) change every frame, converting them costs more than it saves
+    if(lLevel <= 0 || mUsageType == eVertexBufferUsageType_Stream || mvElementPackFailed[alElement] ||
+            pElement->mFormat != eVertexBufferElementFormat_Float)
+    {
+        return eVertexPack_None;
+    }
+
+    switch(pElement->mType)
+    {
+    case eVertexBufferElement_Position:
+        return pElement->mlElementNum == 4 ? eVertexPack_Float4To3 : eVertexPack_None;
+
+    case eVertexBufferElement_Texture0:
+        if(pElement->mlElementNum != 3)
+        {
+            return eVertexPack_None;
+        }
+        //The skybox shader uses all three as a direction, and the skybox is made of quads
+        return mDrawType == eVertexBufferDrawType_Tri ? eVertexPack_MeshUvTo2 : eVertexPack_Float3To2;
+
+    case eVertexBufferElement_Color0:
+        return pElement->mlElementNum == 4 ? eVertexPack_ColorToByte : eVertexPack_None;
+
+    //Not in dynamic buffers, skinning on the CPU writes new ones every frame
+    case eVertexBufferElement_Normal:
+        return lLevel >= 2 && mUsageType == eVertexBufferUsageType_Static && pElement->mlElementNum == 3 ?
+               eVertexPack_NormalToShort : eVertexPack_None;
+
+    case eVertexBufferElement_Texture1Tangent:
+        return lLevel >= 2 && mUsageType == eVertexBufferUsageType_Static && pElement->mlElementNum == 4 ?
+               eVertexPack_TangentToShort : eVertexPack_None;
+
+    default:
+        return eVertexPack_None;
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cVertexBufferOGL_VBO::SetupLayout()
+{
+    mlInterleavedStride = 0;
+    mvElementOffsets.resize(mvElementArrays.size());
+    mvElementPack.resize(mvElementArrays.size());
+    mvElementPackFailed.resize(mvElementArrays.size(), 0);
+
+    for(size_t i = 0; i < mvElementArrays.size(); ++i)
+    {
+        cVtxBufferGLElementArray *pElement = mvElementArrays[i];
+        mvElementOffsets[i] = mlInterleavedStride;
+        mvElementPack[i] = ChooseElementPack(i);
+
+        mlInterleavedStride += GetVertexPackBytes(mvElementPack[i], pElement->mlElementNum * GetVertexFormatByteSize(pElement->mFormat));
+    }
+}
+
+//-----------------------------------------------------------------------
+
+//Returns false if an element did not fit its compact format. It is then marked, and the layout must be set up again.
+bool cVertexBufferOGL_VBO::PackElements(char *apDst, tVertexElementFlag aTypes)
+{
+    const int lVertexCount = GetVertexNum();
+
+    for(size_t i = 0; i < mvElementArrays.size(); ++i)
+    {
+        cVtxBufferGLElementArray *pElement = mvElementArrays[i];
+        if((pElement->mFlag & aTypes) == 0)
+        {
+            continue; // not changed
+        }
+
+        const char *src = (const char*)pElement->GetArrayPtr();
+        if(src == NULL)
+        {
+            continue; // empty element
+        }
+
+        if(mvElementPack[i] == eVertexPack_None)
+        {
+            const size_t lElementBytes = pElement->mlElementNum * GetVertexFormatByteSize(pElement->mFormat);
+            PackElementStrided(apDst + mvElementOffsets[i], mlInterleavedStride, src, lElementBytes, lVertexCount);
+        }
+        else if(PackElementCompact(apDst + mvElementOffsets[i], mlInterleavedStride, (const float*)src, mvElementPack[i], lVertexCount) == false)
+        {
+            mvElementPackFailed[i] = 1;
+            return false;
+        }
+    }
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+void cVertexBufferOGL_VBO::PackAllElements(std::vector<char> &avDst)
+{
+    //Every failed try leaves one element less to compact, so this always ends
+    do
+    {
+        SetupLayout();
+        avDst.assign((size_t)GetVertexNum() * mlInterleavedStride, 0);
+    }
+    while(PackElements(&avDst[0], (tVertexElementFlag)~0) == false);
+}
+
+//-----------------------------------------------------------------------
+
 void cVertexBufferOGL_VBO::CompileSpecific()
 {
     GLenum usageType = GL_STATIC_DRAW_ARB;
@@ -421,19 +675,7 @@ void cVertexBufferOGL_VBO::CompileSpecific()
     }
 
     //Create the VBO vertex arrays
-    mlInterleavedStride = 0;
-    mvElementOffsets.resize(mvElementArrays.size());
-
-    for(size_t i = 0; i < mvElementArrays.size(); ++i)
-    {
-        cVtxBufferGLElementArray *pElement = mvElementArrays[i];
-        mvElementOffsets[i] = mlInterleavedStride;
-
-        mlInterleavedStride += pElement->mlElementNum * GetVertexFormatByteSize(pElement->mFormat);
-    }
-
-    const int lVertexCount = GetVertexNum();
-    const size_t lTotalBytes = (size_t)lVertexCount * (size_t)mlInterleavedStride;
+    SetupLayout();
 
     if(mlInterleavedHandle == 0)
     {
@@ -441,33 +683,19 @@ void cVertexBufferOGL_VBO::CompileSpecific()
     }
 
     // Pack into temp buffer (skip when there is no vertex data)
-    if(lTotalBytes > 0 && mlInterleavedStride > 0)
+    if(GetVertexNum() > 0 && mlInterleavedStride > 0)
     {
         std::vector<char> localTemp;
         const bool bKeepShadow = (mUsageType != eVertexBufferUsageType_Static);
         std::vector<char> &temp = bKeepShadow ? mvInterleavedShadow : localTemp;
-        temp.assign(lTotalBytes, 0);
+        PackAllElements(temp);
         if(bKeepShadow == false)
         {
             mvInterleavedShadow.clear();
         }
 
-        for(size_t i = 0; i < mvElementArrays.size(); ++i)
-        {
-            cVtxBufferGLElementArray *pElement = mvElementArrays[i];
-
-            const size_t lElementBytes = pElement->mlElementNum * GetVertexFormatByteSize(pElement->mFormat);
-            const char *src = (const char*)pElement->GetArrayPtr();
-            if(src == NULL)
-            {
-                continue; // empty element
-            }
-
-            PackElementStrided(&temp[0] + mvElementOffsets[i], mlInterleavedStride, src, lElementBytes, lVertexCount);
-        }
-
         glBindBufferARB(GL_ARRAY_BUFFER_ARB, mlInterleavedHandle);
-        glBufferDataARB(GL_ARRAY_BUFFER_ARB, (GLsizeiptr)lTotalBytes, &temp[0], usageType);
+        glBufferDataARB(GL_ARRAY_BUFFER_ARB, (GLsizeiptr)temp.size(), &temp[0], usageType);
         glBindBufferARB(GL_ARRAY_BUFFER_ARB, 0);
     }
     else
@@ -585,6 +813,20 @@ void cVertexBufferOGL_VBO::SetVertexStates()
 
         GLenum GLType = GetGLTypeFromVertexFormat(pElement->mFormat);
         int lSize = pElement->mlElementNum;
+        switch(mvElementPack[i])
+        {
+        case eVertexPack_Float3To2:
+        case eVertexPack_MeshUvTo2:
+            lSize = 2;
+            break;
+        case eVertexPack_ColorToByte:
+            GLType = GL_UNSIGNED_BYTE;
+            break;
+        case eVertexPack_NormalToShort:
+        case eVertexPack_TangentToShort:
+            GLType = GL_SHORT;
+            break;
+        }
 
         int lKey = GetClientArrayKey(pElement->mType);
         if(lKey < 0)
@@ -644,7 +886,7 @@ void cVertexBufferOGL_VBO::SetVertexStates()
         }
 
         GLenum GLType = GetGLTypeFromVertexFormat(pElement->mFormat);
-        int lSize = pElement->mlElementNum;
+        int lSize = mvElementPack[i] == eVertexPack_Float4To3 ? 3 : pElement->mlElementNum;
 
         if((lEnabled & 1u) == 0)
         {
@@ -659,6 +901,7 @@ void cVertexBufferOGL_VBO::SetVertexStates()
 
     gClientArrayMask = lNeeded;
     gClientArrayMaskKnown = true;
+    gpPointerBuffer = this;
 }
 
 //-----------------------------------------------------------------------

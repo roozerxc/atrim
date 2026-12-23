@@ -18,6 +18,7 @@ int iLowLevelGraphics::mlMaxFramesAhead = -1;
 int iLowLevelGraphics::mlFullscreenMode = 0;
 bool iLowLevelGraphics::mbBorderlessScreenCapture = true;
 bool iLowLevelGraphics::mbForceVertexArrays = false;
+int iLowLevelGraphics::mlCompactVertices = 0;
 bool iLowLevelGraphics::mbPostEffectsDisabled = false;
 bool iLowLevelGraphics::mbRectAs2D = false;
 int iLowLevelGraphics::mlNonPow2TexturesMode = -1;

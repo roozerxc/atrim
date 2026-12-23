@@ -117,6 +117,7 @@ void cLuxConfigHandler::LoadMainConfig()
     }
     mbLogGLErrors = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "LogGLErrors", false);
     mbForceVertexArrays = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "ForceVertexArrays", false);
+    mlCompactVertices = gpBase->mpMainConfig->GetInt("GraphicsAdvanced", "CompactVertices", 0);
     mbDisablePostEffects = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "DisablePostEffects", false);
     mbRenderTrace = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "RenderTrace", false);
     mbRenderTraceSync = gpBase->mpMainConfig->GetBool("GraphicsAdvanced", "RenderTraceSync", false);
@@ -244,6 +245,7 @@ void cLuxConfigHandler::SaveMainConfig()
     gpBase->mpMainConfig->SetInt("GraphicsAdvanced", "NonPow2Textures", mlNonPow2Textures);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "LogGLErrors", mbLogGLErrors);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "ForceVertexArrays", mbForceVertexArrays);
+    gpBase->mpMainConfig->SetInt("GraphicsAdvanced", "CompactVertices", mlCompactVertices);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "DisablePostEffects", mbDisablePostEffects);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "RenderTrace", mbRenderTrace);
     gpBase->mpMainConfig->SetBool("GraphicsAdvanced", "RenderTraceSync", mbRenderTraceSync);

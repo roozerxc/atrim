@@ -71,6 +71,7 @@ public:
     int mlNonPow2Textures;
     bool mbLogGLErrors;
     bool mbForceVertexArrays;
+    int mlCompactVertices;
     bool mbDisablePostEffects;
     bool mbRenderTrace;
     bool mbRenderTraceSync;

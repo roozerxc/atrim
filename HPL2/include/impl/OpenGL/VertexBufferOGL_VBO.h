@@ -35,12 +35,19 @@ private:
 
     void SetVertexStates();
 
+    int ChooseElementPack(size_t alElement);
+    void SetupLayout();
+    bool PackElements(char *apDst, tVertexElementFlag aTypes);
+    void PackAllElements(std::vector<char> &avDst);
+
     unsigned int mlElementHandle;
 
     unsigned int mlInterleavedHandle;
     size_t       mlInterleavedStride;
 
     std::vector<size_t> mvElementOffsets;
+    std::vector<int> mvElementPack;         //How each element is stored in the buffer (eVertexPack)
+    std::vector<char> mvElementPackFailed;  //Data did not fit the compact format, always store as is
 
     std::vector<char> mvInterleavedShadow;
 
