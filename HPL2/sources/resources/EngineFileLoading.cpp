@@ -253,7 +253,7 @@ iLight *cEngineFileLoading::LoadLight(    cXmlElement* apElement, const tString&
         tString sSpotFalloffMap = apElement->GetAttributeString("SpotFalloffMap");
         if(sSpotFalloffMap != "")
         {
-            iTexture *pFalloff = apResources->GetTextureManager()->Create1D(sSpotFalloffMap, true);
+            iTexture *pFalloff = apResources->GetTextureManager()->Create1D(sSpotFalloffMap, false);
             if(pFalloff)
             {
                 pLightSpot->SetSpotFalloffMap(pFalloff);
@@ -284,7 +284,7 @@ iLight *cEngineFileLoading::LoadLight(    cXmlElement* apElement, const tString&
         tString sFalloffMap = apElement->GetAttributeString("FalloffMap");
         if(sFalloffMap != "")
         {
-            iTexture *pFalloff = apResources->GetTextureManager()->Create1D(sFalloffMap, true);
+            iTexture *pFalloff = apResources->GetTextureManager()->Create1D(sFalloffMap, false);
             if(pFalloff)
             {
                 pLight->SetFalloffMap(pFalloff);
