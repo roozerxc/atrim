@@ -2589,7 +2589,8 @@ void cWorldLoaderHplMap::CreateDecal(    cXmlElement* apElement, tMeshEntityList
     ////////////////////////////////
     //Load Vertex data
     cXmlElement* pDecalMeshElem = apElement->GetFirstElement("DecalMesh");
-    cMesh* pMesh = cEngineFileLoading::LoadDecalMeshHelper(pDecalMeshElem, mpGraphics, mpResources, sName, sMaterial, decalColor);
+    cMesh* pMesh = cEngineFileLoading::LoadDecalMeshHelper(pDecalMeshElem, mpGraphics, mpResources, sName, sMaterial, decalColor,
+                   apElement->GetAttributeFloat("Offset", 0));
     if(pMesh == NULL)
     {
         return;

@@ -36,7 +36,7 @@ public:
                                          tEFL_LightBillboardConnectionList *apLightBillboardList = NULL);
     static iLight *LoadLight(cXmlElement* apElement, const tString& asNamePrefix, cWorld *apWorld, cResources *apResources, bool abStatic);
 
-    static cMesh *LoadDecalMeshHelper(cXmlElement* apElement, cGraphics* apGraphics, cResources* apResources, const tString& asName, const tString& asMaterial, const cColor& aColor);
+    static cMesh *LoadDecalMeshHelper(cXmlElement* apElement, cGraphics* apGraphics, cResources* apResources, const tString& asName, const tString& asMaterial, const cColor& aColor, float afSurfaceOffset);
 
 private:
     static void SetupWorldEntity(iEntity3D *apEntity, cXmlElement* apElement);

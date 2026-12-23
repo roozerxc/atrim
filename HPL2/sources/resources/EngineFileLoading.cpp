@@ -397,7 +397,276 @@ eVertexBufferElement glDecalElementType[4] = {    eVertexBufferElement_Position,
                                                   eVertexBufferElement_Texture0,
                                                   eVertexBufferElement_Texture1Tangent
                                              };
-cMesh *cEngineFileLoading::LoadDecalMeshHelper(cXmlElement* apElement, cGraphics* apGraphics, cResources* apResources, const tString& asName, const tString& asMaterial, const cColor& aColor)
+
+//-----------------------------------------------------------------------
+
+//Position, normal, uv and tangent, in the same order as glDecalElementType
+#define kDecalVtxFloatNum 14
+
+struct cDecalClipVtx
+{
+    float mvData[kDecalVtxFloatNum];
+
+    cVector3f GetPos() const
+    {
+        return cVector3f(mvData[0], mvData[1], mvData[2]);
+    }
+};
+
+typedef std::vector<cDecalClipVtx> tDecalClipPoly;
+
+struct cDecalClipTri
+{
+    bool mbValid;
+    cVector3f mvPos[3];
+    cVector3f mvNormal;
+    //Planes through the sides, along the normal and pointing outwards
+    cVector3f mvSideNormal[3];
+    float mfSideDist[3];
+};
+
+static float GetDecalPolyArea(const tDecalClipPoly &avPoly)
+{
+    cVector3f vSum(0);
+    for(size_t i = 2; i < avPoly.size(); ++i)
+    {
+        vSum += cMath::Vector3Cross(avPoly[i - 1].GetPos() - avPoly[0].GetPos(), avPoly[i].GetPos() - avPoly[0].GetPos());
+    }
+    return vSum.Length() * 0.5f;
+}
+
+static void SplitDecalPoly(const tDecalClipPoly &avPoly, const cVector3f &avNormal, float afDist,
+                           tDecalClipPoly &avOutside, tDecalClipPoly &avInside)
+{
+    avOutside.clear();
+    avInside.clear();
+    for(size_t i = 0; i < avPoly.size(); ++i)
+    {
+        const cDecalClipVtx &vtxA = avPoly[i];
+        const cDecalClipVtx &vtxB = avPoly[(i + 1) % avPoly.size()];
+        const float fA = cMath::Vector3Dot(vtxA.GetPos(), avNormal) - afDist;
+        const float fB = cMath::Vector3Dot(vtxB.GetPos(), avNormal) - afDist;
+
+        (fA > 0 ? avOutside : avInside).push_back(vtxA);
+
+        if((fA > 0) != (fB > 0))
+        {
+            const float fT = fA / (fA - fB);
+            cDecalClipVtx vtxNew;
+            for(int j = 0; j < kDecalVtxFloatNum; ++j)
+            {
+                vtxNew.mvData[j] = vtxA.mvData[j] + (vtxB.mvData[j] - vtxA.mvData[j]) * fT;
+            }
+            avOutside.push_back(vtxNew);
+            avInside.push_back(vtxNew);
+        }
+    }
+}
+
+//The editor puts a decal on every surface inside its box. A stain on a carpet also gets a copy on the
+//floor below it, just a few mm under the top of the carpet. Decals are pulled towards the camera when
+//drawn (see deferred_base_vtx.glsl), so the hidden copy flickers through and makes the stain twice as dark.
+//This removes all parts that are below the surface that a higher part of the same decal lies on.
+static void RemoveCoveredDecalParts(tFloatVec *apArrays, tIntVec &avIndices, int &alVtxNum, float afSurfaceOffset)
+{
+    const float kMaxDepth = 0.02f;      //Deeper than this never shows through
+    const float kSideMargin = 0.001f;   //Positions in the map files are rounded to 1 mm
+    const float kMinArea = 0.000001f;
+
+    if(afSurfaceOffset <= 0)
+    {
+        return;
+    }
+
+    ////////////////////////////////
+    //Check that the data is complete
+    for(int i = 0; i < 4; ++i)
+    {
+        if(apArrays[i].size() != (size_t)alVtxNum * glDecalNumOfElements[i])
+        {
+            return;
+        }
+    }
+    for(size_t i = 0; i < avIndices.size(); ++i)
+    {
+        if(avIndices[i] < 0 || avIndices[i] >= alVtxNum)
+        {
+            return;
+        }
+    }
+
+    ////////////////////////////////
+    //Set up triangles
+    const size_t lTriNum = avIndices.size() / 3;
+    std::vector<cDecalClipTri> vTris(lTriNum);
+    for(size_t i = 0; i < lTriNum; ++i)
+    {
+        cDecalClipTri &tri = vTris[i];
+        for(int j = 0; j < 3; ++j)
+        {
+            const float *pPos = &apArrays[0][avIndices[i * 3 + j] * 4];
+            tri.mvPos[j] = cVector3f(pPos[0], pPos[1], pPos[2]);
+        }
+
+        cVector3f vCross = cMath::Vector3Cross(tri.mvPos[1] - tri.mvPos[0], tri.mvPos[2] - tri.mvPos[0]);
+        const float fLength = vCross.Length();
+        tri.mbValid = fLength > kMinArea * 2;
+        if(tri.mbValid == false)
+        {
+            continue;
+        }
+
+        const float *pNormal = &apArrays[1][avIndices[i * 3] * 3];
+        const float fSign = cMath::Vector3Dot(vCross, cVector3f(pNormal[0], pNormal[1], pNormal[2])) < 0 ? -1.0f : 1.0f;
+        tri.mvNormal = vCross * (fSign / fLength);
+
+        for(int j = 0; j < 3; ++j)
+        {
+            const cVector3f &vStart = tri.mvPos[j];
+            cVector3f vSide = cMath::Vector3Cross(tri.mvPos[(j + 1) % 3] - vStart, tri.mvNormal);
+            vSide = vSide * (1.0f / vSide.Length());
+            if(cMath::Vector3Dot(tri.mvPos[(j + 2) % 3] - vStart, vSide) > 0)
+            {
+                vSide = vSide * -1.0f;
+            }
+            tri.mvSideNormal[j] = vSide;
+            tri.mfSideDist[j] = cMath::Vector3Dot(vStart, vSide) + kSideMargin;
+        }
+    }
+
+    ////////////////////////////////
+    //Cut away the covered parts
+    tIntVec vNewIndices;
+    vNewIndices.reserve(avIndices.size());
+    std::vector<tDecalClipPoly> vPieces, vNewPieces, vOutside;
+    tDecalClipPoly vRest, vInside, vOut;
+
+    for(size_t i = 0; i < lTriNum; ++i)
+    {
+        const cDecalClipTri &tri = vTris[i];
+        bool bCut = false;
+
+        for(size_t j = 0; j < lTriNum && tri.mbValid; ++j)
+        {
+            const cDecalClipTri &upper = vTris[j];
+            if(j == i || upper.mbValid == false || cMath::Vector3Dot(tri.mvNormal, upper.mvNormal) < 0.99f)
+            {
+                continue;
+            }
+
+            //Must be below the surface that the upper triangle lies on, but not by much
+            bool bBelow = true;
+            for(int k = 0; k < 3; ++k)
+            {
+                const float fDepth = cMath::Vector3Dot(upper.mvPos[0] - tri.mvPos[k], upper.mvNormal) - afSurfaceOffset;
+                if(fDepth <= 0 || fDepth > kMaxDepth)
+                {
+                    bBelow = false;
+                    break;
+                }
+            }
+            if(bBelow == false)
+            {
+                continue;
+            }
+
+            if(bCut == false)
+            {
+                vPieces.resize(1);
+                vPieces[0].resize(3);
+                for(int k = 0; k < 3; ++k)
+                {
+                    float *pDest = vPieces[0][k].mvData;
+                    for(int lArray = 0; lArray < 4; ++lArray)
+                    {
+                        const int lNum = glDecalNumOfElements[lArray];
+                        const float *pSrc = &apArrays[lArray][avIndices[i * 3 + k] * lNum];
+                        for(int l = 0; l < lNum; ++l)
+                        {
+                            *(pDest++) = pSrc[l];
+                        }
+                    }
+                }
+            }
+
+            vNewPieces.clear();
+            bool bAnyCovered = false;
+            for(size_t lPiece = 0; lPiece < vPieces.size(); ++lPiece)
+            {
+                vOutside.clear();
+                vRest = vPieces[lPiece];
+                for(int k = 0; k < 3 && vRest.empty() == false; ++k)
+                {
+                    SplitDecalPoly(vRest, upper.mvSideNormal[k], upper.mfSideDist[k], vOut, vInside);
+                    if(GetDecalPolyArea(vOut) > kMinArea)
+                    {
+                        vOutside.push_back(vOut);
+                    }
+                    vRest = vInside;
+                }
+
+                if(GetDecalPolyArea(vRest) > kMinArea)
+                {
+                    bAnyCovered = true;
+                    vNewPieces.insert(vNewPieces.end(), vOutside.begin(), vOutside.end());
+                }
+                else
+                {
+                    vNewPieces.push_back(vPieces[lPiece]); //Not covered, keep it in one piece
+                }
+            }
+
+            if(bAnyCovered)
+            {
+                vPieces = vNewPieces;
+                bCut = true;
+                if(vPieces.empty())
+                {
+                    break;
+                }
+            }
+        }
+
+        ////////////////////////////////
+        //Add what is left
+        if(bCut == false)
+        {
+            for(int k = 0; k < 3; ++k)
+            {
+                vNewIndices.push_back(avIndices[i * 3 + k]);
+            }
+            continue;
+        }
+
+        for(size_t lPiece = 0; lPiece < vPieces.size(); ++lPiece)
+        {
+            const tDecalClipPoly &vPoly = vPieces[lPiece];
+            const int lFirstVtx = alVtxNum;
+            for(size_t k = 0; k < vPoly.size(); ++k)
+            {
+                const float *pSrc = vPoly[k].mvData;
+                for(int lArray = 0; lArray < 4; ++lArray)
+                {
+                    apArrays[lArray].insert(apArrays[lArray].end(), pSrc, pSrc + glDecalNumOfElements[lArray]);
+                    pSrc += glDecalNumOfElements[lArray];
+                }
+                ++alVtxNum;
+            }
+            for(int k = 2; k < (int)vPoly.size(); ++k)
+            {
+                vNewIndices.push_back(lFirstVtx);
+                vNewIndices.push_back(lFirstVtx + k - 1);
+                vNewIndices.push_back(lFirstVtx + k);
+            }
+        }
+    }
+
+    avIndices.swap(vNewIndices);
+}
+
+//-----------------------------------------------------------------------
+
+cMesh *cEngineFileLoading::LoadDecalMeshHelper(cXmlElement* apElement, cGraphics* apGraphics, cResources* apResources, const tString& asName, const tString& asMaterial, const cColor& aColor, float afSurfaceOffset)
 {
     ////////////////////////////////
     //Load Vertex data
@@ -432,6 +701,12 @@ cMesh *cEngineFileLoading::LoadDecalMeshHelper(cXmlElement* apElement, cGraphics
     }
     vIdxArray.reserve(lNumOfIdx);
     cString::GetIntVec(pIndicesElem->GetAttributeString("Array"), vIdxArray, &sSepp);
+
+    if((int)vIdxArray.size() == lNumOfIdx)
+    {
+        RemoveCoveredDecalParts(vDataArrays, vIdxArray, lNumOfVtx, afSurfaceOffset);
+        lNumOfIdx = (int)vIdxArray.size();
+    }
 
     //////////////////////////////////
     // Create vertex buffer
