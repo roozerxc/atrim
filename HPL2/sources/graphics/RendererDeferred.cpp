@@ -261,6 +261,7 @@ cRendererDeferred::cRendererDeferred(cGraphics *apGraphics, cResources* apResour
 
     msActiveLightFragShader = msLightFragShader;
     mbLiteLightShader = false;
+    mbLiteLightGobo = false;
     mbLightShadowsDisabled = false;
 }
 
@@ -1986,9 +1987,13 @@ iGpuProgram *cRendererDeferred::SetupProgramAndTextures(cDeferredLight* apLightD
         lFlags |= eFeature_Light_Specular;
     }
 
-    //The lite light shader has no gobo support, it always samples the
-    //spot falloff map on unit 5, so pretend there is no gobo.
-    iTexture *pGoboTexture = mbLiteLightShader ? NULL : pLight->GetGoboTexture();
+    //The lite light shader only supports gobos on spotlights (and not at all if it is an old
+    //file or failed the self-test). Otherwise pretend there is no gobo.
+    iTexture *pGoboTexture = pLight->GetGoboTexture();
+    if(mbLiteLightShader && (mbLiteLightGobo == false || lightType != eLightType_Spot))
+    {
+        pGoboTexture = NULL;
+    }
     if(pGoboTexture)
     {
         lFlags |= eFeature_Light_Gobo;
@@ -4910,6 +4915,7 @@ namespace
     const int kLT_CellsPerRow = kLT_Size / 2;
     const int kLT_CellNum = kLT_CellsPerRow * kLT_CellsPerRow;
     const int kLT_FalloffMapSize = 256;
+    const int kLT_GoboSize = 8;
 
     const float kLT_FarPlane = 50.0f;
     const float kLT_LightRadius = 8.0f;
@@ -6020,6 +6026,9 @@ tString cRendererDeferred::SelectLightFragShader()
 
     bool bLiteExists = mpResources->GetFileSearcher()->GetFilePath(msLiteLightFragShader) != _W("");
 
+    //The self-test turns this off if it does not work
+    mbLiteLightGobo = ShaderFileHasText(msLiteLightFragShader, "UseGobo");
+
     ///////////////////////////
     // Forced by config
     if(mLightShaderMode == eDeferredLightShaderMode_Full)
@@ -6143,6 +6152,7 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
         {"spot",                      eFeature_Light_SpotLight,                                                            false, true,  false, false},
         {"spot+specular",             eFeature_Light_SpotLight | eFeature_Light_Specular,                                  true,  true,  false, false},
         {"point+second light",        eFeature_Light_SecondLight,                                                          false, false, false, false},
+        {"spot+gobo",                 eFeature_Light_SpotLight | eFeature_Light_Gobo,                                     false, false, false, false},
         {"spot+shadow",               eFeature_Light_SpotLight | eFeature_Light_ShadowMap,                                 false, true,  true,  false},
         {"spot+shadow (occluded)",    eFeature_Light_SpotLight | eFeature_Light_ShadowMap,                                 false, true,  true,  true },
         {"spot+specular+shadow",      eFeature_Light_SpotLight | eFeature_Light_Specular | eFeature_Light_ShadowMap,       true,  true,  true,  false},
@@ -6205,6 +6215,21 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
     pFalloffTex->CreateFromRawData(cVector3l(kLT_FalloffMapSize, 1, 0), ePixelFormat_RGBA, &vFalloff[0]);
     pFalloffTex->SetWrapSTR(eTextureWrap_ClampToEdge);
     pFalloffTex->SetFilter(eTextureFilter_Bilinear);
+
+    //Gobo, white in one quarter and black in the rest
+    std::vector<unsigned char> vGobo(kLT_GoboSize * kLT_GoboSize * 4);
+    for(int y = 0; y < kLT_GoboSize; ++y)
+    {
+        for(int x = 0; x < kLT_GoboSize; ++x)
+        {
+            bool bWhite = x >= kLT_GoboSize / 2 && y < kLT_GoboSize / 2;
+            memset(&vGobo[(y * kLT_GoboSize + x) * 4], bWhite ? 255 : 0, 4);
+        }
+    }
+    iTexture *pGoboTex = mpGraphics->CreateTexture("LightSelfTest_Gobo", eTextureType_2D, eTextureUsage_Normal);
+    pGoboTex->CreateFromRawData(cVector3l(kLT_GoboSize, kLT_GoboSize, 0), ePixelFormat_RGBA, &vGobo[0]);
+    pGoboTex->SetWrapSTR(eTextureWrap_ClampToEdge);
+    pGoboTex->SetFilter(eTextureFilter_Nearest);
 
     //Output
     iTexture *pOutputTex = CreateRenderTexture("LightSelfTest_Output", cVector2l(kLT_Size, kLT_Size), ePixelFormat_RGBA, eTextureFilter_Nearest);
@@ -6284,6 +6309,14 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
     mtxShadow.m[2][3] = 0.5f;
     mtxShadow.m[3][3] = 1.0f;
 
+    //Gobo projection: every position lands in the middle of the white quarter, but only after
+    //the division by w. The result must then match the plain point light.
+    cMatrixf mtxGobo = cMatrixf::Zero;
+    mtxGobo.m[0][3] = 1.5f;
+    mtxGobo.m[1][3] = 0.5f;
+    mtxGobo.m[2][3] = 1.0f;
+    mtxGobo.m[3][3] = 2.0f;
+
     ///////////////////////////
     // Run the tests
     bool bAllPassed = bBufferOk;
@@ -6314,6 +6347,12 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
         {
             continue;
         }
+        //The full shader falls back as a whole, gobos are only optional in the lite one
+        bool bGobo = (test.mlFlags & eFeature_Light_Gobo) != 0;
+        if(bGobo && (mbLiteLightGobo == false || (abTestNormals && abLiteNormals == false)))
+        {
+            continue;
+        }
 
         tString sReason = "";
         bool bPassed = true;
@@ -6321,7 +6360,7 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
         //Lite normals: test the variants used in game. Spotlights and lights the camera is
         //inside of divide in the fragment shader.
         tFlag lTestFlags = test.mlFlags;
-        if(abLiteNormals && (test.mbSpot || bSecondLight))
+        if(abLiteNormals && (test.mbSpot || bSecondLight || bGobo))
         {
             lTestFlags |= eFeature_Light_DivideInFrag;
         }
@@ -6330,7 +6369,7 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
         {
             sReason = "program does not compile/link";
             bPassed = false;
-            if(apCompiled)
+            if(apCompiled && bGobo == false)
             {
                 *apCompiled = false;
             }
@@ -6389,6 +6428,11 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
                     pProgram->SetVec4f(kVar_avLightColor2, kLT_LightColor, kLT_LightColor, kLT_LightColor, 1.0f);
                     pProgram->SetFloat(kVar_afInvLightRadius2, 1.0f / kLT_LightRadius);
                     mpLowLevelGraphics->SetTexture(6, pFalloffTex);
+                }
+                mpLowLevelGraphics->SetTexture(5, bGobo ? pGoboTex : pFalloffTex);
+                if(bGobo)
+                {
+                    pProgram->SetMatrixf(kVar_a_mtxSpotViewProj, mtxGobo);
                 }
                 if(test.mbSpot)
                 {
@@ -6470,6 +6514,13 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
                 mbMergeInsideLights = false;
                 continue;
             }
+            if(bGobo)
+            {
+                //Not a reason to drop the shader either
+                Warning("  Spotlight gobos are off (failed the self-test)\n");
+                mbLiteLightGobo = false;
+                continue;
+            }
             bAllPassed = false;
             if(test.mbShadow == false)
             {
@@ -6505,6 +6556,7 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
     mpGraphics->DestroyFrameBuffer(pOutputBuffer);
     mpGraphics->DestroyTexture(pOutputTex);
     mpGraphics->DestroyTexture(pFalloffTex);
+    mpGraphics->DestroyTexture(pGoboTex);
     for(int i = 0; i < 4; ++i)
     {
         if(pGBufferTex[i])

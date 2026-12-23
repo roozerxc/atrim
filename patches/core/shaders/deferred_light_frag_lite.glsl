@@ -33,8 +33,12 @@ uniform vec4 avLightColor;
 @endif
 
 @ifdef LightType_Spot
-    uniform float afOneMinusCosHalfSpotFOV;
-    uniform vec3 avLightForward;
+    @ifdef UseGobo
+        uniform mat4 a_mtxSpotViewProj;
+    @else
+        uniform float afOneMinusCosHalfSpotFOV;
+        uniform vec3 avLightForward;
+    @endif
 @endif
 
 //--------------------------------------------------------------
@@ -54,8 +58,13 @@ uniform sampler1D aAttenuationMap;
 @endif
 
 @ifdef LightType_Spot
-    uniform sampler1D aSpotFalloffMap;
-    @define sampler_aSpotFalloffMap 5
+    @ifdef UseGobo
+        uniform sampler2D aGoboMap;
+        @define sampler_aGoboMap 5
+    @else
+        uniform sampler1D aSpotFalloffMap;
+        @define sampler_aSpotFalloffMap 5
+    @endif
 @endif
 
 //--------------------------------------------------------------
@@ -119,8 +128,20 @@ void main()
     @endif
 
     @ifdef LightType_Spot
-        float fOneMinusCos = 1.0 - dot(vLightDir, avLightForward);
-        fAttenuation *= texture1D(aSpotFalloffMap, clamp(fOneMinusCos / afOneMinusCosHalfSpotFOV, 0.0, 1.0)).x;
+        @ifdef UseGobo
+            //The gobo is what fades the light out before the sides of its volume, a round cone gets cut off there
+            vec4 vProjectedUv = a_mtxSpotViewProj * vec4(vPos, 1.0);
+            vec3 vGoboVal = texture2DProj(aGoboMap, vProjectedUv).xyz;
+
+            //No stencil buffer: nothing else limits the light to its frustum (also kills the back projection)
+            @ifdef NoStencilLightClip
+                vec2 vFrustumClip = step(abs(vProjectedUv.xy - vec2(0.5 * vProjectedUv.w)), vec2(0.5 * vProjectedUv.w));
+                fAttenuation *= vFrustumClip.x * vFrustumClip.y;
+            @endif
+        @else
+            float fOneMinusCos = 1.0 - dot(vLightDir, avLightForward);
+            fAttenuation *= texture1D(aSpotFalloffMap, clamp(fOneMinusCos / afOneMinusCosHalfSpotFOV, 0.0, 1.0)).x;
+        @endif
     @endif
 
     @ifdef UseSecondLight
@@ -135,6 +156,11 @@ void main()
         gl_FragColor.xyz = vColorVal.xyz * (avLightColor.xyz * fAttenuation + avLightColor2.xyz * fAttenuation2);
     @else
         gl_FragColor.xyz = vColorVal.xyz * avLightColor.xyz * fAttenuation;
+        @ifdef LightType_Spot
+            @ifdef UseGobo
+                gl_FragColor.xyz *= vGoboVal;
+            @endif
+        @endif
     @endif
 
     @ifdef UseDither

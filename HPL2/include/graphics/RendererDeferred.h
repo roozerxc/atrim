@@ -636,6 +636,7 @@ private:
 
     tString msActiveLightFragShader;
     bool mbLiteLightShader;
+    bool mbLiteLightGobo;
     bool mbLightShadowsDisabled;
 
 
