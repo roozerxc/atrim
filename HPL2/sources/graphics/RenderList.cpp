@@ -499,6 +499,26 @@ static tSortRenderableFunc vSortFunctions[eRenderListType_LastEnum] = {SortFunc_
 
 //-----------------------------------------------------------------------
 
+//Checks if two arrays of the same size hold the same objects in any order. Only compares the sum
+//and xor of the pointers, as this runs for every list each frame and sorting both is slow.
+static bool HasSameObjects(const tRenderableVec &avA, const tRenderableVec &avB)
+{
+    size_t lSumA = 0, lSumB = 0;
+    size_t lXorA = 0, lXorB = 0;
+    for(size_t i = 0; i < avA.size(); ++i)
+    {
+        const size_t lA = (size_t)avA[i];
+        const size_t lB = (size_t)avB[i];
+        lSumA += lA;
+        lSumB += lB;
+        lXorA ^= lA;
+        lXorB ^= lB;
+    }
+    return lSumA == lSumB && lXorA == lXorB;
+}
+
+//-----------------------------------------------------------------------
+
 
 void cRenderList::CompileArray(eRenderListType aType)
 {
@@ -561,38 +581,21 @@ void cRenderList::CompileArray(eRenderListType aType)
     //////////////
     // The sorted array must hold exactly the same objects. If the sort lost or duplicated any,
     // objects would vanish for this frame, so report it and draw the unsorted array instead.
-    mvSortCheckAfter = vSorted;
-    std::sort(mvSortCheck.begin(), mvSortCheck.end());
-    std::sort(mvSortCheckAfter.begin(), mvSortCheckAfter.end());
-    if(mvSortCheck != mvSortCheckAfter)
+    if(HasSameObjects(mvSortCheck, vSorted) == false)
     {
+        std::sort(vSorted.begin(), vSorted.end());
+
         size_t lLost = 0;
         for(size_t i = 0; i < mvSortCheck.size(); ++i)
         {
-            if(std::binary_search(mvSortCheckAfter.begin(), mvSortCheckAfter.end(), mvSortCheck[i]) == false)
+            if(std::binary_search(vSorted.begin(), vSorted.end(), mvSortCheck[i]) == false)
             {
                 ++lLost;
             }
         }
         Error("Render list: sorting list %d lost %d objects, drawing it unsorted\n", (int)aType, (int)lLost);
 
-        if(aType == eRenderListType_Z_Dissolve || aType == eRenderListType_Z)
-        {
-            //Rebuild the unsorted z array (mvSortCheck is in pointer order, not the source order)
-            vSorted.clear();
-            for(size_t i = 0; i < pSourceVec->size(); ++i)
-            {
-                iRenderable *pObject = (*pSourceVec)[i];
-                if(std::binary_search(mvSortCheck.begin(), mvSortCheck.end(), pObject))
-                {
-                    vSorted.push_back(pObject);
-                }
-            }
-        }
-        else
-        {
-            vSorted = *pSourceVec;
-        }
+        vSorted = mvSortCheck;
     }
 }
 

@@ -97,7 +97,6 @@ private:
 
     tRenderableVec mvSortedArrays[eRenderListType_LastEnum];
     tRenderableVec mvSortCheck;
-    tRenderableVec mvSortCheckAfter;
 };
 
 //---------------------------------------------
