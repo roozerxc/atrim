@@ -141,6 +141,7 @@ public:
     int mlShadowCasterNum;
 
     cDeferredLight *mpSecondLight;
+    cMatrixf m_mtxMergedRender;     //Sphere around both lights, only set if there is a second light
     bool mbMergedAway;
 };
 
@@ -637,6 +638,7 @@ private:
     tString msActiveLightFragShader;
     bool mbLiteLightShader;
     bool mbLiteLightGobo;
+    int mlMergedLightVersion;    //Which version of the two light shader to use, -1 = none works
     bool mbLightShadowsDisabled;
 
 

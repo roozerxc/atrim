@@ -52,9 +52,18 @@ uniform sampler2DRect aDepthMap;
 uniform sampler1D aAttenuationMap;
 @define sampler_aAttenuationMap 4
 
+//The Radeon 9550 driver reads the color texture wrong in some two light shaders, so there are a few
+//versions that read the textures in different ways. The light self-test picks one that works.
 @ifdef UseSecondLight
-    uniform sampler1D aAttenuationMap2;
-    @define sampler_aAttenuationMap2 6
+    @ifdef SecondLightSharedFalloff
+        //Both lights use aAttenuationMap
+    @elseif SecondLightUnit5
+        uniform sampler1D aAttenuationMap2;
+        @define sampler_aAttenuationMap2 5
+    @else
+        uniform sampler1D aAttenuationMap2;
+        @define sampler_aAttenuationMap2 6
+    @endif
 @endif
 
 @ifdef LightType_Spot
@@ -83,8 +92,13 @@ float LightFacing(float afLDotN)
 
 void main()
 {
-    vec4 vColorVal = texture2DRect(aDiffuseMap, gl_FragCoord.xy);
-    vec4 vDepthVal = texture2DRect(aDepthMap, gl_FragCoord.xy);
+    @ifdef SecondLightDepthFirst
+        vec4 vDepthVal = texture2DRect(aDepthMap, gl_FragCoord.xy);
+        vec4 vColorVal = texture2DRect(aDiffuseMap, gl_FragCoord.xy);
+    @else
+        vec4 vColorVal = texture2DRect(aDiffuseMap, gl_FragCoord.xy);
+        vec4 vDepthVal = texture2DRect(aDepthMap, gl_FragCoord.xy);
+    @endif
 
     @ifdef UseLightColorGrade
         vColorVal.xyz = mix(vColorVal.xyz, vColorVal.xyz * vColorVal.xyz, vec3(0.640, 0.764, 0.426));
@@ -148,10 +162,18 @@ void main()
         vec3 vLightDir2 = (avLightPos2 - vPos) * afInvLightRadius2;
         @ifdef LiteNormals
             float fLightDistSqr2 = dot(vLightDir2, vLightDir2);
-            float fAttenuation2 = texture1D(aAttenuationMap2, fLightDistSqr2).x;
+            @ifdef SecondLightSharedFalloff
+                float fAttenuation2 = texture1D(aAttenuationMap, fLightDistSqr2).x;
+            @else
+                float fAttenuation2 = texture1D(aAttenuationMap2, fLightDistSqr2).x;
+            @endif
             fAttenuation2 *= LightFacing((dot(vLightDir2, vNormalEnc) * fNormalMul - vLightDir2.z) * inversesqrt(fLightDistSqr2));
         @else
-            float fAttenuation2 = texture1D(aAttenuationMap2, dot(vLightDir2, vLightDir2)).x;
+            @ifdef SecondLightSharedFalloff
+                float fAttenuation2 = texture1D(aAttenuationMap, dot(vLightDir2, vLightDir2)).x;
+            @else
+                float fAttenuation2 = texture1D(aAttenuationMap2, dot(vLightDir2, vLightDir2)).x;
+            @endif
         @endif
         gl_FragColor.xyz = vColorVal.xyz * (avLightColor.xyz * fAttenuation + avLightColor2.xyz * fAttenuation2);
     @else

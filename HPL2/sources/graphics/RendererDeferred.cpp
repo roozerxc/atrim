@@ -120,8 +120,11 @@ enum eDefferredProgramMode
 #define eFeature_Light_ShadowMap        eFlagBit_6
 #define eFeature_Light_DebugComplexity	eFlagBit_7
 #define eFeature_Light_SecondLight		eFlagBit_8
+#define eFeature_Light_SecondLightUnit5		eFlagBit_9
+#define eFeature_Light_SecondLightDepthFirst	eFlagBit_10
+#define eFeature_Light_SecondLightSharedFalloff	eFlagBit_11
 
-#define kLightFeatureNum 9
+#define kLightFeatureNum 12
 
 cProgramComboFeature gvLightFeatureVec[] =
 {
@@ -134,6 +137,30 @@ cProgramComboFeature gvLightFeatureVec[] =
     cProgramComboFeature("UseShadowMap", kPC_FragmentBit, eFeature_Light_SpotLight),
     cProgramComboFeature("DebugComplexity", kPC_FragmentBit),
     cProgramComboFeature("UseSecondLight", kPC_FragmentBit),
+    cProgramComboFeature("SecondLightUnit5", kPC_FragmentBit, eFeature_Light_SecondLight),
+    cProgramComboFeature("SecondLightDepthFirst", kPC_FragmentBit, eFeature_Light_SecondLight),
+    cProgramComboFeature("SecondLightSharedFalloff", kPC_FragmentBit, eFeature_Light_SecondLight),
+};
+
+//Versions of the shader that does two lights in one pass. They all give the same result, but some
+//drivers compile some of them wrong, so the self-test picks the first one that works.
+//Shared falloff is last, it can only merge lights with the same falloff map.
+#define kMergedLightVersionNum 4
+
+static const tFlag gvMergedLightVersionFlags[kMergedLightVersionNum] =
+{
+    eFeature_Light_SecondLight,
+    eFeature_Light_SecondLight | eFeature_Light_SecondLightUnit5,
+    eFeature_Light_SecondLight | eFeature_Light_SecondLightDepthFirst,
+    eFeature_Light_SecondLight | eFeature_Light_SecondLightSharedFalloff,
+};
+
+static const char *gvMergedLightVersionNames[kMergedLightVersionNum] =
+{
+    "normal",
+    "unit 5",
+    "depth first",
+    "shared falloff",
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -262,6 +289,7 @@ cRendererDeferred::cRendererDeferred(cGraphics *apGraphics, cResources* apResour
     msActiveLightFragShader = msLightFragShader;
     mbLiteLightShader = false;
     mbLiteLightGobo = false;
+    mlMergedLightVersion = 0;
     mbLightShadowsDisabled = false;
 }
 
@@ -2636,7 +2664,7 @@ void cRendererDeferred::InitLightRendering()
     //Log("Large lights: %d\n",mvSortedLights[eDeferredLightList_StencilFront_RenderBack].size());
     //Log("Default lights: %d\n",mvSortedLights[eDeferredLightList_RenderBack].size());
 
-    if(mbLiteLightShader && mbMergeInsideLights && mbDebugRenderLightComplexity == false)
+    if(mbLiteLightShader && mbMergeInsideLights && mlMergedLightVersion >= 0 && mbDebugRenderLightComplexity == false)
     {
         MergeInsideLights();
     }
@@ -3070,7 +3098,7 @@ void cRendererDeferred::RenderLights_StencilFront_RenderBack()
 //-----------------------------------------------------------------------
 
 //Two point lights with the camera inside both are each a full-screen pass.
-//If the smaller sphere lies inside the bigger one, the lite shader does both in one pass.
+//The lite shader can do both in one pass, drawn as one sphere around the two.
 //Only for non-negative colours, separate passes clamp each light before adding.
 static bool CanMergeInsideLight(cDeferredLight *apData)
 {
@@ -3084,6 +3112,11 @@ static bool CanMergeInsideLight(cDeferredLight *apData)
     return col.r >= 0 && col.g >= 0 && col.b >= 0;
 }
 
+static bool SortMergeLightsBigFirst(cDeferredLight *apA, cDeferredLight *apB)
+{
+    return apA->mpLight->GetRadius() > apB->mpLight->GetRadius();
+}
+
 void cRendererDeferred::MergeInsideLights()
 {
     std::vector<cDeferredLight *>& vLights = mvSortedLights[eDeferredLightList_RenderBack];
@@ -3092,44 +3125,80 @@ void cRendererDeferred::MergeInsideLights()
         return;
     }
 
-    bool bMerged = false;
+    const bool bSharedFalloff = (gvMergedLightVersionFlags[mlMergedLightVersion] & eFeature_Light_SecondLightSharedFalloff) != 0;
+
+    //Every pixel of the sphere pays for both lights (about 1.3 times one light on a Radeon 9550).
+    //So a small light is cheaper on its own, and so are two that need a much bigger sphere.
+    const float fMinRadiusRatio = 0.7f;
+    const float fMaxSphereGrowth = 1.3f;
+
+    std::vector<cDeferredLight *> vCandidates;
     for(size_t i = 0; i < vLights.size(); ++i)
     {
-        cDeferredLight *pBig = vLights[i];
-        if(pBig->mbMergedAway || pBig->mpSecondLight || CanMergeInsideLight(pBig) == false)
+        if(CanMergeInsideLight(vLights[i]))
+        {
+            vCandidates.push_back(vLights[i]);
+        }
+    }
+    std::stable_sort(vCandidates.begin(), vCandidates.end(), SortMergeLightsBigFirst);
+
+    //Biggest lights first, they save the most
+    bool bMerged = false;
+    for(size_t i = 0; i < vCandidates.size(); ++i)
+    {
+        cDeferredLight *pBig = vCandidates[i];
+        if(pBig->mbMergedAway)
         {
             continue;
         }
-        float fBigRadius = pBig->mpLight->GetRadius();
-        cVector3f vBigPos = pBig->mpLight->GetWorldPosition();
+        const float fBigRadius = pBig->mpLight->GetRadius();
+        const cVector3f vBigPos = pBig->m_mtxViewSpaceRender.GetTranslation();
 
-        cDeferredLight *pBest = NULL;
-        float fBestRadius = 0;
-        for(size_t j = 0; j < vLights.size(); ++j)
+        for(size_t j = i + 1; j < vCandidates.size(); ++j)
         {
-            cDeferredLight *pSmall = vLights[j];
-            if(j == i || pSmall->mbMergedAway || pSmall->mpSecondLight || CanMergeInsideLight(pSmall) == false)
+            cDeferredLight *pSmall = vCandidates[j];
+            if(pSmall->mbMergedAway)
             {
                 continue;
             }
-            float fRadius = pSmall->mpLight->GetRadius();
-            if(fRadius > fBigRadius || fRadius <= fBestRadius)
+            const float fSmallRadius = pSmall->mpLight->GetRadius();
+            if(fSmallRadius < fBigRadius * fMinRadiusRatio)
+            {
+                break; //The rest are even smaller
+            }
+            if(bSharedFalloff && pSmall->mpLight->GetFalloffMap() != pBig->mpLight->GetFalloffMap())
             {
                 continue;
             }
-            float fDist = cMath::Vector3Dist(vBigPos, pSmall->mpLight->GetWorldPosition());
-            if(fDist + fRadius <= fBigRadius)
-            {
-                pBest = pSmall;
-                fBestRadius = fRadius;
-            }
-        }
 
-        if(pBest)
-        {
-            pBig->mpSecondLight = pBest;
-            pBest->mbMergedAway = true;
+            //Smallest sphere around both
+            const cVector3f vToSmall = pSmall->m_mtxViewSpaceRender.GetTranslation() - vBigPos;
+            const float fDist = vToSmall.Length();
+            float fRadius = fBigRadius;
+            cVector3f vCenter = vBigPos;
+            if(fDist + fSmallRadius > fBigRadius)
+            {
+                fRadius = (fDist + fBigRadius + fSmallRadius) * 0.5f;
+                vCenter = vBigPos + vToSmall * ((fRadius - fBigRadius) / fDist);
+            }
+            if(fRadius > fBigRadius * fMaxSphereGrowth)
+            {
+                continue;
+            }
+
+            //The back of the sphere is what gets drawn, so it must not be cut off by the far plane
+            const float fRenderRadius = fRadius * kLightRadiusMul_Medium;
+            if(fRadius > fBigRadius && fRenderRadius - vCenter.z >= mpCurrentFrustum->GetFarPlane())
+            {
+                continue;
+            }
+
+            pBig->m_mtxMergedRender = cMath::MatrixScale(fRenderRadius);
+            pBig->m_mtxMergedRender.SetTranslation(vCenter);
+            pBig->mpSecondLight = pSmall;
+            pSmall->mbMergedAway = true;
             bMerged = true;
+            break;
         }
     }
 
@@ -3203,7 +3272,7 @@ void cRendererDeferred::RenderLights_RenderBack()
         }
 
         //Set up matrix
-        SetModelViewMatrix(pLightData->m_mtxViewSpaceRender);
+        SetModelViewMatrix(pLightData->mpSecondLight ? pLightData->m_mtxMergedRender : pLightData->m_mtxViewSpaceRender);
 
         //Set vertex buffer
         //SetVertexBuffer(mpShapeSphereMedRes);
@@ -3218,7 +3287,7 @@ void cRendererDeferred::RenderLights_RenderBack()
         cDeferredLight *pSecondData = pLightData->mpSecondLight;
         if(pSecondData)
         {
-            lExtraFlags |= eFeature_Light_SecondLight;
+            lExtraFlags |= gvMergedLightVersionFlags[mlMergedLightVersion];
         }
         iGpuProgram *pProgram = SetupProgramAndTextures(pLightData, lExtraFlags);
 
@@ -3231,7 +3300,12 @@ void cRendererDeferred::RenderLights_RenderBack()
             pProgram->SetVec3f(kVar_avLightPos2, pSecondData->m_mtxViewSpaceRender.GetTranslation());
             pProgram->SetColor4f(kVar_avLightColor2, GetLightRenderColor(pSecond));
             pProgram->SetFloat(kVar_afInvLightRadius2, 1.0f / pSecond->GetRadius());
-            SetTexture(6, pSecond->GetFalloffMap());
+
+            const tFlag lVersionFlags = gvMergedLightVersionFlags[mlMergedLightVersion];
+            if((lVersionFlags & eFeature_Light_SecondLightSharedFalloff) == 0)
+            {
+                SetTexture((lVersionFlags & eFeature_Light_SecondLightUnit5) ? 5 : 6, pSecond->GetFalloffMap());
+            }
         }
 
         //Draw the light
@@ -4983,6 +5057,8 @@ namespace
         bool mbSpot;
         bool mbShadow;
         bool mbShadowOccluded;
+        int mlMergedVersion;    //Two lights only: index in gvMergedLightVersionFlags
+        bool mbFirstLightLit;   //Two lights only: which of them is lit, the other one is black
     };
 
     //-----------------------------------------------------------------------
@@ -5828,6 +5904,7 @@ void cRendererDeferred::SetupLiteNormals()
     }
 
     //Some drivers (Radeon 9550) get certain light shaders wrong, so check this one too
+    const int lPrevMergedLightVersion = mlMergedLightVersion;
     if(RunLightShaderSelfTest(msActiveLightFragShader, true, false, NULL, NULL, true))
     {
         mbLiteNormalsActive = true;
@@ -5836,6 +5913,7 @@ void cRendererDeferred::SetupLiteNormals()
     else
     {
         Warning("Lite normals: off (failed the self-test), lights ignore which way surfaces face\n");
+        mlMergedLightVersion = lPrevMergedLightVersion; //That test was for the shader with normals
     }
 }
 
@@ -6023,6 +6101,7 @@ tString cRendererDeferred::SelectLightFragShader()
 {
     mbLiteLightShader = false;
     mbLightShadowsDisabled = false;
+    mlMergedLightVersion = 0;
 
     bool bLiteExists = mpResources->GetFileSearcher()->GetFilePath(msLiteLightFragShader) != _W("");
 
@@ -6151,7 +6230,14 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
         {"point+inside",              eFeature_Light_DivideInFrag,                                                         false, false, false, false},
         {"spot",                      eFeature_Light_SpotLight,                                                            false, true,  false, false},
         {"spot+specular",             eFeature_Light_SpotLight | eFeature_Light_Specular,                                  true,  true,  false, false},
-        {"point+second light",        eFeature_Light_SecondLight,                                                          false, false, false, false},
+        {"two lights, second lit",               gvMergedLightVersionFlags[0],                                             false, false, false, false, 0, false},
+        {"two lights, first lit",                gvMergedLightVersionFlags[0],                                             false, false, false, false, 0, true },
+        {"two lights (unit 5), second lit",      gvMergedLightVersionFlags[1],                                             false, false, false, false, 1, false},
+        {"two lights (unit 5), first lit",       gvMergedLightVersionFlags[1],                                             false, false, false, false, 1, true },
+        {"two lights (depth first), second lit", gvMergedLightVersionFlags[2],                                             false, false, false, false, 2, false},
+        {"two lights (depth first), first lit",  gvMergedLightVersionFlags[2],                                             false, false, false, false, 2, true },
+        {"two lights (shared falloff), second lit", gvMergedLightVersionFlags[3],                                          false, false, false, false, 3, false},
+        {"two lights (shared falloff), first lit",  gvMergedLightVersionFlags[3],                                          false, false, false, false, 3, true },
         {"spot+gobo",                 eFeature_Light_SpotLight | eFeature_Light_Gobo,                                     false, false, false, false},
         {"spot+shadow",               eFeature_Light_SpotLight | eFeature_Light_ShadowMap,                                 false, true,  true,  false},
         {"spot+shadow (occluded)",    eFeature_Light_SpotLight | eFeature_Light_ShadowMap,                                 false, true,  true,  true },
@@ -6321,6 +6407,12 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
     // Run the tests
     bool bAllPassed = bBufferOk;
     bool bBasePassed = bBufferOk;
+    bool bMergedTested = false;
+    bool vMergedPassed[kMergedLightVersionNum];
+    for(int i = 0; i < kMergedLightVersionNum; ++i)
+    {
+        vMergedPassed[i] = true;
+    }
     if(bBufferOk == false)
     {
         Warning("  Light self-test: could not create test frame buffer, test is inconclusive.\n");
@@ -6356,6 +6448,7 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
 
         tString sReason = "";
         bool bPassed = true;
+        bool bRendered = false;
 
         //Lite normals: test the variants used in game. Spotlights and lights the camera is
         //inside of divide in the fragment shader.
@@ -6369,7 +6462,7 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
         {
             sReason = "program does not compile/link";
             bPassed = false;
-            if(apCompiled && bGobo == false)
+            if(apCompiled && bGobo == false && bSecondLight == false)
             {
                 *apCompiled = false;
             }
@@ -6416,16 +6509,17 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
                 pProgram->SetFloat(kVar_afInvLightRadius, 1.0f / kLT_LightRadius);
                 pProgram->SetFloat(kVar_afNegFarPlane, -kLT_FarPlane);
                 pProgram->SetFloat(kVar_afFalloff, 1.0f);
-                //Second light: the first one is black and the second one is the normal test light,
+                //Second light: one light is black and the other one is the normal test light,
                 //so the result must match the plain point light.
                 if(bSecondLight)
                 {
-                    if(bPerturb == false)
+                    float fColor2 = test.mbFirstLightLit ? 0.0f : kLT_LightColor;
+                    if(bPerturb == false && test.mbFirstLightLit == false)
                     {
                         pProgram->SetVec4f(kVar_avLightColor, 0.0f, 0.0f, 0.0f, 0.0f);
                     }
                     pProgram->SetVec3f(kVar_avLightPos2, vLightPos[0], vLightPos[1], vLightPos[2]);
-                    pProgram->SetVec4f(kVar_avLightColor2, kLT_LightColor, kLT_LightColor, kLT_LightColor, 1.0f);
+                    pProgram->SetVec4f(kVar_avLightColor2, fColor2, fColor2, fColor2, 1.0f);
                     pProgram->SetFloat(kVar_afInvLightRadius2, 1.0f / kLT_LightRadius);
                     mpLowLevelGraphics->SetTexture(6, pFalloffTex);
                 }
@@ -6474,6 +6568,7 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
                 }
             }
             pProgram->UnBind();
+            bRendered = bPassed;
 
             ////////////////////
             // Check
@@ -6500,6 +6595,11 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
             }
         }
 
+        if(bSecondLight)
+        {
+            bMergedTested = true;
+        }
+
         if(bPassed)
         {
             Log("  Light self-test '%s' [%s]: passed\n", asFragShader.c_str(), test.msName);
@@ -6507,11 +6607,20 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
         else
         {
             Warning("  Light self-test '%s' [%s]: FAILED - %s\n", asFragShader.c_str(), test.msName, sReason.c_str());
+            if(bRendered)
+            {
+                //All values, they show what the driver got wrong (e.g. a texture stuck on one pixel)
+                tString sCells = "";
+                for(int c = 0; c < kLT_CellNum; ++c)
+                {
+                    sCells += " " + cString::ToString((int)(LTCellValue(&vResult[0][0], c) + 0.5f));
+                }
+                Log("   cells:%s\n", sCells.c_str());
+            }
             if(bSecondLight)
             {
-                //Not a reason to drop the shader, only the light merging
-                Warning("  Merging nested inside lights is off (second light failed the self-test)\n");
-                mbMergeInsideLights = false;
+                //Not a reason to drop the shader, only this version of the light merging
+                vMergedPassed[test.mlMergedVersion] = false;
                 continue;
             }
             if(bGobo)
@@ -6526,6 +6635,30 @@ bool cRendererDeferred::RunLightShaderSelfTest(const tString& asFragShader, bool
             {
                 bBasePassed = false;
             }
+        }
+    }
+
+    ///////////////////////////
+    // Use the first version of the two light shader that works
+    if(bMergedTested)
+    {
+        mlMergedLightVersion = -1;
+        for(int i = 0; i < kMergedLightVersionNum; ++i)
+        {
+            if(vMergedPassed[i])
+            {
+                mlMergedLightVersion = i;
+                break;
+            }
+        }
+
+        if(mlMergedLightVersion >= 0)
+        {
+            Log("  Merging inside lights: using the '%s' shader version\n", gvMergedLightVersionNames[mlMergedLightVersion]);
+        }
+        else
+        {
+            Warning("  Merging inside lights is off (no shader version passed the self-test)\n");
         }
     }
 
