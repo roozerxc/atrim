@@ -186,6 +186,10 @@ extern CRITICAL_SECTION g_mutex;
 ALCcontext	*g_pContextList = NULL;
 ALCuint		g_ulContextCount = 0;
 
+// OpenALWin: the Context being mixed, and the thread doing it (0 = none), see SetMixContext
+static ALCcontext		*g_pMixContext = NULL;
+static volatile DWORD	g_dwMixThreadID = 0;
+
 // Context Error
 static ALCenum g_eLastContextError = ALC_NO_ERROR;
 
@@ -259,6 +263,21 @@ ALCvoid SuspendContext(ALCcontext *pContext)
 ALCvoid ProcessContext(ALCcontext *pContext)
 {
 	LeaveCriticalSection(&g_mutex);
+}
+
+
+/*
+	SetMixContext
+
+	OpenALWin: makes a Context the current one for the calling thread only, until called with NULL.
+	The software mixer reads the Sources with al* functions, which use the current Context. That is another
+	one than the Context being mixed when two Devices are open, and the Sources are not found in it.
+	Only call this between SuspendContext and ProcessContext.
+*/
+ALCvoid SetMixContext(ALCcontext *pContext)
+{
+	g_pMixContext = pContext;
+	g_dwMixThreadID = pContext ? GetCurrentThreadId() : 0;
 }
 
 
@@ -1174,6 +1193,9 @@ ALCAPI ALCcontext* ALCAPIENTRY alcCreateContext(ALCdevice *device, const ALCint 
 
 		if (!bDeviceHasContext)
 		{
+			// OpenALWin: locked, the mixer of another Device can be going through the list
+			SuspendContext(NULL);
+
 			if (!g_pContextList)
 			{
 				g_pContextList = malloc(sizeof(ALCcontext));
@@ -1207,6 +1229,8 @@ ALCAPI ALCcontext* ALCAPIENTRY alcCreateContext(ALCdevice *device, const ALCint 
 					ALContext=ALContext->next;
 				}
 			}
+
+			ProcessContext(NULL);
 
 			// Check for Voice Count attributes
 			if (attrList)
@@ -1303,6 +1327,10 @@ ALCAPI ALCvoid ALCAPIENTRY alcDestroyContext(ALCcontext *context)
 ALCAPI ALCcontext * ALCAPIENTRY alcGetCurrentContext(ALCvoid)
 {
 	ALCcontext *pContext = NULL;
+
+	// OpenALWin: the mixer works on its own Context (only this thread can have set its own ID)
+	if (g_dwMixThreadID == GetCurrentThreadId())
+		return g_pMixContext;
 
 	pContext = g_pContextList;
 	while ((pContext) && (!pContext->InUse))
@@ -2094,6 +2122,8 @@ DWORD WINAPI ThreadProc(LPVOID lpParameter)
 		if ((msg.message==WOM_DONE)&&(!pDevice->bWaveShutdown))
 		{
 			// See if there is a Context using the WaveOut Device
+			// (OpenALWin: locked, a second Device's Context can be created or destroyed meanwhile)
+			SuspendContext(NULL);
 			pContext = g_pContextList;
 			while (pContext)
 			{
@@ -2106,14 +2136,13 @@ DWORD WINAPI ThreadProc(LPVOID lpParameter)
 			WaveHdr=((LPWAVEHDR)msg.lParam);
 			if (pContext)
 			{
-				SuspendContext(pContext);
 				aluMixData(pContext,WaveHdr->lpData,WaveHdr->dwBufferLength,pContext->Format);
-				ProcessContext(pContext);
 			}
 			else
 			{
 				memset(WaveHdr->lpData,0,WaveHdr->dwBufferLength);
 			}
+			ProcessContext(NULL);
 			
 			waveOutWrite(pDevice->hWaveHandle,WaveHdr,sizeof(WAVEHDR));
 			pDevice->lWaveBuffersCommitted++;
@@ -2138,7 +2167,7 @@ DWORD WINAPI ThreadProc(LPVOID lpParameter)
 */
 static void CALLBACK DirectSoundProc(UINT uID,UINT uReserved,DWORD_PTR dwUser,DWORD_PTR dwReserved1,DWORD_PTR dwReserved2)
 {
-	static DWORD OldWriteCursor=0;
+	DWORD OldWriteCursor;
 	DWORD PlayCursor,WriteCursor;
 	BYTE *WritePtr1,*WritePtr2;
 	DWORD WriteCnt1,WriteCnt2;
@@ -2148,11 +2177,11 @@ static void CALLBACK DirectSoundProc(UINT uID,UINT uReserved,DWORD_PTR dwUser,DW
 	DWORD BytesPlayed;
 	HRESULT DSRes;
 
-	pContext = alcGetCurrentContext();
-	SuspendContext(pContext);
+	SuspendContext(NULL);
 
 	// Get Device pointer from dwUser data
 	pDevice = (ALCdevice *)dwUser;
+	OldWriteCursor = pDevice->ulDSOldWriteCursor;
 
 	// See if there is a Context using this Device
 	pContext = g_pContextList;
@@ -2206,7 +2235,7 @@ static void CALLBACK DirectSoundProc(UINT uID,UINT uReserved,DWORD_PTR dwUser,DW
 	}
 	
 	// Update old write cursor location
-	OldWriteCursor=((OldWriteCursor+BytesPlayed)%OUTPUT_BUFFER_SIZE);
+	pDevice->ulDSOldWriteCursor=((OldWriteCursor+BytesPlayed)%OUTPUT_BUFFER_SIZE);
 
 	ProcessContext(pContext);
 }
@@ -2234,8 +2263,7 @@ void CALLBACK DirectSound3DProc(UINT uID, UINT uMsg, DWORD_PTR dwUser, DWORD_PTR
 	ALCcontext *pContext;
 	ALbufferlistitem *ALBufferListItem;
 
-	pContext = alcGetCurrentContext();
-	SuspendContext(pContext);
+	SuspendContext(NULL);
 
 	// Get Device pointer from dwUser data
 	pDevice = (ALCdevice *)dwUser;

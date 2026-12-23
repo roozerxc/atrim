@@ -359,6 +359,8 @@ ALUAPI ALvoid ALUAPIENTRY aluMixData(ALvoid *context,ALvoid *buffer,ALsizei size
 	{
 		ALContext=((ALCcontext *)context);
 		SuspendContext(ALContext);
+		// OpenALWin: not always the current Context, a second Device can be open
+		SetMixContext(ALContext);
 
 	//Save FPU state
 	fpuState=_controlfp(0,0);
@@ -422,6 +424,8 @@ ALUAPI ALvoid ALUAPIENTRY aluMixData(ALvoid *context,ALvoid *buffer,ALsizei size
 						//Compute 18.14 fixed point step
 						increment=aluF2L(Pitch*(1L<<FRACTIONBITS));
 						if (increment > (MAX_PITCH<<FRACTIONBITS)) increment=(MAX_PITCH<<FRACTIONBITS);
+						// OpenALWin: a (nearly) zero pitch rounds to 0, which is divided by below
+						if (increment < 1) increment=1;
 						//Figure out how many samples we can mix.
 						//Pitch must be <= 4 (the number below !)
 						DataSize64=DataSize+MAX_PITCH;
@@ -588,6 +592,7 @@ ALUAPI ALvoid ALUAPIENTRY aluMixData(ALvoid *context,ALvoid *buffer,ALsizei size
 		}
 
 		Error=alGetError();
+		SetMixContext(NULL);
 		ProcessContext(ALContext);
 
 	//Restore FPU rounding mode

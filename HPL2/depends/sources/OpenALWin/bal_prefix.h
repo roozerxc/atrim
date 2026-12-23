@@ -145,6 +145,7 @@
 #define SetNonEAXSourceLevels           bal_SetNonEAXSourceLevels
 #define SetSourceLevel                  bal_SetSourceLevel
 #define SuspendContext                  bal_SuspendContext
+#define SetMixContext                   bal_SetMixContext
 #define ThreadProc                      bal_ThreadProc
 #define ULongInRange                    bal_ULongInRange
 #define UpdateContext                   bal_UpdateContext

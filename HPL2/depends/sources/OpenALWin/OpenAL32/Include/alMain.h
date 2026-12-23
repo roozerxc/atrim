@@ -71,6 +71,7 @@ typedef struct ALCdevice_struct
 	LPDIRECTSOUNDBUFFER		DSpbuffer;
 	LPDIRECTSOUNDBUFFER		DSsbuffer;
 	MMRESULT				ulDSTimerID;
+	DWORD					ulDSOldWriteCursor;	// OpenALWin: was a static in DirectSoundProc, shared by all devices
 
 	// DirectSound3D Device
 	LPDIRECTSOUND3DLISTENER lpDS3DListener;
@@ -140,6 +141,7 @@ extern "C"
 #endif
 
 ALCvoid SuspendContext(ALCcontext *context);
+ALCvoid SetMixContext(ALCcontext *context);
 ALCvoid ProcessContext(ALCcontext *context);
 
 #ifdef __cplusplus
