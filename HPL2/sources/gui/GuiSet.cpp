@@ -1149,11 +1149,12 @@ bool cGuiSet::IsValidWidget(iWidget* apWidget)
 
 cGuiPopUpMessageBox *cGuiSet::CreatePopUpMessageBox(    const tWString& asLabel, const tWString& asText,
         const tWString& asButton1, const tWString& asButton2,
-        void *apCallbackObject, tGuiCallbackFunc apCallback)
+        void *apCallbackObject, tGuiCallbackFunc apCallback,
+        const tWString& asButton3)
 {
     cGuiPopUpMessageBox* pMessageBox = hplNew( cGuiPopUpMessageBox, (this, asLabel, asText,
                                        asButton1, asButton2,
-                                       apCallbackObject, apCallback) );
+                                       apCallbackObject, apCallback, asButton3) );
 
     return pMessageBox;
 }

@@ -16,7 +16,8 @@ public:
     cGuiPopUpMessageBox(cGuiSet *apSet,
                         const tWString& asLabel, const tWString& asText,
                         const tWString& asButton1, const tWString& asButton2,
-                        void *apCallbackObject, tGuiCallbackFunc apCallback);
+                        void *apCallbackObject, tGuiCallbackFunc apCallback,
+                        const tWString& asButton3 = _W(""));
     virtual ~cGuiPopUpMessageBox();
 
 protected:
@@ -27,7 +28,9 @@ protected:
     kGuiCallbackDeclarationEnd(GamepadButtonPress);
 #endif
 
-    cWidgetButton *mvButtons[2];
+    static const int kMaxButtons = 3;
+
+    cWidgetButton *mvButtons[kMaxButtons];    // NULL when not used
     cWidgetLabel *mpLabel;
 
     void *mpCallbackObject;

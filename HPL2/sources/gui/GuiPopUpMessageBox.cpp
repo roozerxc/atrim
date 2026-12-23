@@ -49,7 +49,8 @@ static tWString ReplaceLineBreakTags(const tWString& asText)
 cGuiPopUpMessageBox::cGuiPopUpMessageBox(cGuiSet *apSet,
         const tWString& asLabel, const tWString& asText,
         const tWString& asButton1, const tWString& asButton2,
-        void *apCallbackObject, tGuiCallbackFunc apCallback)
+        void *apCallbackObject, tGuiCallbackFunc apCallback,
+        const tWString& asButton3)
     : iGuiPopUp(apSet, false, 0)
 {
     //////////////////////////
@@ -100,7 +101,15 @@ cGuiPopUpMessageBox::cGuiPopUpMessageBox(cGuiSet *apSet,
         fWindowMinLength = fTextWidth;
     }
 
-    float fWindowWidth = fWindowMinLength + 40 > 200 ? fWindowMinLength + 40 : 200;
+    //Buttons are 80 wide with 20 between them
+    int lButtonNum = asButton2 == _W("") ? 1 : (asButton3 == _W("") ? 2 : 3);
+    float fButtonsWidth = (float)(lButtonNum * 80 + (lButtonNum - 1) * 20);
+
+    float fWindowWidth = cMath::Max(fWindowMinLength + 40, 200.0f);
+    if(fButtonsWidth + 20 > fWindowWidth)
+    {
+        fWindowWidth = fButtonsWidth + 20;
+    }
 
     float fWindowHeight = 90 + pFont->mvSize.y + fExtraHeight;
 
@@ -114,39 +123,30 @@ cGuiPopUpMessageBox::cGuiPopUpMessageBox(cGuiSet *apSet,
 
     //////////////////////////
     // Buttons
-    if(asButton2 == _W(""))
+    const tWString vButtonTexts[kMaxButtons] = { asButton1, asButton2, asButton3 };
+    vPos = cVector3f(fWindowWidth / 2 - fButtonsWidth / 2, 50 + pFont->mvSize.y + fExtraHeight, 1);
+    for(int i = 0; i < kMaxButtons; ++i)
     {
-        vPos = cVector3f(fWindowWidth / 2 - 40, 50 + pFont->mvSize.y + fExtraHeight, 1);
-        mvButtons[0] = mpSet->CreateWidgetButton(vPos, cVector2f(80, 30), asButton1, mpWindow);
-        mvButtons[0]->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(ButtonPress));
-#if USE_GAMEPAD
-        mvButtons[0]->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(GamepadButtonPress));
-#endif
-        mvButtons[0]->SetGlobalUIInputListener(true);
+        mvButtons[i] = NULL;
+        if(i >= lButtonNum)
+        {
+            continue;
+        }
 
-        mvButtons[1] = NULL;
-    }
-    else
-    {
-        vPos = cVector3f(fWindowWidth / 2 - (80 * 2 + 20) / 2, 50 + pFont->mvSize.y + fExtraHeight, 1);
-        mvButtons[0] = mpSet->CreateWidgetButton(vPos, cVector2f(80, 30), asButton1, mpWindow);
-        mvButtons[0]->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(ButtonPress));
+        mvButtons[i] = mpSet->CreateWidgetButton(vPos, cVector2f(80, 30), vButtonTexts[i], mpWindow);
+        mvButtons[i]->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(ButtonPress));
 #if USE_GAMEPAD
-        mvButtons[0]->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(GamepadButtonPress));
+        mvButtons[i]->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(GamepadButtonPress));
 #endif
-        mvButtons[0]->SetGlobalUIInputListener(true);
+        mvButtons[i]->SetGlobalUIInputListener(true);
+
+        if(i > 0)
+        {
+            mvButtons[i - 1]->SetFocusNavigation(eUIArrow_Right, mvButtons[i]);
+            mvButtons[i]->SetFocusNavigation(eUIArrow_Left, mvButtons[i - 1]);
+        }
 
         vPos.x += 80 + 20;
-        mvButtons[1] = mpSet->CreateWidgetButton(vPos, cVector2f(80, 30), asButton2, mpWindow);
-        mvButtons[1]->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(ButtonPress));
-#if USE_GAMEPAD
-        mvButtons[1]->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(GamepadButtonPress));
-#endif
-        mvButtons[1]->SetGlobalUIInputListener(true);
-
-        mvButtons[0]->SetFocusNavigation(eUIArrow_Right, mvButtons[1]);
-        mvButtons[1]->SetFocusNavigation(eUIArrow_Left, mvButtons[0]);
-
     }
 
     SetUpDefaultFocus(mvButtons[0]);
@@ -166,13 +166,12 @@ cGuiPopUpMessageBox::cGuiPopUpMessageBox(cGuiSet *apSet,
 
 cGuiPopUpMessageBox::~cGuiPopUpMessageBox()
 {
-    if(mvButtons[0])
+    for(int i = 0; i < kMaxButtons; ++i)
     {
-        mpSet->DestroyWidget(mvButtons[0]);
-    }
-    if(mvButtons[1])
-    {
-        mpSet->DestroyWidget(mvButtons[1]);
+        if(mvButtons[i])
+        {
+            mpSet->DestroyWidget(mvButtons[i]);
+        }
     }
     if(mpLabel)
     {
@@ -200,7 +199,14 @@ cGuiPopUpMessageBox::~cGuiPopUpMessageBox()
 
 bool cGuiPopUpMessageBox::ButtonPress(iWidget* apWidget, const cGuiMessageData& aData)
 {
-    int lButton = apWidget == mvButtons[0] ? 0 : 1;
+    int lButton = 0;
+    for(int i = 1; i < kMaxButtons; ++i)
+    {
+        if(mvButtons[i] && apWidget == mvButtons[i])
+        {
+            lButton = i;
+        }
+    }
 
     RunCallback(mpCallbackObject, mpCallback, apWidget, cGuiMessageData(lButton), true);
 
@@ -227,9 +233,16 @@ bool cGuiPopUpMessageBox::GamepadButtonPress(iWidget* apWidget, const cGuiMessag
         return false;
     }
 
-    if(aData.mlVal == eUIButton_Secondary && mvButtons[1])
+    // Secondary is the last button (No, or Cancel when there are three)
+    if(aData.mlVal == eUIButton_Secondary)
     {
-        apWidget = mvButtons[1];
+        for(int i = 1; i < kMaxButtons; ++i)
+        {
+            if(mvButtons[i])
+            {
+                apWidget = mvButtons[i];
+            }
+        }
     }
 
     // The button widget is not involved here, so its sound has to be played too

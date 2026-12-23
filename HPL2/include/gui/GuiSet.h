@@ -351,9 +351,11 @@ public:
 
     ////////////////////////////////////
     // Popup
+    // The callback gets the index of the pressed button. asButton3 is only used together with asButton2.
     cGuiPopUpMessageBox *CreatePopUpMessageBox(    const tWString& asLabel, const tWString& asText,
             const tWString& asButton1, const tWString& asButton2,
-            void *apCallbackObject, tGuiCallbackFunc apCallback);
+            void *apCallbackObject, tGuiCallbackFunc apCallback,
+            const tWString& asButton3 = _W(""));
 
     cGuiPopUpFilePicker *CreatePopUpSaveFilePicker( tWString &asFileName, const tWString &asCategory,
             const tWString &asFilter, const tWString &asStartPath, bool abShowHidden,
