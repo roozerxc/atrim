@@ -260,6 +260,7 @@ enum eGraphicCaps
     eGraphicCaps_ShaderModel_4,
 
     eGraphicCaps_OGL_ATIFragmentShader,
+    eGraphicCaps_ATIShadowMapWorkaround,  //Old ATI drivers: shadow maps need a color target and nearest filter
 
     eGraphicCaps_MaxColorRenderTargets,
 

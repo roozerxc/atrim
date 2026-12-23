@@ -658,6 +658,7 @@ void cLowLevelGraphicsSDL::SetupGL()
     Log("  Shader texture LOD: %d\n", GetCaps(eGraphicCaps_ShaderTextureLod));
 
     Log("  OGL ATIFragmentShader: %d\n", GetCaps(eGraphicCaps_OGL_ATIFragmentShader));
+    Log("  ATI shadow map workaround: %d\n", GetCaps(eGraphicCaps_ATIShadowMapWorkaround));
     {
         GLint lRed = 0, lGreen = 0, lBlue = 0, lAlpha = 0, lDepth = 0, lStencil = 0;
         glGetIntegerv(GL_RED_BITS, &lRed);
@@ -849,6 +850,11 @@ int cLowLevelGraphicsSDL::GetCaps(eGraphicCaps aType)
 
     case eGraphicCaps_OGL_ATIFragmentShader:
         return  GLEW_ATI_fragment_shader ? 1 : 0;
+
+    case eGraphicCaps_ATIShadowMapWorkaround:
+        //AMD drivers still have GL_ATI_fragment_shader today, so that alone also matches new cards.
+        //Cards and drivers with OpenGL 4 do not need the workaround.
+        return (GLEW_ATI_fragment_shader && !GLEW_VERSION_4_0) ? 1 : 0;
 
     case eGraphicCaps_MaxColorRenderTargets:
     {

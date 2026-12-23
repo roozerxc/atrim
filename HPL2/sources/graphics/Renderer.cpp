@@ -890,7 +890,7 @@ void iRenderer::CreateAndAddShadowMap(eShadowMapResolution aResolution, const cV
     pData->mpTexture->SetCompareFunc(eTextureCompareFunc_LessOrEqual);
 
     //Another hack to avoid ATI driver failure:
-    if(mpLowLevelGraphics->GetCaps(eGraphicCaps_OGL_ATIFragmentShader))
+    if(mpLowLevelGraphics->GetCaps(eGraphicCaps_ATIShadowMapWorkaround))
     {
         pData->mpTexture->SetFilter(eTextureFilter_Nearest);
     }
@@ -902,7 +902,7 @@ void iRenderer::CreateAndAddShadowMap(eShadowMapResolution aResolution, const cV
     pData->mpTexture->SetWrapSTR(eTextureWrap_ClampToEdge);
 
     //Hack to avoid ATI drier failure:
-    if(mpLowLevelGraphics->GetCaps(eGraphicCaps_OGL_ATIFragmentShader))
+    if(mpLowLevelGraphics->GetCaps(eGraphicCaps_ATIShadowMapWorkaround))
     {
         pData->mpTempDiffTexture = mpGraphics->CreateTexture(sName + "_TempDiff", eTextureType_2D, eTextureUsage_RenderTarget);
         pData->mpTempDiffTexture->CreateFromRawData(avSize, gbShadowMapAlphaTargetFails ? ePixelFormat_RGBA : ePixelFormat_Alpha, NULL);
