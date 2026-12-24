@@ -730,7 +730,18 @@ tWString cLuxSaveHandler::GetSaveName(const tWString &asPrefix)
         sMapName = "NULL";
     }
 
+    //Number of saves in the same second, so they don't replace each other
     cDate currentDate = cPlatform::GetDate();
+    if(currentDate != mLatestSaveDate)
+    {
+        mlSaveNameCount = 0;
+    }
+    else
+    {
+        mlSaveNameCount++;
+    }
+    mLatestSaveDate = currentDate;
+
     tWString sFileName =    asPrefix + _W("_") +
                             cString::To16Char(sMapName) + _W("_") +
                             cString::ToStringW(currentDate.year) + _W("_") +
@@ -741,16 +752,30 @@ tWString cLuxSaveHandler::GetSaveName(const tWString &asPrefix)
                             cString::ToStringW(currentDate.seconds) + _W("_") +
                             cString::ToStringW(mlSaveNameCount) +
                             _W(".sav");
-    mlSaveNameCount++;
-    if(mlSaveNameCount >= 100 || currentDate != mLatestSaveDate)
-    {
-        mlSaveNameCount = 0;
-    }
-
-    mLatestSaveDate = currentDate;
 
     return sFileName;
 }
+
+cLuxSaveHandler::tSaveFileAge cLuxSaveHandler::GetSaveFileAge(const cDate &aDate, const tWString &asFile)
+{
+    tSaveFileAge age;
+    age.first = aDate;
+
+    //The last 7 parts: year, month, day, hour, minute, second and number (see GetSaveName)
+    tWStringVec vParts;
+    tWString sSeparator = _W("_.");
+    cString::GetStringVecW(cString::SetFileExtW(asFile, _W("")), vParts, &sSeparator);
+    if(vParts.size() >= 7)
+    {
+        for(size_t i = vParts.size() - 7; i < vParts.size(); ++i)
+        {
+            age.second.push_back(cString::ToInt(cString::To8Char(vParts[i]).c_str(), 0));
+        }
+    }
+    return age;
+}
+
+//-----------------------------------------------------------------------
 
 void cLuxSaveHandler::DeleteOldestSaveFiles(const tWString &asFolder, int alMax)
 {
@@ -764,7 +789,7 @@ void cLuxSaveHandler::DeleteOldestSaveFiles(const tWString &asFolder, int alMax)
     size_t lLastSize = 0;
     while( (int)lstFiles.size() >= alMax && lLastSize != lstFiles.size())
     {
-        cDate oldestDate;
+        tSaveFileAge oldestDate;
         tWStringListIt oldestIt = lstFiles.end();
         tWString sOldestPath;
 
@@ -776,7 +801,7 @@ void cLuxSaveHandler::DeleteOldestSaveFiles(const tWString &asFolder, int alMax)
         {
             tWString sFile = *it;
             tWString sPath = asFolder + sFile;
-            cDate fileDate = cPlatform::FileCreationDate(sPath);
+            tSaveFileAge fileDate = GetSaveFileAge(cPlatform::FileCreationDate(sPath), sFile);
 
             //Log(" '%s' date: %s\n", cString::To8Char(sFile).c_str(), fileDate.ToString().c_str());
 
@@ -814,7 +839,7 @@ tWString cLuxSaveHandler::GetNewestSaveFile(const tWString &asFolder)
         return _W("");
     }
 
-    cDate newestDate;
+    tSaveFileAge newestDate;
     tWString sNewestFile;
     bool bFirst = true;
 
@@ -824,7 +849,7 @@ tWString cLuxSaveHandler::GetNewestSaveFile(const tWString &asFolder)
     {
         tWString sFile = *it;
         tWString sPath = asFolder + sFile;
-        cDate fileDate = cPlatform::FileModifiedDate(sPath);
+        tSaveFileAge fileDate = GetSaveFileAge(cPlatform::FileModifiedDate(sPath), sFile);
 
         if(bFirst || fileDate > newestDate)
         {

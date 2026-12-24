@@ -131,7 +131,7 @@ void cLuxMainMenu_LoadGame::OnSetActive(bool abX)
 
 //-----------------------------------------------------------------------
 
-typedef std::multimap<cDate, tWString, std::greater<cDate> > tLoadGameFileListMap;
+typedef std::multimap<cLuxSaveHandler::tSaveFileAge, tWString, std::greater<cLuxSaveHandler::tSaveFileAge> > tLoadGameFileListMap;
 typedef tLoadGameFileListMap::iterator tLoadGameFileListMapIt;
 
 void cLuxMainMenu_LoadGame::PopulateSavedGameList()
@@ -156,7 +156,7 @@ void cLuxMainMenu_LoadGame::PopulateSavedGameList()
         tWString sPath = gpBase->msProfileSavePath + sSavedGameFile;
 
         cDate date = cPlatform::FileModifiedDate(sPath);
-        mapSortedFiles.insert(tLoadGameFileListMap::value_type(date, sSavedGameFile));
+        mapSortedFiles.insert(tLoadGameFileListMap::value_type(cLuxSaveHandler::GetSaveFileAge(date, sSavedGameFile), sSavedGameFile));
     }
 
     /////////////////////////////////

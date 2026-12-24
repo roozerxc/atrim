@@ -82,6 +82,11 @@ public:
 
     tWString GetProperSaveName(const tWString& asFile);
 
+    //Order of save files, a newer file is greater. File dates only have whole seconds and two saves
+    //can be written in the same second, then the date and number in the name decide.
+    typedef std::pair<cDate, std::vector<int> > tSaveFileAge;
+    static tSaveFileAge GetSaveFileAge(const cDate &aDate, const tWString &asFile);
+
     cLuxSaveHandlerThreadClass *GetThreadClass()
     {
         return &mSaveHandlerThreadClass;
