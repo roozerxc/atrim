@@ -506,6 +506,8 @@ void cLuxPlayerHands::CreateWorldEntities(cLuxMap *apMap)
     //////////////////////////
     // Create the hand entity
     CreateHandEntity(apMap);
+
+    PreloadLantern(apMap);
 }
 
 void cLuxPlayerHands::DestroyWorldEntities(cLuxMap *apMap)
@@ -1043,6 +1045,35 @@ void cLuxPlayerHands::CreateAndAttachHandObject(cLuxMap *apMap, iLuxHandObject *
     apHandObject->SetSetEntitiesVisible(true);
 
     mfHandObjectAlpha = 0;
+}
+
+//-----------------------------------------------------------------------
+
+//Loads the mesh, materials and textures of the lantern with the map. They took a third of a
+//second on slow computers the first time the lantern was drawn.
+void cLuxPlayerHands::PreloadLantern(cLuxMap *apMap)
+{
+    const tString& sName = mpPlayer->GetHelperLantern()->GetCurrentLantern();
+
+    //Not an error here, a mod without a lantern can leave the file out
+    if(gpBase->mpEngine->GetResources()->GetFileSearcher()->GetFilePath("/models/hand_objects/" + sName + "/" + sName + ".ho") == _W(""))
+    {
+        return;
+    }
+
+    iLuxHandObject *pLantern = GetHandObject(sName);
+    if(pLantern == NULL || pLantern->IsMeshLoaded() || pLantern->GetMeshEntity())
+    {
+        return;
+    }
+
+    mpHandObjectLoader->SetHandObject(pLantern);
+    {
+        cLuxCustomStoryHandFilesScope storyFilesFirst;
+        pLantern->CreateEntity(apMap);
+    }
+    //Only the entity, the mesh stays loaded
+    pLantern->DestroyEntity(apMap);
 }
 
 //-----------------------------------------------------------------------

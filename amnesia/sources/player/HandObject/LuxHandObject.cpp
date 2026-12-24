@@ -179,9 +179,9 @@ void iLuxHandObject::CreateEntity(cLuxMap *apMap)
         mpMeshEntity->SetMatrix(m_mtxOffset);
         mpMeshEntity->SetRenderFlagBit(eRenderableFlag_ShadowCaster, false);
         mpMeshEntity->SetRenderFlagBit(eRenderableFlag_VisibleInReflection, false);
-    }
 
-    ImplementedCreateEntity(apMap);
+        ImplementedCreateEntity(apMap);
+    }
 }
 
 //-----------------------------------------------------------------------

@@ -136,6 +136,7 @@ private:
     void CreateHandEntity(cLuxMap *apMap);
     void DestroyHandEntity(cLuxMap *apMap);
     void CreateAndAttachHandObject(cLuxMap *apMap, iLuxHandObject *apHandObject);
+    void PreloadLantern(cLuxMap *apMap);
     void HideAllHandObjects();
 
     void UpdatePlayerHandsPos(double adFixedDelta);

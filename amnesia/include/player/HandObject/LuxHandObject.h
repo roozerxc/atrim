@@ -80,6 +80,12 @@ public:
         return mType;
     }
 
+    //The mesh is kept from the first use until Reset, so drawing it again loads nothing.
+    bool IsMeshLoaded()
+    {
+        return mpMesh != NULL;
+    }
+
     cMeshEntity *GetMeshEntity()
     {
         return mpMeshEntity;
