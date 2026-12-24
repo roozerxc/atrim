@@ -1981,6 +1981,17 @@ void cLuxBase::CollectPlayedSounds()
 
 //-----------------------------------------------------------------------
 
+void cLuxBase::ReleasePreloadedFiles()
+{
+    for(size_t i = 0; i < mvPreloadedResources.size(); ++i)
+    {
+        mvPreloadedResources[i]->DecUserCount();
+    }
+    mvPreloadedResources.clear();
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxBase::PinCommonSounds()
 {
     ////////////////////////////
@@ -2037,6 +2048,8 @@ void cLuxBase::PreloadMapSounds(const tString& asMapName)
     CollectPlayedSounds();
     msSoundPreloadMap = asMapName;
 
+    ReleasePreloadedFiles();
+
     if(mpConfigHandler->mbSoundPreload == false)
     {
         return;
@@ -2060,8 +2073,12 @@ void cLuxBase::PreloadMapSounds(const tString& asMapName)
         {
             continue;
         }
-        if(pSoundManager->CreateSoundData(*it, false))
+        iSoundData *pData = pSoundManager->CreateSoundData(*it, false);
+        if(pData)
         {
+            //The extra user keeps it from being freed by the clean up after loading a save
+            pData->IncUserCount();
+            mvPreloadedResources.push_back(pData);
             ++lCount;
         }
     }

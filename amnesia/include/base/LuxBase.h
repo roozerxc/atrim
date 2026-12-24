@@ -140,6 +140,8 @@ public:
 
     //Sounds each map played (sound_preload_list.txt), loaded with the map next time.
     void PreloadMapSounds(const tString& asMapName);
+    //Lets the files preloaded for the map be freed.
+    void ReleasePreloadedFiles();
     void SaveSoundPreloadList();
 
     void Run();
@@ -347,6 +349,7 @@ public:
     void PinCommonSounds();
     void LoadSoundPreloadList();
     void CollectPlayedSounds();
+    std::vector<iResourceBase *> mvPreloadedResources;
     tWString msProfileSavePath;
     tWString msMainProfileSavePath;
     tWString msProfileName;

@@ -294,6 +294,7 @@ void cLuxMapHandler::Reset()
     gpBase->mpSaveHandler->GetThreadClass()->ProcessPendingSaves();
     mpSavedGame->Reset();
 
+    gpBase->ReleasePreloadedFiles();
     gpBase->mpHelpFuncs->CleanupData();
 
     DestroyDataCache();
@@ -732,11 +733,15 @@ void cLuxMapHandler::CheckMapChange(double adFixedDelta)
     //////////////////////////////////
     //Clean up
     // Must do this before OnEnter!
+    tString sNewMapName = FileToMapName(mMapChangeData.msMapFile);
+    if(mpCurrentMap->GetName() != sNewMapName)
+    {
+        gpBase->ReleasePreloadedFiles();
+    }
     gpBase->mpHelpFuncs->CleanupData();
 
     ///////////////////////
     // Load map
-    tString sNewMapName = FileToMapName(mMapChangeData.msMapFile);
     if(mpCurrentMap->GetName() != sNewMapName)
     {
         mpSavedGameMutex->Lock();
