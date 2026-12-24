@@ -102,6 +102,8 @@ cLuxPlayerHands::cLuxPlayerHands(cLuxPlayer *apPlayer) : iLuxPlayerHelper(apPlay
         mfSwayTimeConst = (fAgeSum / fWeightSum) / 60.0f;
     }
     mvSwayRotation = 0;
+    mvSwayLastTarget = 0;
+    mvSwaySmoothLag = 0;
     mbSwayValid = false;
 
     mpHandsMesh = NULL;
@@ -399,6 +401,9 @@ static float WrapAngleDelta(float afX)
     return afX;
 }
 
+//How long (in seconds) the hand sway is smoothed, see OnDraw.
+static const float kfSwaySmoothTime = 0.025f;
+
 void cLuxPlayerHands::OnDraw(double adFrameTime)
 {
     if(mpHandsEntity == NULL || cRenderInterpolation::IsEnabled() == false)
@@ -409,24 +414,23 @@ void cLuxPlayerHands::OnDraw(double adFrameTime)
     cCamera *pCam = mpPlayer->GetCamera();
     cVector3f vTarget = pCam->GetRenderPitchYawRoll();
 
-    float fDelta = (float)adFrameTime;
-    if(fDelta < 0)
-    {
-        fDelta = 0;
-    }
-    if(fDelta > 0.25f)
-    {
-        fDelta = 0.25f;
-    }
+    //The camera turned by the mouse movement between two mouse reads, so use that time.
+    float fDelta = cMath::Clamp((float)gpBase->mpEngine->GetInputFrameTime(), 0.0001f, 0.25f);
 
     if(mbSwayValid == false || mfSwayTimeConst <= 0)
     {
         mvSwayRotation = vTarget;
+        mvSwaySmoothLag = 0;
+        mvSwayLastTarget = vTarget;
         mbSwayValid = true;
     }
     else
     {
-        float fFollow = 1.0f - expf(-fDelta / mfSwayTimeConst);
+        //The camera turned evenly during the frame, not all at once at the start of it. fTurnLag is
+        //how much of this frame's turn the hands are still behind (exact for an even turn), so
+        //the sway does not change with the length of the frame.
+        float fOldLag = expf(-fDelta / mfSwayTimeConst);
+        float fTurnLag = (1.0f - fOldLag) * mfSwayTimeConst / fDelta;
         cVector3f vDiff(WrapAngleDelta(vTarget.x - mvSwayRotation.x),
                         WrapAngleDelta(vTarget.y - mvSwayRotation.y),
                         WrapAngleDelta(vTarget.z - mvSwayRotation.z));
@@ -434,15 +438,32 @@ void cLuxPlayerHands::OnDraw(double adFrameTime)
         if(cMath::Abs(vDiff.x) > kPi2f || cMath::Abs(vDiff.y) > kPi2f || cMath::Abs(vDiff.z) > kPi2f)
         {
             mvSwayRotation = vTarget;
+            mvSwaySmoothLag = 0;
         }
         else
         {
-            mvSwayRotation = vTarget - vDiff * (1.0f - fFollow);
+            cVector3f vTurn(WrapAngleDelta(vTarget.x - mvSwayLastTarget.x),
+                            WrapAngleDelta(vTarget.y - mvSwayLastTarget.y),
+                            WrapAngleDelta(vTarget.z - mvSwayLastTarget.z));
+
+            cVector3f vOldLag = vDiff - vTurn;
+            cVector3f vNewLag = vOldLag * fOldLag + vTurn * fTurnLag;
+            mvSwayRotation = vTarget - vNewLag;
+
+            //The mouse sends its movement in separate reports, so even in a steady turn some
+            //frames get more of them than others (or none). The camera shows that as it is, but
+            //the hands would shake on the screen from it. Smooth how far they are behind the
+            //camera, a steady turn still gives the same sway. (Same formula as above.)
+            float fSmoothTime = cMath::Min(kfSwaySmoothTime, mfSwayTimeConst);
+            float fSmoothOld = expf(-fDelta / fSmoothTime);
+            float fSmoothChange = (1.0f - fSmoothOld) * fSmoothTime / fDelta;
+            mvSwaySmoothLag = vNewLag - (vOldLag - mvSwaySmoothLag) * fSmoothOld - (vNewLag - vOldLag) * fSmoothChange;
         }
+        mvSwayLastTarget = vTarget;
     }
 
     cMatrixf mtxCam = cMath::MatrixRotate(vTarget, eEulerRotationOrder_ZXY);
-    cMatrixf mtxSway = cMath::MatrixRotate(mvSwayRotation, eEulerRotationOrder_ZXY);
+    cMatrixf mtxSway = cMath::MatrixRotate(vTarget - mvSwaySmoothLag, eEulerRotationOrder_ZXY);
     pCam->SetViewModelOffset(cMath::MatrixMul(mtxSway, mtxCam.GetTranspose()));
 }
 

@@ -209,6 +209,16 @@ public:
         return dFrameTime;
     }
 
+    /**
+     * Time between the last two per frame mouse reads. Not the same as GetFrameTime, which is
+     * measured before the logic ticks run: the mouse is read after them. Use this for things that
+     * depend on how fast the mouse moved.
+     */
+    double GetInputFrameTime()
+    {
+        return dInputFrameTime;
+    }
+
     double GetLogicTime()
     {
         return dLogicTime;
@@ -303,6 +313,9 @@ private:
 
     double dFrameTime;
     double dCurrentTime;
+
+    double dInputFrameTime;
+    double dLastInputTime;
 
     double dRenderAlpha;
 

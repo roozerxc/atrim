@@ -329,6 +329,8 @@ cEngine::cEngine(iLowLevelEngineSetup *apGameSetup, tFlag alHplSetupFlags, cEngi
     , dSpeedMul(1.0)
     , dFrameTime(0.0)
     , dCurrentTime(0.0)
+    , dInputFrameTime(0.0)
+    , dLastInputTime(0.0)
     , dRenderAlpha(0.0)
     , mlFrameRateLimit(0)
     , mdFrameLimitPeriod(0.0)
@@ -531,6 +533,8 @@ void cEngine::Run()
 
     // Should return seconds natively instead of SDL_GetTicks divided by 1000.
     dCurrentTime = cPlatform::GetApplicationTimeX();
+    dInputFrameTime = 0.0;
+    dLastInputTime = dCurrentTime;
 
     // Render interpolation works in fixed ticks
     cRenderInterpolation::SetFixedDelta(kFixedDelta);
@@ -704,10 +708,17 @@ void cEngine::Run()
 
         // Read the very latest mouse/input state right before drawing, so things
         // driven every frame (mouse look, GUI cursor) use input that is as fresh as possible.
+        //
+        // The time between two reads is measured here and not taken from dFrameTime, since frames
+        // that ran a tick read the mouse later (by the tick's CPU time) than frames that did not.
+        const double dInputTime = cPlatform::GetApplicationTimeX();
+        dInputFrameTime = std::min(std::max(0.0, dInputTime - dLastInputTime), kMaxFrameTime);
+        dLastInputTime = dInputTime;
+
         mpInput->FrameUpdate();
         {
             HPL_PROFILE_SCOPE("FrameInput");
-            mpUpdater->RunMessage(eUpdateableMessage_OnFrameInput, dFrameTime);
+            mpUpdater->RunMessage(eUpdateableMessage_OnFrameInput, dInputFrameTime);
         }
 
         START_TIMING(OnDraw)

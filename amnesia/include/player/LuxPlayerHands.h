@@ -177,6 +177,8 @@ private:
 
     float mfSwayTimeConst;
     cVector3f mvSwayRotation;
+    cVector3f mvSwayLastTarget;
+    cVector3f mvSwaySmoothLag;
     bool mbSwayValid;
 
     eLuxHandsState mHandState;
