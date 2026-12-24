@@ -1356,6 +1356,13 @@ void cLuxInputHandler::UpdateGameInput()
         gpBase->mpEngine->GetUpdater()->SetContainer("MainMenu");
     }
 
+    //Something above opened a menu. It has already drawn its background, so nothing may move
+    //the player or the camera anymore (the view would jump when the menu is closed).
+    if(mState != eLuxInputState_Game)
+    {
+        return;
+    }
+
     ////////////////////
     // Player or other
     if(gpBase->mpMessageHandler->IsPauseMessageActive())
@@ -1429,6 +1436,12 @@ void cLuxInputHandler::UpdateGamePlayerInput()
             {
                 gpBase->mpJournal->OpenLastReadText();
             }
+        }
+
+        //A menu was opened, see UpdateGameInput
+        if(mState != eLuxInputState_Game)
+        {
+            return;
         }
     }
 
@@ -1597,7 +1610,9 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 
     //When mouse look runs every frame (OnFrameInput) the tick only adds gamepad look,
     //but AddYaw/AddPitch are still called below so per tick effects (sanity sway) keep working.
-    if(FrameMouseLookActive() == false)
+    //If it ran last frame, the movement since the last tick is used already. That must be checked
+    //too, since something earlier in this tick can turn it off (e.g. a message that pauses).
+    if(FrameMouseLookActive() == false && mbFrameLookWasActive == false)
     {
         cVector2l vMouseRelPos = mpInput->GetMouse()->GetRelPosition();
         cVector2f vMouseRelPosFloat = cVector2f((float)vMouseRelPos.x, (float)vMouseRelPos.y) * mfMouseSensitivity;
