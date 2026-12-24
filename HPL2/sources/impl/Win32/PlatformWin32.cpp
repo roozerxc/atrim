@@ -322,6 +322,15 @@ void cPlatform::RemoveFile(const tWString& asFilePath)
 
 //-----------------------------------------------------------------------
 
+bool cPlatform::RenameFile(const tWString& asOldName, const tWString& asNewName)
+{
+    //Windows does not rename over an existing file
+    _wremove(asNewName.c_str());
+    return _wrename(asOldName.c_str(), asNewName.c_str()) == 0;
+}
+
+//-----------------------------------------------------------------------
+
 bool cPlatform::CloneFile(    const tWString& asSrcFileName, const tWString& asDestFileName,
                               bool abFailIfExists)
 {

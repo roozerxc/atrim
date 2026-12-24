@@ -113,12 +113,40 @@ void cLuxSaveHandlerThreadClass::ProcessPendingSaves()
             //Need to set saved maps before saving!
             pData->mpSavedMaps = gpBase->mpMapHandler->GetSavedMapCollection();
 
-            cSerializeClass::SaveToFile(pData, sFile, "SaveGame");
+            WriteSaveFile(pData, sFile);
 
             hplDelete(pData);
         }
     }
     pMutex->Unlock();
+}
+
+//-----------------------------------------------------------------------
+
+//Written to another name first, so a crash or power loss while saving
+//can't leave a broken file as the newest save.
+bool cLuxSaveHandlerThreadClass::WriteSaveFile(cLuxSaveGame_SaveData* apSaveData, const tWString& asFile)
+{
+    tWString sTempFile = cString::GetFilePathW(asFile) + _W("save_in_progress.tmp");
+
+    if(cSerializeClass::SaveToFile(apSaveData, sTempFile, "SaveGame") == false)
+    {
+        cPlatform::RemoveFile(sTempFile);
+        return false;
+    }
+
+    if(cPlatform::RenameFile(sTempFile, asFile) == false)
+    {
+        //Another program can be holding on to the new file (virus scanners)
+        bool bCopied = cPlatform::CloneFile(sTempFile, asFile, false);
+        cPlatform::RemoveFile(sTempFile);
+        if(bCopied == false)
+        {
+            Error("Could not write save file '%s'!\n", cString::To8Char(asFile).c_str());
+            return false;
+        }
+    }
+    return true;
 }
 
 //-----------------------------------------------------------------------
@@ -199,7 +227,7 @@ void cLuxSaveHandler::SaveGameToFile(const tWString& asFile, bool abSaveSnapshot
     else
     {
         pData->mpSavedMaps = gpBase->mpMapHandler->GetSavedMapCollection();
-        cSerializeClass::SaveToFile(pData, asFile, "SaveGame");
+        cLuxSaveHandlerThreadClass::WriteSaveFile(pData, asFile);
         hplDelete(pData);
     }
 

@@ -35,6 +35,8 @@ public:
 
     static bool FileExists(const tWString& asFileName);
     static void RemoveFile(const tWString& asFileName);
+    //Replaces asNewName if it exists.
+    static bool RenameFile(const tWString& asOldName, const tWString& asNewName);
     static bool CloneFile(const tWString& asSrcFileName, const tWString& asDestFileName,    bool abFailIfExists);
     static bool CreateFolder(const tWString& asPath);
     static bool RemoveFolder(const tWString& asPath, bool abDeleteAllFiles, bool abDeleteAllSubFolders);

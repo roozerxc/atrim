@@ -24,6 +24,8 @@ public:
 
     void ProcessPendingSaves();
 
+    static bool WriteSaveFile(cLuxSaveGame_SaveData* apSaveData, const tWString& asFile);
+
     void UpdateThread();
 
 protected:

@@ -4,6 +4,7 @@
 
 #include "system/LowLevelSystem.h"
 
+#include <stdio.h>
 #include <sys/stat.h>
 #include <dirent.h>
 #include <sys/param.h>
@@ -72,6 +73,13 @@ bool cPlatform::FileExists(const tWString& asFileName)
 void cPlatform::RemoveFile(const tWString& asFilePath)
 {
     int ret = unlink(cString::To8Char(asFilePath).c_str());
+}
+
+//-----------------------------------------------------------------------
+
+bool cPlatform::RenameFile(const tWString& asOldName, const tWString& asNewName)
+{
+    return rename(cString::To8Char(asOldName).c_str(), cString::To8Char(asNewName).c_str()) == 0;
 }
 
 //-----------------------------------------------------------------------
