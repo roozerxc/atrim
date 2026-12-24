@@ -56,6 +56,21 @@ typedef tOcclusionQueryObjectMap::iterator tOcclusionQueryObjectMapIt;
 
 //---------------------------------------------
 
+//Two queries (custom ID 0 and 1) of a source that were not done when their frame ended
+class cLateOcclusionPair
+{
+public:
+    void *mpSource;
+    iOcclusionQuery *mvQuery[2];    //NULL when the result is in mvSamples
+    int mvSamples[2];
+    int mlFrame;                    //Render frame that they belong to
+};
+
+typedef std::list<cLateOcclusionPair> tLateOcclusionPairList;
+typedef tLateOcclusionPairList::iterator tLateOcclusionPairListIt;
+
+//---------------------------------------------
+
 class cLightOcclusionPair
 {
 public:
@@ -117,6 +132,8 @@ public:
     void AssignOcclusionObject(iRenderer *apRenderer, void *apSource, int alCustomIndex, iVertexBuffer *apVtxBuffer, cMatrixf *apMatrix, bool abDepthTest);
     int RetrieveOcclusionObjectSamples(iRenderer *apRenderer, void *apSource, int alCustomIndex);
     bool TryRetrieveOcclusionObjectSamples(iRenderer *apRenderer, void *apSource, int alCustomIndex, int &alSamples);
+    void KeepLateOcclusionObjects(void *apSource);
+    bool RetrieveLateOcclusionPair(iRenderer *apRenderer, void *apSource, int &alSamples0, int &alSamples1, int &alFrame);
     void ClearOcclusionObjects(iRenderer *apRenderer);
     void WaitAndRetrieveAllOcclusionQueries(iRenderer *apRenderer);
 
@@ -132,6 +149,7 @@ public:
     int mlCurrentOcclusionObject;
     std::vector<cOcclusionQueryObject *> mvOcclusionObjectPool;
     tOcclusionQueryObjectMap m_setOcclusionObjects;
+    tLateOcclusionPairList mlstLateOcclusionPairs;  //Oldest first
 
     std::vector<cFogAreaRenderData> mvFogRenderData;
 
@@ -310,6 +328,17 @@ public:
      * \return false if the query result is not ready yet (alSamples is then not set).
      */
     bool TryRetrieveOcclusionObjectSamples(void *apSource, int alCustomIndex, int &alSamples);
+    /**
+     * The occlusion objects of this source (custom ID 0 and 1) are not thrown away if they are not
+     * done when the frame ends. Get them in a later frame with RetrieveLateOcclusionPair.
+     */
+    void KeepLateOcclusionObjects(void *apSource);
+    /**
+     * Gets the newest finished pair of an earlier frame, never waits for the GPU.
+     * \param alFrame The render frame that the results belong to.
+     * \return false if there is none.
+     */
+    bool RetrieveLateOcclusionPair(void *apSource, int &alSamples0, int &alSamples1, int &alFrame);
     /**
     * Retrieves number of samples for all active occlusion queries. It does not release the queries, but the values are gotten and stored in query.
     */

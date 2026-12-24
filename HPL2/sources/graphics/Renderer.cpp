@@ -182,6 +182,17 @@ cRenderSettings::~cRenderSettings()
 
     STLDeleteAll(mvOcclusionObjectPool);
 
+    for(tLateOcclusionPairListIt it = mlstLateOcclusionPairs.begin(); it != mlstLateOcclusionPairs.end(); ++it)
+    {
+        for(int i = 0; i < 2; ++i)
+        {
+            if(it->mvQuery[i])
+            {
+                hplDelete(it->mvQuery[i]);
+            }
+        }
+    }
+
     for(size_t i = 0; i < mvLightOcclusionPairs.size(); ++i)
     {
         if(mvLightOcclusionPairs[i].mpQuery)
@@ -279,6 +290,8 @@ void cRenderSettings::AssignOcclusionObject(iRenderer *apRenderer, void *apSourc
     pObject->mpVtxBuffer = apVtxBuffer;
     pObject->mpMatrix = apMatrix;
     pObject->mbDepthTest = abDepthTest;
+    pObject->mpSource = apSource;
+    pObject->mbKeepIfLate = false;
 
     m_setOcclusionObjects.insert(tOcclusionQueryObjectMap::value_type(apSource, pObject));
 
@@ -428,6 +441,55 @@ void cRenderSettings::WaitAndRetrieveAllOcclusionQueries(iRenderer *apRenderer)
 
 //-----------------------------------------------------------------------
 
+void cRenderSettings::KeepLateOcclusionObjects(void *apSource)
+{
+    std::pair<tOcclusionQueryObjectMapIt, tOcclusionQueryObjectMapIt> range = m_setOcclusionObjects.equal_range(apSource);
+    for(tOcclusionQueryObjectMapIt it = range.first; it != range.second; ++it)
+    {
+        it->second->mbKeepIfLate = true;
+    }
+}
+
+//-----------------------------------------------------------------------
+
+bool cRenderSettings::RetrieveLateOcclusionPair(iRenderer *apRenderer, void *apSource, int &alSamples0, int &alSamples1, int &alFrame)
+{
+    bool bFound = false;
+    for(tLateOcclusionPairListIt it = mlstLateOcclusionPairs.begin(); it != mlstLateOcclusionPairs.end(); )
+    {
+        if(it->mpSource != apSource)
+        {
+            ++it;
+            continue;
+        }
+
+        for(int i = 0; i < 2; ++i)
+        {
+            if(it->mvQuery[i] && it->mvQuery[i]->FetchResults())
+            {
+                it->mvSamples[i] = it->mvQuery[i]->GetSampleCount();
+                apRenderer->ReleaseOcclusionQuery(it->mvQuery[i]);
+                it->mvQuery[i] = NULL;
+            }
+        }
+
+        //Queries finish in order, so the newer ones are not done either
+        if(it->mvQuery[0] || it->mvQuery[1])
+        {
+            break;
+        }
+
+        alSamples0 = it->mvSamples[0];
+        alSamples1 = it->mvSamples[1];
+        alFrame = it->mlFrame;
+        bFound = true;
+        it = mlstLateOcclusionPairs.erase(it);
+    }
+    return bFound;
+}
+
+//-----------------------------------------------------------------------
+
 void cRenderSettings::ClearOcclusionObjects(iRenderer *apRenderer)
 {
     if(mbLog)
@@ -435,6 +497,56 @@ void cRenderSettings::ClearOcclusionObjects(iRenderer *apRenderer)
         Log(" Clearing occlusion queries i settings!\n");
     }
     m_setOcclusionObjects.clear();
+
+    ////////////////////////////
+    //Drop late pairs that nobody asked for (the source went out of view or was destroyed)
+    const int kMaxLateFrames = 8;
+    const int lFrame = iRenderer::GetRenderFrameCount();
+    for(tLateOcclusionPairListIt it = mlstLateOcclusionPairs.begin(); it != mlstLateOcclusionPairs.end(); )
+    {
+        if(lFrame >= it->mlFrame && lFrame - it->mlFrame <= kMaxLateFrames)
+        {
+            ++it;
+            continue;
+        }
+        for(int i = 0; i < 2; ++i)
+        {
+            if(it->mvQuery[i])
+            {
+                apRenderer->ReleaseOcclusionQuery(it->mvQuery[i]);
+            }
+        }
+        it = mlstLateOcclusionPairs.erase(it);
+    }
+
+    ////////////////////////////
+    //Keep pairs that were not done when they were asked for. They can be done by now, see
+    //WaitAndRetrieveAllOcclusionQueries. The two objects of a source are always added together.
+    for(int i = 0; i + 1 < mlCurrentOcclusionObject; ++i)
+    {
+        cOcclusionQueryObject *pObject0 = mvOcclusionObjectPool[i];
+        cOcclusionQueryObject *pObject1 = mvOcclusionObjectPool[i + 1];
+        if(pObject0->mbKeepIfLate == false || pObject0->mpSource != pObject1->mpSource ||
+                pObject0->mlCustomID != 0 || pObject1->mlCustomID != 1)
+        {
+            continue;
+        }
+
+        cLateOcclusionPair latePair;
+        latePair.mpSource = pObject0->mpSource;
+        latePair.mvQuery[0] = pObject0->mpQuery;
+        latePair.mvQuery[1] = pObject1->mpQuery;
+        latePair.mvSamples[0] = pObject0->mlSampleResults;
+        latePair.mvSamples[1] = pObject1->mlSampleResults;
+        latePair.mlFrame = lFrame;
+        mlstLateOcclusionPairs.push_back(latePair);
+
+        pObject0->mpQuery = NULL;
+        pObject1->mpQuery = NULL;
+    }
+
+    ////////////////////////////
+    //Release the rest
     for(int i = 0; i < mlCurrentOcclusionObject; ++i)
     {
         iOcclusionQuery *pQuery = mvOcclusionObjectPool[i]->mpQuery;
@@ -667,6 +779,16 @@ int iRenderer::RetrieveOcclusionObjectSamples(void *apSource, int alCustomIndex)
 bool iRenderer::TryRetrieveOcclusionObjectSamples(void *apSource, int alCustomIndex, int &alSamples)
 {
     return mpCurrentSettings->TryRetrieveOcclusionObjectSamples(this, apSource, alCustomIndex, alSamples);
+}
+
+void iRenderer::KeepLateOcclusionObjects(void *apSource)
+{
+    mpCurrentSettings->KeepLateOcclusionObjects(apSource);
+}
+
+bool iRenderer::RetrieveLateOcclusionPair(void *apSource, int &alSamples0, int &alSamples1, int &alFrame)
+{
+    return mpCurrentSettings->RetrieveLateOcclusionPair(this, apSource, alSamples0, alSamples1, alFrame);
 }
 
 bool iRenderer::IsRenderingReflection()

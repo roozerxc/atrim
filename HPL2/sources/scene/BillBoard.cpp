@@ -453,41 +453,42 @@ bool cBillboard::RetrieveOcculsionQuery(iRenderer *apRenderer)
         lMaxSamples = apRenderer->RetrieveOcclusionObjectSamples(this, 1);
     }
     ////////////////////////////
-    // Main view: waiting for the GPU here costs a lot on slow cards, so use this frame's
-    // results if both are in, otherwise the last complete pair if it is recent enough.
-    // Both values must always come from the same frame, mixing them makes the halo flicker
-    // or shine through walls.
+    // Main view: never wait for the GPU, that made the game hitch on slow cards. Use this
+    // frame's results if both are in, otherwise keep the queries and use the newest pair of an
+    // earlier frame. Both values must always come from the same frame, mixing them makes the
+    // halo flicker or shine through walls.
     else
     {
         const int lFrame = iRenderer::GetRenderFrameCount();
 
         int lNewSamples = 0;
         int lNewMaxSamples = 0;
+        int lNewFrame = lFrame;
         bool bGotSamples = apRenderer->TryRetrieveOcclusionObjectSamples(this, 0, lNewSamples);
         bool bGotMaxSamples = apRenderer->TryRetrieveOcclusionObjectSamples(this, 1, lNewMaxSamples);
         bool bGotBoth = bGotSamples && bGotMaxSamples;
-
-        //No usable earlier pair: first frame of the halo, or it was not rendered for a while
-        //(went out of view, room change, map load, menu...). The old view says nothing about
-        //the current one, so wait for the real result instead of guessing.
-        const int kMaxStaleFrames = 2;
-        bool bStale = mbHaloHasSamples == false ||
-                      lFrame - mlHaloSamplesFrame > kMaxStaleFrames ||
-                      lFrame < mlHaloSamplesFrame;
-
-        if(bGotBoth == false && bStale)
+        if(bGotBoth == false)
         {
-            lNewSamples = apRenderer->RetrieveOcclusionObjectSamples(this, 0);
-            lNewMaxSamples = apRenderer->RetrieveOcclusionObjectSamples(this, 1);
-            bGotBoth = true;
+            apRenderer->KeepLateOcclusionObjects(this);
+            bGotBoth = apRenderer->RetrieveLateOcclusionPair(this, lNewSamples, lNewMaxSamples, lNewFrame);
         }
 
-        if(bGotBoth)
+        if(bGotBoth && (mbHaloHasSamples == false || lNewFrame > mlHaloSamplesFrame || lFrame < mlHaloSamplesFrame))
         {
             mlHaloSamples = lNewSamples;
             mlHaloMaxSamples = lNewMaxSamples;
-            mlHaloSamplesFrame = lFrame;
+            mlHaloSamplesFrame = lNewFrame;
             mbHaloHasSamples = true;
+        }
+
+        //No usable pair: first frames of the halo, or it was not rendered for a while (went out
+        //of view, room change, map load, menu...). The old view says nothing about the current
+        //one, so leave the halo out until the first result is in, usually one or two frames.
+        const int kMaxStaleFrames = 6;
+        if(mbHaloHasSamples == false || lFrame - mlHaloSamplesFrame > kMaxStaleFrames || lFrame < mlHaloSamplesFrame)
+        {
+            SetHaloAlpha(0);
+            return false;
         }
 
         lSamples = mlHaloSamples;

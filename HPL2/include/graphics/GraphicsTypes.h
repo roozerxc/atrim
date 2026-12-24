@@ -801,7 +801,7 @@ class iVertexBuffer;
 class cOcclusionQueryObject
 {
 public:
-    cOcclusionQueryObject() : mpQuery(NULL), mpVtxBuffer(NULL), mpMatrix(NULL), mbDepthTest(false), mlSampleResults(0) {}
+    cOcclusionQueryObject() : mpQuery(NULL), mpVtxBuffer(NULL), mpMatrix(NULL), mbDepthTest(false), mlSampleResults(0), mpSource(NULL), mbKeepIfLate(false) {}
 
     int mlCustomID;
     iOcclusionQuery *mpQuery;
@@ -809,6 +809,8 @@ public:
     cMatrixf *mpMatrix;
     bool mbDepthTest;
     int mlSampleResults;
+    void *mpSource;
+    bool mbKeepIfLate;      //Not done when the frame ends: keep it for the next frames
 };
 
 //---------------------------------------
