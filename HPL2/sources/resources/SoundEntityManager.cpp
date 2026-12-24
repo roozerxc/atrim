@@ -7,6 +7,7 @@
 #include "system/LowLevelSystem.h"
 #include "sound/SoundHandler.h"
 #include "sound/SoundChannel.h"
+#include "resources/FileSearcher.h"
 #include "system/FrameProfiler.h"
 
 namespace hpl
@@ -43,7 +44,7 @@ cSoundEntityManager::~cSoundEntityManager()
 
 void cSoundEntityManager::Preload(const tString& asFile)
 {
-    cSoundEntityData *pData = CreateSoundEntity(asFile);
+    cSoundEntityData *pData = LoadSoundEntity(asFile);
     if(pData == NULL)
     {
         Warning("Couldn't preload sound entity '%s'\n", asFile.c_str());
@@ -55,7 +56,31 @@ void cSoundEntityManager::Preload(const tString& asFile)
 
 //-----------------------------------------------------------------------
 
+bool cSoundEntityManager::PreloadFile(const tString& asFile)
+{
+    //Not an error, the file can belong to another mod
+    if(mpFileSearcher->GetFilePath(cString::SetFileExt(asFile, "snt")) == _W(""))
+    {
+        return false;
+    }
+    return LoadSoundEntity(asFile) != NULL;
+}
+
+//-----------------------------------------------------------------------
+
 cSoundEntityData *cSoundEntityManager::CreateSoundEntity(const tString& asName)
+{
+    cSoundEntityData *pData = LoadSoundEntity(asName);
+    if(pData)
+    {
+        msetUsedFiles.insert(asName);
+    }
+    return pData;
+}
+
+//-----------------------------------------------------------------------
+
+cSoundEntityData *cSoundEntityManager::LoadSoundEntity(const tString& asName)
 {
     tWString sPath;
     cSoundEntityData* pSoundEntity;

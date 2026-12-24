@@ -138,8 +138,11 @@ public:
 
     void SaveShaderWarmList();
 
-    //Sounds each map played (sound_preload_list.txt), loaded with the map next time.
+    //Sounds each map played (sound_preload_list.txt), and the .snt and particle files it
+    //used (file_preload_list.txt), loaded with the map next time.
     void PreloadMapSounds(const tString& asMapName);
+    //Before a map is loaded: what was used so far belongs to the map before.
+    void CollectPlayedSounds();
     //Lets the files preloaded for the map be freed.
     void ReleasePreloadedFiles();
     void SaveSoundPreloadList();
@@ -348,7 +351,9 @@ public:
     std::set<tString> msetPinnedSounds;
     void PinCommonSounds();
     void LoadSoundPreloadList();
-    void CollectPlayedSounds();
+    void PreloadMapFiles(const tString& asMapName);
+    std::map<tString, std::set<tString> > m_mapFilePreload;
+    bool mbFilePreloadChanged;
     std::vector<iResourceBase *> mvPreloadedResources;
     tWString msProfileSavePath;
     tWString msMainProfileSavePath;

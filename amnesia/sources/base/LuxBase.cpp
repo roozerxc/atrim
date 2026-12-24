@@ -414,6 +414,7 @@ cLuxBase::cLuxBase()
     // Init pointers
     mpEngine = NULL;
 
+    mbFilePreloadChanged = false;
     mbSoundPreloadLoaded = false;
     mbSoundPreloadChanged = false;
 
@@ -1909,12 +1910,12 @@ void cLuxBase::SaveShaderWarmList()
 
 //-----------------------------------------------------------------------
 
-void cLuxBase::LoadSoundPreloadList()
-{
-    mbSoundPreloadLoaded = true;
-    mbSoundPreloadChanged = false;
+typedef std::map<tString, std::set<tString> > tPreloadMap;
 
-    FILE *pFile = cPlatform::OpenFile(msBaseSavePath + _W("sound_preload_list.txt"), _W("rb"));
+//"map<TAB>file" per line
+static void LoadPreloadList(const tWString &asFile, tPreloadMap &a_mapFiles)
+{
+    FILE *pFile = cPlatform::OpenFile(asFile, _W("rb"));
     if(pFile == NULL)
     {
         return;
@@ -1929,7 +1930,6 @@ void cLuxBase::LoadSoundPreloadList()
     }
     fclose(pFile);
 
-    //"map<TAB>sound" per line
     size_t lStart = 0;
     while(lStart < sData.size())
     {
@@ -1950,8 +1950,56 @@ void cLuxBase::LoadSoundPreloadList()
         {
             continue;
         }
-        m_mapSoundPreload[sLine.substr(0, lTab)].insert(sLine.substr(lTab + 1));
+        a_mapFiles[sLine.substr(0, lTab)].insert(sLine.substr(lTab + 1));
     }
+}
+
+static void SavePreloadList(const tWString &asFile, const tPreloadMap &a_mapFiles)
+{
+    FILE *pFile = cPlatform::OpenFile(asFile, _W("wb"));
+    if(pFile == NULL)
+    {
+        return;
+    }
+    for(tPreloadMap::const_iterator mapIt = a_mapFiles.begin(); mapIt != a_mapFiles.end(); ++mapIt)
+    {
+        for(std::set<tString>::const_iterator it = mapIt->second.begin(); it != mapIt->second.end(); ++it)
+        {
+            fprintf(pFile, "%s\t%s\n", mapIt->first.c_str(), it->c_str());
+        }
+    }
+    fclose(pFile);
+}
+
+//With the extension, scripts can leave it out
+static std::set<tString> GetFilesWithExt(const std::set<tString> &a_setFiles, const tString &asExt)
+{
+    std::set<tString> setFiles;
+    for(std::set<tString>::const_iterator it = a_setFiles.begin(); it != a_setFiles.end(); ++it)
+    {
+        setFiles.insert(cString::SetFileExt(*it, asExt));
+    }
+    return setFiles;
+}
+
+//True if any of the files is new in the list
+static bool AddToPreloadList(std::set<tString> &a_setList, const std::set<tString> &a_setFiles)
+{
+    size_t lSize = a_setList.size();
+    a_setList.insert(a_setFiles.begin(), a_setFiles.end());
+    return a_setList.size() != lSize;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxBase::LoadSoundPreloadList()
+{
+    mbSoundPreloadLoaded = true;
+    mbSoundPreloadChanged = false;
+    mbFilePreloadChanged = false;
+
+    LoadPreloadList(msBaseSavePath + _W("sound_preload_list.txt"), m_mapSoundPreload);
+    LoadPreloadList(msBaseSavePath + _W("file_preload_list.txt"), m_mapFilePreload);
 }
 
 //-----------------------------------------------------------------------
@@ -1962,21 +2010,30 @@ void cLuxBase::CollectPlayedSounds()
     {
         return;
     }
+    if(mbSoundPreloadLoaded == false)
+    {
+        LoadSoundPreloadList();
+    }
 
-    cSoundManager *pSoundManager = mpEngine->GetResources()->GetSoundManager();
+    cResources *pResources = mpEngine->GetResources();
     if(msSoundPreloadMap != "")
     {
-        std::set<tString> &setMap = m_mapSoundPreload[msSoundPreloadMap];
-        const std::set<tString> &setPlayed = pSoundManager->GetPlayedSamples();
-        for(std::set<tString>::const_iterator it = setPlayed.begin(); it != setPlayed.end(); ++it)
+        if(AddToPreloadList(m_mapSoundPreload[msSoundPreloadMap], pResources->GetSoundManager()->GetPlayedSamples()))
         {
-            if(setMap.insert(*it).second)
-            {
-                mbSoundPreloadChanged = true;
-            }
+            mbSoundPreloadChanged = true;
+        }
+
+        std::set<tString> &setFiles = m_mapFilePreload[msSoundPreloadMap];
+        bool bNewSounds = AddToPreloadList(setFiles, GetFilesWithExt(pResources->GetSoundEntityManager()->GetUsedFiles(), "snt"));
+        bool bNewParticles = AddToPreloadList(setFiles, GetFilesWithExt(pResources->GetParticleManager()->GetUsedFiles(), "ps"));
+        if(bNewSounds || bNewParticles)
+        {
+            mbFilePreloadChanged = true;
         }
     }
-    pSoundManager->ClearPlayedSamples();
+    pResources->GetSoundManager()->ClearPlayedSamples();
+    pResources->GetSoundEntityManager()->ClearUsedFiles();
+    pResources->GetParticleManager()->ClearUsedFiles();
 }
 
 //-----------------------------------------------------------------------
@@ -1988,6 +2045,45 @@ void cLuxBase::ReleasePreloadedFiles()
         mvPreloadedResources[i]->DecUserCount();
     }
     mvPreloadedResources.clear();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxBase::PreloadMapFiles(const tString& asMapName)
+{
+    tPreloadMap::iterator mapIt = m_mapFilePreload.find(asMapName);
+    if(mapIt == m_mapFilePreload.end())
+    {
+        return;
+    }
+
+    double fStart = cPlatform::GetApplicationTimeX();
+    cResources *pResources = mpEngine->GetResources();
+    int lCount = 0;
+    for(std::set<tString>::iterator it = mapIt->second.begin(); it != mapIt->second.end(); ++it)
+    {
+        if(cString::GetFileExt(*it) == "snt")
+        {
+            //These are never freed
+            if(pResources->GetSoundEntityManager()->PreloadFile(*it))
+            {
+                ++lCount;
+            }
+        }
+        //Not an error if missing, the file can belong to another mod
+        else if(pResources->GetFileSearcher()->GetFilePath(*it) != _W(""))
+        {
+            iResourceBase *pData = pResources->GetParticleManager()->Preload(*it);
+            if(pData)
+            {
+                pData->IncUserCount();
+                mvPreloadedResources.push_back(pData);
+                ++lCount;
+            }
+        }
+    }
+
+    Log("Preloaded %d sound entity and particle files for map '%s' in %.0f ms\n", lCount, asMapName.c_str(), (cPlatform::GetApplicationTimeX() - fStart) * 1000.0);
 }
 
 //-----------------------------------------------------------------------
@@ -2044,6 +2140,10 @@ void cLuxBase::PreloadMapSounds(const tString& asMapName)
         LoadSoundPreloadList();
     }
 
+    //Files used while loading the map are loaded with it anyway
+    mpEngine->GetResources()->GetSoundEntityManager()->ClearUsedFiles();
+    mpEngine->GetResources()->GetParticleManager()->ClearUsedFiles();
+
     //Sounds played so far belong to the map before
     CollectPlayedSounds();
     msSoundPreloadMap = asMapName;
@@ -2056,6 +2156,7 @@ void cLuxBase::PreloadMapSounds(const tString& asMapName)
     }
 
     PinCommonSounds();
+    PreloadMapFiles(asMapName);
 
     std::map<tString, std::set<tString> >::iterator mapIt = m_mapSoundPreload.find(asMapName);
     if(mapIt == m_mapSoundPreload.end())
@@ -2099,25 +2200,16 @@ void cLuxBase::SaveSoundPreloadList()
     }
 
     CollectPlayedSounds();
-    if(mbSoundPreloadChanged == false)
+    if(mbSoundPreloadChanged)
     {
-        return;
+        SavePreloadList(msBaseSavePath + _W("sound_preload_list.txt"), m_mapSoundPreload);
+        mbSoundPreloadChanged = false;
     }
-
-    FILE *pFile = cPlatform::OpenFile(msBaseSavePath + _W("sound_preload_list.txt"), _W("wb"));
-    if(pFile == NULL)
+    if(mbFilePreloadChanged)
     {
-        return;
+        SavePreloadList(msBaseSavePath + _W("file_preload_list.txt"), m_mapFilePreload);
+        mbFilePreloadChanged = false;
     }
-    for(std::map<tString, std::set<tString> >::iterator mapIt = m_mapSoundPreload.begin(); mapIt != m_mapSoundPreload.end(); ++mapIt)
-    {
-        for(std::set<tString>::iterator it = mapIt->second.begin(); it != mapIt->second.end(); ++it)
-        {
-            fprintf(pFile, "%s\t%s\n", mapIt->first.c_str(), it->c_str());
-        }
-    }
-    fclose(pFile);
-    mbSoundPreloadChanged = false;
 }
 
 //-----------------------------------------------------------------------

@@ -5,6 +5,8 @@
 
 #include "math/MathTypes.h"
 
+#include <set>
+
 
 namespace hpl
 {
@@ -37,15 +39,27 @@ public:
 
     void AddData(cParticleSystemData *apData);
 
-    void Preload(const tString& asFile);
+    //Returns the loaded file, NULL if it is missing or broken.
+    iResourceBase *Preload(const tString& asFile);
 
     void Destroy(iResourceBase* apResource);
     void Unload(iResourceBase* apResource);
+
+    //Names of the files used since the last clear, for preloading.
+    const std::set<tString>& GetUsedFiles()
+    {
+        return msetUsedFiles;
+    }
+    void ClearUsedFiles()
+    {
+        msetUsedFiles.clear();
+    }
 private:
     cGraphics *mpGraphics;
     cResources *mpResources;
 
     std::list<cParticleSystem *> mlstSystems;
+    std::set<tString> msetUsedFiles;
 };
 
 };

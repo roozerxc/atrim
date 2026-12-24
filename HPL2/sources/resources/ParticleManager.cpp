@@ -90,6 +90,8 @@ cParticleSystem *cParticleManager::CreatePS(const tString& asName, const tString
     }
 
 
+    msetUsedFiles.insert(sFile);
+
     pData->IncUserCount();
     cParticleSystem* pPS = pData->Create(asName, avSize);
     pPS->SetDataName(asType);
@@ -145,7 +147,7 @@ void cParticleManager::AddData(cParticleSystemData *apData)
 
 //-----------------------------------------------------------------------
 
-void cParticleManager::Preload(const tString& asFile)
+iResourceBase *cParticleManager::Preload(const tString& asFile)
 {
     tString sFile = cString::SetFileExt(asFile, "ps");
     tWString sPath = mpFileSearcher->GetFilePath(sFile);
@@ -157,7 +159,7 @@ void cParticleManager::Preload(const tString& asFile)
         {
             Error("Couldn't find particle system file '%s'\n", sFile.c_str());
             cResources::ReportMissingFile("particle system", sFile);
-            return;
+            return NULL;
         }
 
         cParticleSystemData *pPSData = hplNew( cParticleSystemData, (sFile, mpResources, mpGraphics) );
@@ -166,11 +168,15 @@ void cParticleManager::Preload(const tString& asFile)
         {
             Error("Can't load data from particle system file '%s'\n", cString::To8Char(sPath).c_str());
             hplDelete(pPSData);
-            return;
+            return NULL;
         }
 
         AddData(pPSData);
+
+        pData = pPSData;
     }
+
+    return pData;
 }
 
 //-----------------------------------------------------------------------

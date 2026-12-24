@@ -433,6 +433,8 @@ void cLuxMapHandler::ChangeMap(const tString& asMapName, const tString& asStartP
 
 cLuxMap *cLuxMapHandler::LoadMap(const tString& asFileName, bool abLoadEntities)
 {
+    gpBase->CollectPlayedSounds();
+
     cLuxMap *pMap = hplNew( cLuxMap, ( FileToMapName(asFileName)) );
 
     pMap->LoadFromFile(msMapFolder + asFileName, abLoadEntities);

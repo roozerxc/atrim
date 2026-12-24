@@ -3,6 +3,8 @@
 
 #include "resources/ResourceManager.h"
 
+#include <set>
+
 namespace hpl
 {
 
@@ -17,13 +19,29 @@ public:
     ~cSoundEntityManager();
 
     void Preload(const tString& asFile);
+    //Only the .snt file, not the sounds in it. False if it is missing or broken.
+    bool PreloadFile(const tString& asFile);
 
     cSoundEntityData *CreateSoundEntity(const tString& asName);
 
     void Destroy(iResourceBase* apResource);
     void Unload(iResourceBase* apResource);
 
+    //Names of the files used since the last clear, for preloading.
+    const std::set<tString>& GetUsedFiles()
+    {
+        return msetUsedFiles;
+    }
+    void ClearUsedFiles()
+    {
+        msetUsedFiles.clear();
+    }
+
 private:
+    cSoundEntityData *LoadSoundEntity(const tString& asName);
+
+    std::set<tString> msetUsedFiles;
+
     cSound *mpSound;
     cResources *mpResources;
 };
