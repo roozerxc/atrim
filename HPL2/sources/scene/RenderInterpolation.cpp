@@ -133,6 +133,7 @@ void cRenderInterpolation::EndTick()
 
         const bool bPrevValid = mvProcessing[i].mbPrevValid;
         const bool bOutsideTick = mvProcessing[i].mbTouchedOutsideTick;
+        const bool bWasActive = mvProcessing[i].mbWasActive;
         const cMatrixf mtxPrev = mvProcessing[i].m_mtxPrev;
 
         //Make sure the world transform (and things like bones) is up to date.
@@ -171,7 +172,9 @@ void cRenderInterpolation::EndTick()
             entry.m_mtxWorldCurr = mtxCurr;
             entry.m_mtxCurr = cMath::MatrixMul(pViewCamera->GetInterpTickEndView(), mtxCurr);
 
-            bool bPrevOk = bSnap == false && pViewCamera->GetInterpPrevTickEndViewValid(mlTick);
+            //The previous matrix only fits the previous view if the entity was placed in that tick
+            //too. After a pause it was not (the camera has turned a little since it was placed).
+            bool bPrevOk = bSnap == false && bWasActive && pViewCamera->GetInterpPrevTickEndViewValid(mlTick);
             entry.m_mtxPrev = bPrevOk ? cMath::MatrixMul(pViewCamera->GetInterpPrevTickEndView(), mtxPrev) : entry.m_mtxCurr;
 
             entry.mbMoved = true;   //Always placed, the camera may turn between ticks
@@ -517,6 +520,7 @@ void cRenderInterpolation::TouchEntity(iEntity3D *apEntity)
     cTouchedEntry entry;
     entry.mpEntity = apEntity;
     entry.mbTouchedOutsideTick = mbInsideTick == false;
+    entry.mbWasActive = apEntity->mlInterpActiveIdx >= 0;
     //A clean world matrix is the state the entity had after the previous tick.
     entry.mbPrevValid = apEntity->mbTransformUpdated == false;
     if(entry.mbPrevValid)

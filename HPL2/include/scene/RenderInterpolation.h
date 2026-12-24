@@ -215,6 +215,7 @@ private:
         cMatrixf m_mtxPrev;
         bool mbPrevValid;
         bool mbTouchedOutsideTick;
+        bool mbWasActive;       //was in the active list after the previous tick
     };
 
     class cActiveEntry
