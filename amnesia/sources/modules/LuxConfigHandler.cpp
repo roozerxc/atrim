@@ -145,6 +145,7 @@ void cLuxConfigHandler::LoadMainConfig()
     mbFrameProfiler = gpBase->mpMainConfig->GetBool("Main", "FrameProfiler", false);
     mlFrameProfilerFrames = gpBase->mpMainConfig->GetInt("Main", "FrameProfilerFrames", 120);
     mfFrameProfilerSpikeMs = gpBase->mpMainConfig->GetFloat("Main", "FrameProfilerSpikeMs", 0);
+    mbFrameProfilerSpikesOnly = gpBase->mpMainConfig->GetBool("Main", "FrameProfilerSpikesOnly", false);
 
     /////////////////////
     // Sound variables
@@ -259,6 +260,7 @@ void cLuxConfigHandler::SaveMainConfig()
     gpBase->mpMainConfig->SetBool("Main", "FrameProfiler", mbFrameProfiler);
     gpBase->mpMainConfig->SetInt("Main", "FrameProfilerFrames", mlFrameProfilerFrames);
     gpBase->mpMainConfig->SetFloat("Main", "FrameProfilerSpikeMs", mfFrameProfilerSpikeMs);
+    gpBase->mpMainConfig->SetBool("Main", "FrameProfilerSpikesOnly", mbFrameProfilerSpikesOnly);
 
     /////////////////////
     // Sound variables

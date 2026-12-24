@@ -87,6 +87,7 @@ public:
     bool mbFrameProfiler;
     int mlFrameProfilerFrames;
     float mfFrameProfilerSpikeMs;
+    bool mbFrameProfilerSpikesOnly;
 
     bool mbFastPhysicsLoad;
     bool mbFastStaticLoad;

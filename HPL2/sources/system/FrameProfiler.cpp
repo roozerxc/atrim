@@ -86,7 +86,10 @@ namespace
     float gfSpikeThresholdMs = 0;
     int glSpikesThisWindow = 0;
     const int kMaxSpikesPerWindow = 4;
-    const int kMaxSectionsInSpike = 8;
+    const int kMaxSectionsInSpike = 16;
+    bool gbSpikesOnly = false;
+    double gdLastPlainAvg = 0;     //Of the window before, used until the new one has enough frames
+    std::vector<std::pair<tString, int> > gvSpikeInfo;
 
     typedef std::pair<double, int> tSpikeSort;
     bool SortSpike(const tSpikeSort &aA, const tSpikeSort &aB)
@@ -117,8 +120,20 @@ namespace
             {
                 sName = gvSections[section.mlParent].msName + "/" + sName;
             }
-            sprintf(vBuf, " %.1f", vSorted[i].first * 1000.0);
+            if(section.mlFrameCalls > 1)
+            {
+                sprintf(vBuf, " %.1f (%dx)", vSorted[i].first * 1000.0, section.mlFrameCalls);
+            }
+            else
+            {
+                sprintf(vBuf, " %.1f", vSorted[i].first * 1000.0);
+            }
             sLine += (i > 0 ? ", " : " ") + sName + vBuf;
+        }
+        for(size_t i = 0; i < gvSpikeInfo.size(); ++i)
+        {
+            sprintf(vBuf, ": %d", gvSpikeInfo[i].second);
+            sLine += (i > 0 ? ", " : " | ") + gvSpikeInfo[i].first + vBuf;
         }
 
         Log("Frame profiler spike: %.1f ms (window avg %.1f ms, frame %d):%s\n", adFrameTime * 1000.0, adAvg * 1000.0,
@@ -336,6 +351,7 @@ void cFrameProfiler::SetActive(bool abX)
     gbInFrame = false;
     mlWindow = 0;
     glReportsDone = 0;
+    gdLastPlainAvg = 0;
     ResetData();
 }
 
@@ -352,6 +368,11 @@ void cFrameProfiler::SetMaxReports(int alX)
 void cFrameProfiler::SetSpikeThreshold(float afMs)
 {
     gfSpikeThresholdMs = afMs;
+}
+
+void cFrameProfiler::SetSpikesOnly(bool abX)
+{
+    gbSpikesOnly = abX;
 }
 
 void cFrameProfiler::SetGpuSyncFunc(tFrameProfilerGpuSyncFunc apFunc)
@@ -450,6 +471,7 @@ void cFrameProfiler::BeginFrame()
     gvStack.clear();
     glItemDepth = 0;
     gpCurrentItem = NULL;
+    gvSpikeInfo.clear();
 
     //Do not let work from before the frame end up in it.
     if(mlWindow == 1)
@@ -488,13 +510,17 @@ void cFrameProfiler::EndFrame(bool abDiscard)
     if(abDiscard == false && mlWindow == 0 && gfSpikeThresholdMs >= 0 && glSpikesThisWindow < kMaxSpikesPerWindow)
     {
         double dAvg = glFramesCounted[0] > 0 ? gdFrameTimeSum[0] / (double)glFramesCounted[0] : 0.0;
+        if(glFramesCounted[0] < 10 && gdLastPlainAvg > 0)
+        {
+            dAvg = gdLastPlainAvg;
+        }
         double dThreshold = gfSpikeThresholdMs / 1000.0;
         if(gfSpikeThresholdMs == 0)
         {
             dThreshold = dAvg * 3.0 > 0.012 ? dAvg * 3.0 : 0.012;
         }
         //Auto needs a few frames for the average
-        if(dFrameTime > dThreshold && (gfSpikeThresholdMs > 0 || glFramesCounted[0] >= 10))
+        if(dFrameTime > dThreshold && (gfSpikeThresholdMs > 0 || glFramesCounted[0] >= 10 || gdLastPlainAvg > 0))
         {
             LogSpike(dFrameTime, dAvg, glFramesCounted[0] + 1);
             ++glSpikesThisWindow;
@@ -545,6 +571,12 @@ void cFrameProfiler::EndFrame(bool abDiscard)
 
     if(mlWindow == 0)
     {
+        gdLastPlainAvg = gdFrameTimeSum[0] / (double)glFramesCounted[0];
+        if(gbSpikesOnly)
+        {
+            ResetData();
+            return;
+        }
         mlWindow = 1;
         return;
     }
@@ -684,6 +716,29 @@ void cFrameProfiler::AddDrawCall(int alTriangles)
         gpCurrentItem->mlDraws++;
         gpCurrentItem->mlTris += alTriangles;
     }
+}
+
+//-----------------------------------------------------------------------
+
+void cFrameProfiler::SetSpikeInfo(const char *apName, int alValue)
+{
+    if(mbActive == false || gbInFrame == false)
+    {
+        return;
+    }
+
+    for(size_t i = 0; i < gvSpikeInfo.size(); ++i)
+    {
+        if(strcmp(gvSpikeInfo[i].first.c_str(), apName) == 0)
+        {
+            if(gvSpikeInfo[i].second < alValue)
+            {
+                gvSpikeInfo[i].second = alValue;
+            }
+            return;
+        }
+    }
+    gvSpikeInfo.push_back(std::pair<tString, int>(apName, alValue));
 }
 
 //-----------------------------------------------------------------------

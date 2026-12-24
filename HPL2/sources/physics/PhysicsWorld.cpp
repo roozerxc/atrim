@@ -10,6 +10,7 @@
 #include "physics/SurfaceData.h"
 #include "system/LowLevelSystem.h"
 #include "system/System.h"
+#include "system/FrameProfiler.h"
 #include "math/Math.h"
 #include "graphics/LowLevelGraphics.h"
 #include "scene/World.h"
@@ -52,11 +53,14 @@ void iPhysicsWorld::Update(double adFixedDelta)
 
     ////////////////////////////////////
     //Update controllers
-    for(tPhysicsControllerListIt CtrlIt = mlstControllers.begin(); CtrlIt != mlstControllers.end(); ++CtrlIt)
     {
-        iPhysicsController *pCtrl = *CtrlIt;
+        HPL_PROFILE_SCOPE("PhysControllers");
+        for(tPhysicsControllerListIt CtrlIt = mlstControllers.begin(); CtrlIt != mlstControllers.end(); ++CtrlIt)
+        {
+            iPhysicsController *pCtrl = *CtrlIt;
 
-        pCtrl->Update(adFixedDelta);
+            pCtrl->Update(adFixedDelta);
+        }
     }
 
     ////////////////////////////////////
@@ -71,11 +75,14 @@ void iPhysicsWorld::Update(double adFixedDelta)
     ////////////////////////////////////
     //Update character bodies
     START_TIMING(PhysicsCharacters)
-    for(tCharacterBodyListIt CharIt = mlstCharBodies.begin(); CharIt != mlstCharBodies.end(); ++CharIt)
     {
-        iCharacterBody *pBody = *CharIt;
+        HPL_PROFILE_SCOPE("PhysCharacters");
+        for(tCharacterBodyListIt CharIt = mlstCharBodies.begin(); CharIt != mlstCharBodies.end(); ++CharIt)
+        {
+            iCharacterBody *pBody = *CharIt;
 
-        pBody->Update(adFixedDelta);
+            pBody->Update(adFixedDelta);
+        }
     }
     STOP_TIMING(PhysicsCharacters)
 
@@ -83,26 +90,29 @@ void iPhysicsWorld::Update(double adFixedDelta)
     ////////////////////////////////////
     //Update the rigid bodies before simulation.
     START_TIMING(BodyBeforeSimulate)
-    tPhysicsBodyList lstRemoveUpdateBodies;
-    for(tPhysicsBodySetIt BodyIt = m_setUpdateBodies.begin(); BodyIt != m_setUpdateBodies.end(); ++BodyIt)
     {
-        iPhysicsBody *pBody = *BodyIt;
-
-        if(pBody->UpdateBeforeSimulate(adFixedDelta) == false)
+        HPL_PROFILE_SCOPE("PhysBodiesBefore");
+        tPhysicsBodyList lstRemoveUpdateBodies;
+        for(tPhysicsBodySetIt BodyIt = m_setUpdateBodies.begin(); BodyIt != m_setUpdateBodies.end(); ++BodyIt)
         {
-            //Add to remove list
-            lstRemoveUpdateBodies.push_back(pBody);
+            iPhysicsBody *pBody = *BodyIt;
+
+            if(pBody->UpdateBeforeSimulate(adFixedDelta) == false)
+            {
+                //Add to remove list
+                lstRemoveUpdateBodies.push_back(pBody);
+            }
         }
-    }
 
-    //Iterate remove list and remove all bodies in it from the update list.
-    if(lstRemoveUpdateBodies.empty() == false)
-    {
-        for(tPhysicsBodyListIt it = lstRemoveUpdateBodies.begin(); it != lstRemoveUpdateBodies.end(); ++it)
+        //Iterate remove list and remove all bodies in it from the update list.
+        if(lstRemoveUpdateBodies.empty() == false)
         {
-            iPhysicsBody *pBody = *it;
+            for(tPhysicsBodyListIt it = lstRemoveUpdateBodies.begin(); it != lstRemoveUpdateBodies.end(); ++it)
+            {
+                iPhysicsBody *pBody = *it;
 
-            RemoveBodyFromUpdateList(pBody, false);
+                RemoveBodyFromUpdateList(pBody, false);
+            }
         }
     }
     STOP_TIMING(BodyBeforeSimulate)
@@ -110,40 +120,51 @@ void iPhysicsWorld::Update(double adFixedDelta)
 
     ////////////////////////////////////
     //Simulate the physics
+    cFrameProfiler::SetSpikeInfo("moving bodies", (int)m_setUpdateBodies.size());
     START_TIMING(Simulate)
-    Simulate(adFixedDelta);
+    {
+        HPL_PROFILE_SCOPE("PhysSimulate");
+        Simulate(adFixedDelta);
+    }
     STOP_TIMING(Simulate)
 
     ////////////////////////////////////
     //Update the joints after simulation.
-    for(tPhysicsJointListIt JointIt = mlstJoints.begin(); JointIt != mlstJoints.end(); )
     {
-        iPhysicsJoint *pJoint = *JointIt;
+        HPL_PROFILE_SCOPE("PhysJoints");
+        for(tPhysicsJointListIt JointIt = mlstJoints.begin(); JointIt != mlstJoints.end(); )
+        {
+            iPhysicsJoint *pJoint = *JointIt;
 
-        if(pJoint->OnPhysicsUpdate() == false)
-        {
-            ++JointIt;
-            continue;
-        }
+            if(pJoint->OnPhysicsUpdate() == false)
+            {
+                ++JointIt;
+                continue;
+            }
 
-        if(pJoint->CheckBreakage())
-        {
-            JointIt = mlstJoints.erase(JointIt);
-            hplDelete(pJoint);
-        }
-        else
-        {
-            ++JointIt;
+            if(pJoint->CheckBreakage())
+            {
+                JointIt = mlstJoints.erase(JointIt);
+                hplDelete(pJoint);
+            }
+            else
+            {
+                ++JointIt;
+            }
         }
     }
+
     ////////////////////////////////////
     //Update the rigid bodies after simulation.
     START_TIMING(BodyAfterSimulate)
-    for(tPhysicsBodySetIt BodyIt = m_setUpdateBodies.begin(); BodyIt != m_setUpdateBodies.end(); ++BodyIt)
     {
-        iPhysicsBody *pBody = *BodyIt;
+        HPL_PROFILE_SCOPE("PhysBodiesAfter");
+        for(tPhysicsBodySetIt BodyIt = m_setUpdateBodies.begin(); BodyIt != m_setUpdateBodies.end(); ++BodyIt)
+        {
+            iPhysicsBody *pBody = *BodyIt;
 
-        pBody->UpdateAfterSimulate(adFixedDelta);
+            pBody->UpdateAfterSimulate(adFixedDelta);
+        }
     }
     STOP_TIMING(BodyAfterSimulate)
 

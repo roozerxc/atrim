@@ -1785,6 +1785,7 @@ bool cLuxBase::InitEngine()
 
     cFrameProfiler::SetFramesPerWindow(mpConfigHandler->mlFrameProfilerFrames);
     cFrameProfiler::SetSpikeThreshold(mpConfigHandler->mfFrameProfilerSpikeMs);
+    cFrameProfiler::SetSpikesOnly(mpConfigHandler->mbFrameProfilerSpikesOnly);
     cFrameProfiler::SetActive(mpConfigHandler->mbFrameProfiler);
 
     //Other vars

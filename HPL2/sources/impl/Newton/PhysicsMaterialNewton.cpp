@@ -5,6 +5,7 @@
 #include "physics/SurfaceData.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/FrameProfiler.h"
 #include <algorithm>
 
 namespace hpl
@@ -392,6 +393,8 @@ void cPhysicsMaterialNewton::ContactsProcessCallback(const NewtonJoint* apContac
             pContactBody1->GetUseSurfaceEffects() && pContactBody2->GetUseSurfaceEffects() &&
             pContactBody1->GetBuoyancyActive() == false && pContactBody2->GetBuoyancyActive() == false)
     {
+        //Impact sounds and particles, loaded the first time they are used
+        HPL_PROFILE_SCOPE("PhysImpactEffects");
         pMaterial1->GetSurfaceData()->CreateImpactEffect(contactData.mfMaxContactNormalSpeed,
                 contactData.mvContactPosition,
                 lContactNum, pMaterial2->GetSurfaceData(),

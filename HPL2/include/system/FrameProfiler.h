@@ -47,6 +47,9 @@ public:
     //0 = auto (3x the window average, at least 12 ms), < 0 = off.
     static void SetSpikeThreshold(float afMs);
 
+    //Only log spikes: no synced frames and no reports, so the game runs at its normal speed.
+    static void SetSpikesOnly(bool abX);
+
     static void SetGpuSyncFunc(tFrameProfilerGpuSyncFunc apFunc);
 
     static void BeginFrame();
@@ -59,6 +62,9 @@ public:
     static void EndItem();
 
     static void AddDrawCall(int alTriangles);
+
+    //A number shown in the spike line, the highest value of the frame is used.
+    static void SetSpikeInfo(const char *apName, int alValue);
 
     static inline bool InSyncedWindow()
     {
