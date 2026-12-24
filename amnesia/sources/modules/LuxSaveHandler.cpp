@@ -18,6 +18,7 @@
 #include "LuxProgressLogHandler.h"
 #include "LuxLoadScreenHandler.h"
 #include "LuxSavedGame.h"
+#include "LuxConfigHandler.h"
 
 //-----------------------------------------------------------------------
 
@@ -27,8 +28,20 @@
 
 //-----------------------------------------------------------------------
 
+volatile bool cLuxSaveHandlerThreadClass::mbHurry = false;
+double cLuxSaveHandlerThreadClass::mdWorkStart = 0;
+
+//A save takes over a second on slow CPUs, so it is written in short bursts with pauses.
+static const double kSaveWorkTime = 0.002;
+static const unsigned int kSavePauseMs = 8;
+
+//-----------------------------------------------------------------------
+
 cLuxSaveHandlerThreadClass::cLuxSaveHandlerThreadClass()
 {
+    mbPrioritySet = false;
+    mlFinishedSaves = 0;
+    mfLastSaveTime = 0;
     mpThread = NULL;
     mpSaveMutex = cPlatform::CreateMutEx();
 }
@@ -61,8 +74,7 @@ bool cLuxSaveHandlerThreadClass::IsRunning()
 void cLuxSaveHandlerThreadClass::SetUpThread()
 {
     mpThread = cPlatform::CreateThread(this);
-    mpThread->SetPriority(eThreadPrio_Low);
-    mpThread->SetUpdateRate(1.0f);
+    mpThread->SetSleepTime(50);
     mpThread->Start();
 }
 
@@ -87,38 +99,35 @@ void cLuxSaveHandlerThreadClass::Save(cLuxSaveGame_SaveData* apSaveData, const t
 
 void cLuxSaveHandlerThreadClass::ProcessPendingSaves()
 {
-    std::vector<cLuxSaveGame_SaveData *> vSaveDataCopy;
-    std::vector<tWString> vSaveFileNamesCopy;
+    if(IsRunning() == false)
+    {
+        return;
+    }
+
+    HPL_PROFILE_SCOPE("SaveFinish");
+
+    //The thread stops pausing, WriteSaves waits for it and writes what is left.
+    mbHurry = true;
+    WriteSaves(false);
+    mbHurry = false;
+}
+
+//-----------------------------------------------------------------------
+
+int cLuxSaveHandlerThreadClass::PopFinishedSaves(float& afSeconds)
+{
+    if(IsRunning() == false)
+    {
+        return 0;
+    }
 
     mpSaveMutex->Lock();
-    if(mvSaveData.empty() == false)
-    {
-        vSaveDataCopy = mvSaveData;
-        vSaveFileNamesCopy = mvSaveFileNames;
-
-        mvSaveData.clear();
-        mvSaveFileNames.clear();
-    }
+    int lNum = mlFinishedSaves;
+    afSeconds = mfLastSaveTime;
+    mlFinishedSaves = 0;
     mpSaveMutex->Unlock();
 
-    // Force a wait until all saves are processed
-    iMutex* pMutex = gpBase->mpMapHandler->mpSavedGameMutex;
-    pMutex->Lock();
-    {
-        for(int i = 0; i < (int)vSaveDataCopy.size(); ++i)
-        {
-            cLuxSaveGame_SaveData* pData = vSaveDataCopy[i];
-            const tWString& sFile = vSaveFileNamesCopy[i];
-
-            //Need to set saved maps before saving!
-            pData->mpSavedMaps = gpBase->mpMapHandler->GetSavedMapCollection();
-
-            WriteSaveFile(pData, sFile);
-
-            hplDelete(pData);
-        }
-    }
-    pMutex->Unlock();
+    return lNum;
 }
 
 //-----------------------------------------------------------------------
@@ -153,7 +162,88 @@ bool cLuxSaveHandlerThreadClass::WriteSaveFile(cLuxSaveGame_SaveData* apSaveData
 
 void cLuxSaveHandlerThreadClass::UpdateThread()
 {
-    ProcessPendingSaves();
+    //Checked first: the map handler can be gone already when the game exits.
+    mpSaveMutex->Lock();
+    bool bHasSaves = mvSaveData.empty() == false;
+    mpSaveMutex->Unlock();
+    if(bHasSaves == false)
+    {
+        return;
+    }
+
+    //High, so the thread gets its short bursts even if the game never sleeps on a single core CPU.
+    //Set here because SDL can only change the priority of the calling thread.
+    if(mbPrioritySet == false)
+    {
+        mbPrioritySet = true;
+        mpThread->SetPriority(eThreadPrio_High);
+    }
+
+    WriteSaves(true);
+}
+
+//-----------------------------------------------------------------------
+
+//Do not use the frame profiler in here, it only works on the main thread.
+void cLuxSaveHandlerThreadClass::WriteSaves(bool abInBackground)
+{
+    //Locked before the queue is emptied. Otherwise the main thread could find the queue empty and
+    //change the saved maps while the thread has not started on the save it took.
+    iMutex* pMutex = gpBase->mpMapHandler->mpSavedGameMutex;
+    pMutex->Lock();
+    {
+        std::vector<cLuxSaveGame_SaveData *> vSaveDataCopy;
+        std::vector<tWString> vSaveFileNamesCopy;
+
+        mpSaveMutex->Lock();
+        vSaveDataCopy.swap(mvSaveData);
+        vSaveFileNamesCopy.swap(mvSaveFileNames);
+        mpSaveMutex->Unlock();
+
+        mdWorkStart = cPlatform::GetApplicationTimeX();
+        if(abInBackground)
+        {
+            cSerializeClass::SetSaveProgressFunc(GiveGameTime);
+        }
+
+        for(size_t i = 0; i < vSaveDataCopy.size(); ++i)
+        {
+            cLuxSaveGame_SaveData* pData = vSaveDataCopy[i];
+            double dStartTime = cPlatform::GetApplicationTimeX();
+
+            //Need to set saved maps before saving!
+            pData->mpSavedMaps = gpBase->mpMapHandler->GetSavedMapCollection();
+
+            bool bSaved = WriteSaveFile(pData, vSaveFileNamesCopy[i]);
+
+            hplDelete(pData);
+
+            if(bSaved)
+            {
+                mpSaveMutex->Lock();
+                ++mlFinishedSaves;
+                mfLastSaveTime = (float)(cPlatform::GetApplicationTimeX() - dStartTime);
+                mpSaveMutex->Unlock();
+            }
+        }
+
+        cSerializeClass::SetSaveProgressFunc(NULL);
+    }
+    pMutex->Unlock();
+}
+
+//-----------------------------------------------------------------------
+
+//Called often by the serializer while saving on the thread.
+void cLuxSaveHandlerThreadClass::GiveGameTime()
+{
+    if(mbHurry || cPlatform::GetApplicationTimeX() - mdWorkStart < kSaveWorkTime)
+    {
+        return;
+    }
+
+    cPlatform::Sleep(kSavePauseMs);
+    mdWorkStart = cPlatform::GetApplicationTimeX();
 }
 
 //-----------------------------------------------------------------------
@@ -166,9 +256,6 @@ void cLuxSaveHandlerThreadClass::UpdateThread()
 
 cLuxSaveHandler::cLuxSaveHandler() : iLuxUpdateable("LuxSaveHandler")
 {
-    mbInitialized = false;
-    mbStartThread = false;
-
     mlMaxAutoSaves =  gpBase->mpGameCfg->GetInt("Saving", "MaxAutoSaves", 20);
     mlSaveNameCount = 0;
 }
@@ -196,20 +283,18 @@ void cLuxSaveHandler::OnStart()
 
 void cLuxSaveHandler::Update(double adFixedDelta)
 {
+    float fSeconds = 0;
+    if(mSaveHandlerThreadClass.PopFinishedSaves(fSeconds) > 0)
+    {
+        Log("Save file written in the background, took %.1f s\n", fSeconds);
+    }
 }
 
 //-----------------------------------------------------------------------
 
 void cLuxSaveHandler::Reset()
 {
-    if(mbInitialized == false)
-    {
-        mbInitialized = true;
-        if(mbStartThread)
-        {
-            mSaveHandlerThreadClass.SetUpThread();
-        }
-    }
+    mSaveHandlerThreadClass.ProcessPendingSaves();
 }
 
 //-----------------------------------------------------------------------
@@ -218,14 +303,30 @@ void cLuxSaveHandler::SaveGameToFile(const tWString& asFile, bool abSaveSnapshot
 {
     Log("-------- BEGIN SAVE TO: %s ---------\n", cString::To8Char(asFile).c_str());
 
-    cLuxSaveGame_SaveData* pData = CreateSaveGameData();
-
-    if(mSaveHandlerThreadClass.IsRunning())
+    cLuxSaveGame_SaveData* pData = NULL;
     {
+        HPL_PROFILE_SCOPE("SaveCollect");
+        pData = CreateSaveGameData();
+    }
+
+    //The memory manager is not thread safe
+#ifdef MEMORY_MANAGER_ACTIVE
+    bool bBackground = false;
+#else
+    bool bBackground = gpBase->mpConfigHandler->mbBackgroundSaving;
+#endif
+
+    if(bBackground)
+    {
+        if(mSaveHandlerThreadClass.IsRunning() == false)
+        {
+            mSaveHandlerThreadClass.SetUpThread();
+        }
         mSaveHandlerThreadClass.Save(pData, asFile);
     }
     else
     {
+        HPL_PROFILE_SCOPE("SaveWrite");
         pData->mpSavedMaps = gpBase->mpMapHandler->GetSavedMapCollection();
         cLuxSaveHandlerThreadClass::WriteSaveFile(pData, asFile);
         hplDelete(pData);
@@ -253,6 +354,8 @@ void cLuxSaveHandler::SaveGameToFile(const tWString& asFile, bool abSaveSnapshot
 
 bool cLuxSaveHandler::LoadGameFromFile(const tWString& asFile)
 {
+    mSaveHandlerThreadClass.ProcessPendingSaves();
+
     Log("-------- BEGIN LOAD FROM %s ---------\n", cString::To8Char(asFile).c_str());
 
     cLuxSaveGame_SaveData * pSaveGame = hplNew(cLuxSaveGame_SaveData, ());
@@ -337,10 +440,7 @@ bool cLuxSaveHandler::ForceSave(const tString& asName)
 bool cLuxSaveHandler::AutoLoad(bool abResetProgressLogger)
 {
     // Wait until any pending save is done.
-    if(mSaveHandlerThreadClass.IsRunning())
-    {
-        mSaveHandlerThreadClass.ProcessPendingSaves();
-    }
+    mSaveHandlerThreadClass.ProcessPendingSaves();
 
     //Get newest file (if any!)
     tWString sFile = GetNewestSaveFile(gpBase->msProfileSavePath);
@@ -382,6 +482,8 @@ bool cLuxSaveHandler::SaveFileExists()
     {
         return false;
     }
+
+    mSaveHandlerThreadClass.ProcessPendingSaves();
 
     return GetNewestSaveFile(gpBase->msProfileSavePath) != _W("");
 }

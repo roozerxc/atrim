@@ -143,6 +143,7 @@ void cLuxMainMenu_LoadGame::PopulateSavedGameList()
 
     /////////////////////////////////////////////////
     // Check profile folder for savegame files and add to sorted list
+    gpBase->mpSaveHandler->GetThreadClass()->ProcessPendingSaves();
     tLoadGameFileListMap mapSortedFiles;
 
     tWStringList lstSavedGameFiles;

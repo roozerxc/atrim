@@ -22,15 +22,29 @@ public:
     void SetUpThread();
     void Save(cLuxSaveGame_SaveData* apSaveData, const tWString& asFile);
 
+    //Main thread: returns when every save is written. Has to be called before the
+    //saved maps are changed, and before save files are listed or loaded.
     void ProcessPendingSaves();
+
+    //Main thread: number of saves written since the last call, and how long the last one took.
+    int PopFinishedSaves(float& afSeconds);
 
     static bool WriteSaveFile(cLuxSaveGame_SaveData* apSaveData, const tWString& asFile);
 
     void UpdateThread();
 
 protected:
+    void WriteSaves(bool abInBackground);
+    static void GiveGameTime();
+
+    static volatile bool mbHurry;
+    static double mdWorkStart;
+
     iMutex *mpSaveMutex;
     iThread *mpThread;
+    bool mbPrioritySet;
+    int mlFinishedSaves;
+    float mfLastSaveTime;
     std::vector<cLuxSaveGame_SaveData *> mvSaveData;
     tWStringVec mvSaveFileNames;
 };
@@ -77,8 +91,6 @@ private:
     void DeleteOldestSaveFiles(const tWString &asFolder, int alMax);
     tWString GetNewestSaveFile(const tWString &asFolder);
 
-    bool mbInitialized;
-    bool mbStartThread;
 
     cDate mLatestSaveDate;
     int mlMaxAutoSaves;

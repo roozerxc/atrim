@@ -308,6 +308,9 @@ public:
 
     static void PrintMembers(iSerializable* apData);
 
+    //Called often while saving, so a save on another thread can give the game time to run. NULL = none.
+    static void SetSaveProgressFunc(void (*apFunc)());
+
     static bool SaveToFile(iSerializable* apData, const tWString &asFile, const tString &asRoot, bool abCompressAndCRC = false);
     static void SaveToElement(iSerializable* apData, const tString &asName, pugi::xml_node apParent, bool abIsPointer = false);
 

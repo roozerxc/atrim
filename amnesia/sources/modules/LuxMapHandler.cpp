@@ -290,6 +290,8 @@ void cLuxMapHandler::Reset()
 
     mMapChangeData.mbActive = false;
 
+    //A save still being written needs the saved maps
+    gpBase->mpSaveHandler->GetThreadClass()->ProcessPendingSaves();
     mpSavedGame->Reset();
 
     gpBase->mpHelpFuncs->CleanupData();
@@ -581,6 +583,7 @@ void cLuxMapHandler::ResumeSoundsAndMusic()
 
 void cLuxMapHandler::ClearSaveMapCollection()
 {
+    gpBase->mpSaveHandler->GetThreadClass()->ProcessPendingSaves();
     mpSavedGameMutex->Lock();
     mpSavedGame->Reset();
     mpSavedGameMutex->Unlock();
@@ -590,6 +593,7 @@ void cLuxMapHandler::ClearSaveMapCollection()
 
 void cLuxMapHandler::SetSavedMapCollection(cLuxSavedGameMapCollection *apMaps)
 {
+    gpBase->mpSaveHandler->GetThreadClass()->ProcessPendingSaves();
     mpSavedGameMutex->Lock();
     {
         hplDelete(mpSavedGame);
@@ -748,6 +752,8 @@ void cLuxMapHandler::CheckMapChange(double adFixedDelta)
 
         //////////////////////
         // Save old map
+        // (after a save made by OnLeave, it needs the saved maps as they are now)
+        pThreadClass->ProcessPendingSaves();
         mpSavedGame->SaveMap(mpCurrentMap);
         gpBase->mpLoadScreenHandler->SetLoadProgress(0.05f, true);
 
@@ -762,6 +768,7 @@ void cLuxMapHandler::CheckMapChange(double adFixedDelta)
         if(pMap == NULL)
         {
             Error("Could not load map '%s'!\n", mMapChangeData.msMapFile.c_str());
+            mpSavedGameMutex->Unlock();
             return;
         }
 

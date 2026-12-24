@@ -2312,6 +2312,12 @@ bool cLuxBase::InitGame()
 
 void cLuxBase::ExitGame()
 {
+    //Before the modules it needs are deleted
+    if(mvModules.empty() == false && mpSaveHandler && mpMapHandler)
+    {
+        mpSaveHandler->GetThreadClass()->ProcessPendingSaves();
+    }
+
     Log(" Deleting game modules.\n");
     for(size_t i = 0; i < mvModules.size(); ++i)
     {

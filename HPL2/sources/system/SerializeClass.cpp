@@ -135,6 +135,7 @@ char cSerializeClass::msTempCharArray[2048];
 //////////////////////////////////////////////////////////////////////////
 
 static bool gbLog = false;
+static void (*gpSaveProgressFunc)() = NULL;
 static int glTabs = 0;
 static tString gsTabString = "";
 
@@ -191,6 +192,13 @@ void cSerializeClass::PrintMembers(iSerializable* apData)
 
 //-----------------------------------------------------------------------
 
+void cSerializeClass::SetSaveProgressFunc(void (*apFunc)())
+{
+    gpSaveProgressFunc = apFunc;
+}
+
+//-----------------------------------------------------------------------
+
 bool cSerializeClass::SaveToFile(iSerializable* apData, const tWString &asFile, const tString &asRoot, bool abCompressAndCrc)
 {
     SetUpData();
@@ -208,7 +216,7 @@ bool cSerializeClass::SaveToFile(iSerializable* apData, const tWString &asFile, 
     //Normal Save
     if(abCompressAndCrc == false)
     {
-        bool bRet = Xml::SaveFile(xmlDoc, asFile);
+        bool bRet = Xml::SaveFile(xmlDoc, asFile, gpSaveProgressFunc);
         if(bRet == false)
         {
             Error("Couldn't save class to '%s'\n", cString::To8Char(asFile).c_str());
@@ -262,6 +270,11 @@ void cSerializeClass::SaveToElement(iSerializable* apData, const tString &asName
     if(apData == NULL)
     {
         return;
+    }
+
+    if(gpSaveProgressFunc)
+    {
+        gpSaveProgressFunc();
     }
 
     //Create element

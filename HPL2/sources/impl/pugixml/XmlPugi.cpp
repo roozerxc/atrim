@@ -281,7 +281,7 @@ namespace
     class cFileWriter : public pugi::xml_writer
     {
     public:
-        cFileWriter(FILE* apFile) : mpFile(apFile), mbOk(true) {}
+        cFileWriter(FILE* apFile, void (*apProgressFunc)()) : mpFile(apFile), mpProgressFunc(apProgressFunc), mbOk(true) {}
 
         virtual void write(const void* data, size_t size)
         {
@@ -289,9 +289,14 @@ namespace
             {
                 mbOk = false;
             }
+            if(mpProgressFunc)
+            {
+                mpProgressFunc();
+            }
         }
 
         FILE* mpFile;
+        void (*mpProgressFunc)();
         bool mbOk;
     };
 
@@ -313,7 +318,7 @@ namespace
     const char* const kIndent = "    ";
 }
 
-bool SaveFile(const pugi::xml_document& aDoc, const tWString& asPath)
+bool SaveFile(const pugi::xml_document& aDoc, const tWString& asPath, void (*apProgressFunc)())
 {
     if(asPath == _W(""))
     {
@@ -327,7 +332,7 @@ bool SaveFile(const pugi::xml_document& aDoc, const tWString& asPath)
         return false;
     }
 
-    cFileWriter writer(pFile);
+    cFileWriter writer(pFile, apProgressFunc);
     aDoc.save(writer, kIndent, kSaveFlags, pugi::encoding_utf8);
 
     bool bOk = writer.mbOk;

@@ -161,7 +161,8 @@ namespace Xml
         SetAttrInt(aNode, asName, alValue);
     }
 
-    bool SaveFile(const pugi::xml_document& aDoc, const tWString& asPath);
+    //apProgressFunc is called for every block of text written (can be NULL).
+    bool SaveFile(const pugi::xml_document& aDoc, const tWString& asPath, void (*apProgressFunc)() = 0);
     void SaveString(const pugi::xml_document& aDoc, tString* apDest);
 }
 
