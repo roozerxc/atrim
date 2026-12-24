@@ -220,6 +220,21 @@ void cRenderInterpolation::SetFrameAlpha(double adAlpha)
 
 //-----------------------------------------------------------------------
 
+//Camera space -> world for a view model, using the camera as it is being rendered
+static cMatrixf GetViewModelWorldMatrix(cCamera *apCamera, const cMatrixf &a_mtxRel)
+{
+    cMatrixf mtxCamWorld = cMath::MatrixInverse(apCamera->GetViewMatrix());
+
+    cVector3f vCamPos = mtxCamWorld.GetTranslation();
+    mtxCamWorld.SetTranslation(0);
+    mtxCamWorld = cMath::MatrixMul(apCamera->GetViewModelOffset(), mtxCamWorld);
+    mtxCamWorld.SetTranslation(vCamPos);
+
+    return cMath::MatrixMul(mtxCamWorld, a_mtxRel);
+}
+
+//-----------------------------------------------------------------------
+
 void cRenderInterpolation::BeginRender()
 {
     ++mlRenderDepth;
@@ -241,6 +256,34 @@ void cRenderInterpolation::BeginRender()
                 pEntity->OnRenderInterpResolve();
             }
         }
+
+        //View models (hands) are where the last tick put them. The camera may have turned since
+        //then (mouse look every frame) and the sway is only added when drawing, so place them
+        //on the camera here too, or they jump in the picture behind the menu.
+        mbApplyingState = true;
+        for(size_t i = 0; i < mvActive.size(); ++i)
+        {
+            cActiveEntry &entry = mvActive[i];
+            iEntity3D *pEntity = entry.mpEntity;
+            if(pEntity == NULL || entry.mpCamera == NULL || pEntity->mbTransformUpdated)
+            {
+                continue;
+            }
+
+            //Changed earlier in this tick, show (and later restore) that state.
+            if(pEntity->mlInterpTouchIdx >= 0)
+            {
+                pEntity->OnRenderInterpSnapshot(true);
+            }
+            entry.m_mtxWorldCurr = pEntity->m_mtxWorldTransform;
+
+            cMatrixf mtxRel = cMath::MatrixMul(entry.mpCamera->GetInterpTickEndView(), entry.m_mtxWorldCurr);
+            pEntity->SetRenderWorldMatrix(GetViewModelWorldMatrix(entry.mpCamera, mtxRel));
+            pEntity->OnRenderInterpApply(1.0f);
+
+            entry.mbApplied = true;
+        }
+        mbApplyingState = false;
         return;
     }
 
@@ -323,16 +366,8 @@ void cRenderInterpolation::BeginRender()
 
         if(entry.mpCamera)
         {
-            //Camera space -> world, using the camera as it is being rendered
-            cMatrixf mtxCamWorld = cMath::MatrixInverse(entry.mpCamera->GetViewMatrix());
             cMatrixf mtxRel = InterpolateMatrix(entry.m_mtxPrev, entry.m_mtxCurr, fT);
-
-            cVector3f vCamPos = mtxCamWorld.GetTranslation();
-            mtxCamWorld.SetTranslation(0);
-            mtxCamWorld = cMath::MatrixMul(entry.mpCamera->GetViewModelOffset(), mtxCamWorld);
-            mtxCamWorld.SetTranslation(vCamPos);
-
-            pEntity->SetRenderWorldMatrix(cMath::MatrixMul(mtxCamWorld, mtxRel));
+            pEntity->SetRenderWorldMatrix(GetViewModelWorldMatrix(entry.mpCamera, mtxRel));
         }
         else if(entry.mbMoved && fT < 1.0f)
         {

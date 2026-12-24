@@ -424,7 +424,9 @@ void cLuxPlayerHands::OnDraw(double adFrameTime)
         mvSwayLastTarget = vTarget;
         mbSwayValid = true;
     }
-    else
+    //A menu that opens draws the game once more from inside a tick (as its background). No time
+    //has passed since the last frame then, so keep the sway as it is.
+    else if(cRenderInterpolation::IsInsideTick() == false)
     {
         //The camera turned evenly during the frame, not all at once at the start of it. fTurnLag is
         //how much of this frame's turn the hands are still behind (exact for an even turn), so
