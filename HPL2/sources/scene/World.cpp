@@ -434,6 +434,7 @@ iEntity3D *cWorld::CreateEntity(const tString& asName, const cMatrixf &a_mtxTran
                                 const cVector3f &avScale,
                                 cResourceVarsObject *apInstanceVars, bool abSkipNonStaticEntity)
 {
+    HPL_PROFILE_NAMED("entity", asFile);
     iEntity3D *pEntity = NULL;
 
     //////////////////////////////////

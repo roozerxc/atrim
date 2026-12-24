@@ -491,6 +491,7 @@ void cMusicHandler::UpdateResumeEntry(cMusicEntry* apSong, float afFadeStepSize)
 bool cMusicHandler::LoadAndStart(const tString& asFileName, cMusicEntry* apSong, float afVolume, bool abLoop, bool abResume)
 {
     HPL_PROFILE_SCOPE("MusicLoad");
+    HPL_PROFILE_NAMED("music", asFileName);
     /////////////////////////
     // Create data
     iSoundData* pData = mpResources->GetSoundManager()->CreateSoundData(asFileName, true, abLoop);

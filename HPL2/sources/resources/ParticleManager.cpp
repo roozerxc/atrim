@@ -6,6 +6,7 @@
 #include "scene/ParticleSystem.h"
 #include "system/LowLevelSystem.h"
 #include "system/String.h"
+#include "system/FrameProfiler.h"
 
 
 namespace hpl
@@ -72,6 +73,7 @@ cParticleSystem *cParticleManager::CreatePS(const tString& asName, const tString
             return NULL;
         }
 
+        HPL_PROFILE_NAMED("particle system", sFile);
         cParticleSystemData *pPSData = hplNew( cParticleSystemData, (sFile,    mpResources, mpGraphics) );
 
         if(pPSData->LoadFromFile(sPath) == false)

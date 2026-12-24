@@ -91,6 +91,16 @@ namespace
     double gdLastPlainAvg = 0;     //Of the window before, used until the new one has enough frames
     std::vector<std::pair<tString, int> > gvSpikeInfo;
 
+    struct cProfSlowPart
+    {
+        const char *mpType;
+        tString msName;
+        double mdTime;
+    };
+    std::vector<cProfSlowPart> gvSlowParts;     //Slowest first
+    const size_t kMaxSlowParts = 6;
+    const double kMinSlowPartTime = 0.002;
+
     typedef std::pair<double, int> tSpikeSort;
     bool SortSpike(const tSpikeSort &aA, const tSpikeSort &aB)
     {
@@ -134,6 +144,11 @@ namespace
         {
             sprintf(vBuf, ": %d", gvSpikeInfo[i].second);
             sLine += (i > 0 ? ", " : " | ") + gvSpikeInfo[i].first + vBuf;
+        }
+        for(size_t i = 0; i < gvSlowParts.size(); ++i)
+        {
+            sprintf(vBuf, "' %.1f", gvSlowParts[i].mdTime * 1000.0);
+            sLine += tString(i > 0 ? ", " : " | slow: ") + gvSlowParts[i].mpType + " '" + gvSlowParts[i].msName + vBuf;
         }
 
         Log("Frame profiler spike: %.1f ms (window avg %.1f ms, frame %d):%s\n", adFrameTime * 1000.0, adAvg * 1000.0,
@@ -472,6 +487,7 @@ void cFrameProfiler::BeginFrame()
     glItemDepth = 0;
     gpCurrentItem = NULL;
     gvSpikeInfo.clear();
+    gvSlowParts.clear();
 
     //Do not let work from before the frame end up in it.
     if(mlWindow == 1)
@@ -739,6 +755,43 @@ void cFrameProfiler::SetSpikeInfo(const char *apName, int alValue)
         }
     }
     gvSpikeInfo.push_back(std::pair<tString, int>(apName, alValue));
+}
+
+//-----------------------------------------------------------------------
+
+void cFrameProfiler::AddSlowPart(const char *apType, const tString &asName, double adTime)
+{
+    if(mbActive == false || gbInFrame == false || adTime < kMinSlowPartTime)
+    {
+        return;
+    }
+
+    size_t lPos = 0;
+    while(lPos < gvSlowParts.size() && gvSlowParts[lPos].mdTime >= adTime)
+    {
+        ++lPos;
+    }
+    if(lPos >= kMaxSlowParts)
+    {
+        return;
+    }
+
+    cProfSlowPart part;
+    part.mpType = apType;
+    part.msName = asName.substr(0, 80);
+    part.mdTime = adTime;
+    gvSlowParts.insert(gvSlowParts.begin() + lPos, part);
+    if(gvSlowParts.size() > kMaxSlowParts)
+    {
+        gvSlowParts.pop_back();
+    }
+}
+
+//-----------------------------------------------------------------------
+
+double cFrameProfiler::GetTime()
+{
+    return cPlatform::GetApplicationTimeX();
 }
 
 //-----------------------------------------------------------------------

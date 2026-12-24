@@ -2,6 +2,7 @@
 #include "system/LowLevelSystem.h"
 #include "system/String.h"
 #include "system/Platform.h"
+#include "system/FrameProfiler.h"
 #include "math/Math.h"
 #include <stdio.h>
 #include "impl/AngelScript/scripthelper.h"
@@ -283,6 +284,7 @@ void cSqScript::AddArg(const tString& asArg)
 
 bool cSqScript::Run(const tString& asFuncLine)
 {
+    HPL_PROFILE_NAMED("script", asFuncLine);
     int lRet = ExecuteString(mpScriptEngine, asFuncLine.c_str(), mpModule);
 
     //Compile messages from the line were never shown or cleared, so they piled up in the
@@ -709,6 +711,7 @@ bool cSqScript::CallFunc(int alFuncId, const tString& asFuncName, const cScriptA
 
 int cSqScript::ExecuteContext(asIScriptContext *apContext, const tString& asFuncName)
 {
+    HPL_PROFILE_NAMED("script", asFuncName);
     int lRet = apContext->Execute();
     if(lRet == asEXECUTION_EXCEPTION)
     {

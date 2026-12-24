@@ -1099,6 +1099,7 @@ iSoundChannel *cSoundHandler::CreateChannel(const tString& asName, int alPriorit
     iSoundData* pData = NULL;
     {
         HPL_PROFILE_SCOPE("SoundLoad");
+        HPL_PROFILE_NAMED("sound", asName);
         double fLoadStart = cPlatform::GetApplicationTimeX();
         pData = pSoundManager->CreateSoundData(asName, abStream);
 

@@ -50,6 +50,7 @@ void iLuxInsanityEvent::Start()
     gpBase->mpDebugHandler->AddMessage(    _W("Starting Insanity event: '") + cString::To16Char(msName) + _W("'") +
                                            _W("set: '") + cString::To16Char(msSet) + _W("'"), false);
 
+    HPL_PROFILE_NAMED("insanity event", msName);
     OnStart();
 }
 

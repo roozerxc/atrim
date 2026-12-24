@@ -66,6 +66,10 @@ public:
     //A number shown in the spike line, the highest value of the frame is used.
     static void SetSpikeInfo(const char *apName, int alValue);
 
+    //Something with a name (script function, loaded file...) that took time. The slowest are shown in the spike line.
+    static void AddSlowPart(const char *apType, const tString &asName, double adTime);
+    static double GetTime();
+
     static inline bool InSyncedWindow()
     {
         return mbActive && mlWindow == 1;
@@ -151,6 +155,35 @@ private:
     bool mbStarted;
 };
 
+//Times something by name for the spike line, see AddSlowPart. asName must live as long as the scope.
+class cFrameProfilerNamedScope
+{
+public:
+    inline cFrameProfilerNamedScope(const char *apType, const tString &asName) :
+        mpType(apType), msName(asName), mbStarted(cFrameProfiler::IsActive()), mdStart(0)
+    {
+        if(mbStarted)
+        {
+            mdStart = cFrameProfiler::GetTime();
+        }
+    }
+    inline ~cFrameProfilerNamedScope()
+    {
+        if(mbStarted)
+        {
+            cFrameProfiler::AddSlowPart(mpType, msName, cFrameProfiler::GetTime() - mdStart);
+        }
+    }
+private:
+    cFrameProfilerNamedScope(const cFrameProfilerNamedScope&);
+    cFrameProfilerNamedScope& operator=(const cFrameProfilerNamedScope&);
+
+    const char *mpType;
+    const tString &msName;
+    bool mbStarted;
+    double mdStart;
+};
+
 //---------------------------------------------
 
 #define HPL_PROFILE_JOIN2(a, b) a##b
@@ -158,6 +191,7 @@ private:
 
 #define HPL_PROFILE_SCOPE(asName)       hpl::cFrameProfilerScope HPL_PROFILE_JOIN(profileScope_, __LINE__)(asName, false)
 #define HPL_PROFILE_SCOPE_GPU(asName)   hpl::cFrameProfilerScope HPL_PROFILE_JOIN(profileScope_, __LINE__)(asName, true)
+#define HPL_PROFILE_NAMED(asType, asName) hpl::cFrameProfilerNamedScope HPL_PROFILE_JOIN(profileNamed_, __LINE__)(asType, asName)
 #define HPL_PROFILE_ITEM(aType, asName) hpl::cFrameProfilerItemScope HPL_PROFILE_JOIN(profileItem_, __LINE__)(aType, asName)
 
 //---------------------------------------------

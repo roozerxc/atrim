@@ -6,6 +6,7 @@
 #include "graphics/LowLevelGraphics.h"
 #include "resources/LowLevelResources.h"
 #include "system/LowLevelSystem.h"
+#include "system/FrameProfiler.h"
 #include "resources/FileSearcher.h"
 #include "graphics/Bitmap.h"
 #include "resources/BitmapLoaderHandler.h"
@@ -562,6 +563,8 @@ iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUse
 
     if(pTexture == NULL && sPath != _W(""))
     {
+        HPL_PROFILE_NAMED("texture", asName);
+
         //Load the bitmap
         cBitmap *pBmp;
         pBmp = mpBitmapLoaderHandler->LoadBitmap(sPath, 0);

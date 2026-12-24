@@ -1,6 +1,7 @@
 #include "resources/MeshManager.h"
 #include "system/String.h"
 #include "system/System.h"
+#include "system/FrameProfiler.h"
 #include "resources/Resources.h"
 #include "graphics/Mesh.h"
 #include "system/LowLevelSystem.h"
@@ -101,6 +102,7 @@ cMesh *cMeshManager::CreateMesh(const tString& asName, tMeshLoadFlag aFlag)
 
     if(pMesh == NULL && sPath != _W(""))
     {
+        HPL_PROFILE_NAMED("mesh", asNewName);
         pMesh = mpResources->GetMeshLoaderHandler()->LoadMesh(sPath, aFlag);
         if(pMesh == NULL)
         {

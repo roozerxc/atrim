@@ -4,6 +4,7 @@
 #include "system/String.h"
 #include "system/System.h"
 #include "system/Platform.h"
+#include "system/FrameProfiler.h"
 
 #include "graphics/Graphics.h"
 #include "graphics/Material.h"
@@ -139,7 +140,10 @@ cMaterial *cMaterialManager::CreateMaterial(const tString& asName, bool abPlaceh
     {
         mbLoadFailedOnMissingTexture = false;
         mbLoadFailedOnUnevenTexture = false;
-        pMaterial = LoadFromFile(asNewName, sPath);
+        {
+            HPL_PROFILE_NAMED("material", asNewName);
+            pMaterial = LoadFromFile(asNewName, sPath);
+        }
 
         if(pMaterial == NULL)
         {

@@ -7,6 +7,7 @@
 #include "system/LowLevelSystem.h"
 #include "sound/SoundHandler.h"
 #include "sound/SoundChannel.h"
+#include "system/FrameProfiler.h"
 
 namespace hpl
 {
@@ -68,6 +69,7 @@ cSoundEntityData *cSoundEntityManager::CreateSoundEntity(const tString& asName)
 
     if(pSoundEntity == NULL && sPath != _W(""))
     {
+        HPL_PROFILE_NAMED("sound entity", asNewName);
         pSoundEntity = hplNew( cSoundEntityData, (asNewName, mpResources, mpSound) );
 
         if(pSoundEntity->CreateFromFile(sPath))
