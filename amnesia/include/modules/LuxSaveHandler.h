@@ -32,6 +32,10 @@ public:
     static bool WriteSaveFile(cLuxSaveGame_SaveData* apSaveData, const tWString& asFile);
 
     void UpdateThread();
+    const char *GetThreadName()
+    {
+        return "save files";
+    }
 
 protected:
     void WriteSaves(bool abInBackground);

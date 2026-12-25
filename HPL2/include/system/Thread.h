@@ -19,6 +19,11 @@ class iThreadClass
 public:
     virtual ~iThreadClass() {}
     virtual void UpdateThread() = 0;
+    //Shown by the frame profiler, must be a literal.
+    virtual const char *GetThreadName()
+    {
+        return "engine thread";
+    }
 };
 
 class iThread

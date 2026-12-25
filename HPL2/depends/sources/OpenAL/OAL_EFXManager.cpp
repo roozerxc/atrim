@@ -8,6 +8,7 @@
 
 #include "system/MemoryManager.h"
 #include "system/LowLevelSystem.h"
+#include "system/FrameProfiler.h"
 
 
 int SlotUpdaterThread(void* alUnusedArg);
@@ -378,6 +379,8 @@ int SlotUpdaterThread ( void* alUnusedArg )
 	
 	int lWaitTime = pEFXManager->GetThreadWaitTime();
 
+	hpl::cFrameProfiler::SetThreadName("sound effects");
+
 	while(pEFXManager->IsThreadAlive())
 	{
 		//	While the thread lives, perform the update
@@ -385,6 +388,8 @@ int SlotUpdaterThread ( void* alUnusedArg )
 		//	And rest a bit
 		SDL_Delay ( lWaitTime );			
 	}
+
+	hpl::cFrameProfiler::SetThreadName(NULL);
 	return 0;
 }
 

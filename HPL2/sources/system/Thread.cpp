@@ -1,6 +1,7 @@
 #include "system/Thread.h"
 
 #include "math/Math.h"
+#include "system/FrameProfiler.h"
 
 namespace hpl
 {
@@ -64,11 +65,15 @@ int iThread::MainThreadFunc(void* apThread)
     iThread* pThread = (iThread*)apThread;
     iThreadClass* pThreadClass = pThread->mpThreadClass;
 
+    cFrameProfiler::SetThreadName(pThreadClass->GetThreadName());
+
     while(pThread->IsActive())
     {
         pThreadClass->UpdateThread();
         pThread->Sleep(pThread->GetSleepTime());
     }
+
+    cFrameProfiler::SetThreadName(NULL);
 
     return 0;
 }

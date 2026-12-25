@@ -50,6 +50,11 @@ public:
     //Only log spikes: no synced frames and no reports, so the game runs at its normal speed.
     static void SetSpikesOnly(bool abX);
 
+    //Log which threads, programs and drivers used the CPU during a spike (Windows 2000 and later).
+    static void SetCpuUsage(bool abX);
+    //Name of the calling thread in that line. NULL when the thread ends. apName must be a literal.
+    static void SetThreadName(const char *apName);
+
     static void SetGpuSyncFunc(tFrameProfilerGpuSyncFunc apFunc);
 
     static void BeginFrame();

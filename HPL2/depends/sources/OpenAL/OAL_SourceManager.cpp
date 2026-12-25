@@ -6,6 +6,7 @@
 #include "system/MemoryManager.h"
 #include "system/LowLevelSystem.h"
 #include "system/Platform.h"
+#include "system/FrameProfiler.h"
 
 #include <vector>
 #include <stdio.h>
@@ -513,6 +514,8 @@ int UpdaterThread(void* alUnusedArg)
 	
 	int lWaitTime = pSourceManager->GetThreadWaitTime();
 
+	hpl::cFrameProfiler::SetThreadName("sound streams");
+
 	while(pSourceManager->IsThreadAlive())
 	{
 		//	While the thread lives, perform the update
@@ -520,6 +523,8 @@ int UpdaterThread(void* alUnusedArg)
 		//	And rest a bit
 		SDL_Delay(lWaitTime);			
 	}
+
+	hpl::cFrameProfiler::SetThreadName(NULL);
 	return 0;
 }
 
