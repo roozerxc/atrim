@@ -1211,6 +1211,15 @@ size_t cRendererDeferred::GetDeferredLightNum()
 
 //-----------------------------------------------------------------------
 
+bool cRendererDeferred::GetDebugHeatMapAvailable()
+{
+    return mbFullbrightActive == false && mbLiteLightShader == false &&
+           mpGBuffer[0][eGBufferComponents_Normals] != NULL && mpGBufferTexture[0][1] != NULL &&
+           mpHeatMapProgram != NULL && mpOverdrawProgram != NULL;
+}
+
+//-----------------------------------------------------------------------
+
 //////////////////////////////////////////////////////////////////////////
 // PRIVATE METHODS
 //////////////////////////////////////////////////////////////////////////
@@ -1352,7 +1361,12 @@ void cRendererDeferred::RenderObjects()
         RenderLights();
     }
 
-    if(mbDebugRenderLightComplexity)
+    if(mbDebugRenderLightComplexity && mpCurrentSettings->mbIsReflection == false)
+    {
+        UpdateDebugLightComplexity();
+    }
+
+    if(ShowLightComplexity())
     {
         RenderLightComplexity();
 
@@ -1377,7 +1391,7 @@ void cRendererDeferred::RenderObjects()
 
     RunCallback(eRendererMessage_PostSolid);
 
-    if(mbDebugRenderOverdraw)
+    if(mbDebugRenderOverdraw && GetDebugHeatMapAvailable())
     {
         RenderOverdraw();
 
@@ -1941,7 +1955,7 @@ void cRendererDeferred::SetupLightProgramVariables(    iGpuProgram *apProgram, c
         }
     }
 
-    if(mbDebugRenderLightComplexity)
+    if(ShowLightComplexity())
     {
         apProgram->SetFloat(kVar_afComplexity, GetLightComplexity(apLightData));
     }
@@ -2043,7 +2057,7 @@ iGpuProgram *cRendererDeferred::SetupProgramAndTextures(cDeferredLight* apLightD
         }
     }
 
-    if(mbDebugRenderLightComplexity)
+    if(ShowLightComplexity())
     {
         lFlags |= eFeature_Light_DebugComplexity;
     }
@@ -2664,7 +2678,7 @@ void cRendererDeferred::InitLightRendering()
     //Log("Large lights: %d\n",mvSortedLights[eDeferredLightList_StencilFront_RenderBack].size());
     //Log("Default lights: %d\n",mvSortedLights[eDeferredLightList_RenderBack].size());
 
-    if(mbLiteLightShader && mbMergeInsideLights && mlMergedLightVersion >= 0 && mbDebugRenderLightComplexity == false)
+    if(mbLiteLightShader && mbMergeInsideLights && mlMergedLightVersion >= 0 && ShowLightComplexity() == false)
     {
         MergeInsideLights();
     }
@@ -3346,7 +3360,7 @@ void cRendererDeferred::RenderBoxLight(cDeferredLight* apLightData)
     //Get correct program, depending if ssao is used or not.
     int lProgramNum =    (mbSSAOLoaded && mpCurrentSettings->mbSSAOActive && mSSAOType == eDeferredSSAO_InBoxLight) ? 1 : 0;
 
-    if(mbDebugRenderLightComplexity)
+    if(ShowLightComplexity())
     {
         lProgramNum = 2;
     }
@@ -3421,7 +3435,7 @@ void cRendererDeferred::RenderBoxLight(cDeferredLight* apLightData)
             pProgram->SetMatrixf(kVar_a_mtxInvBoxViewSpace, cMath::MatrixInverse(apLightData->m_mtxViewSpaceRender));
         }
 
-        if(mbDebugRenderLightComplexity)
+        if(ShowLightComplexity())
         {
             pProgram->SetFloat(kVar_afComplexity, GetLightComplexity(apLightData));
         }
@@ -4804,6 +4818,32 @@ void cRendererDeferred::RenderGbufferContent()
 
     SetNormalFrustumProjection();
     END_RENDER_PASS();
+}
+
+//-----------------------------------------------------------------------
+
+static bool SortFunc_LightComplexity(const tDebugLightComplexity& aA, const tDebugLightComplexity& aB)
+{
+    return aA.first > aB.first;
+}
+
+void cRendererDeferred::UpdateDebugLightComplexity()
+{
+    mvDebugLightComplexity.clear();
+    //No lights are set up in fullbright, the list is from before it
+    if(mbFullbrightActive)
+    {
+        return;
+    }
+
+    for(size_t i = 0; i < mvTempDeferredLights.size(); ++i)
+    {
+        cDeferredLight *pLightData = mvTempDeferredLights[i];
+        mvDebugLightComplexity.push_back(tDebugLightComplexity(GetLightComplexity(pLightData), pLightData->mpLight->GetName()));
+    }
+
+    //Most expensive first
+    std::sort(mvDebugLightComplexity.begin(), mvDebugLightComplexity.end(), SortFunc_LightComplexity);
 }
 
 //-----------------------------------------------------------------------

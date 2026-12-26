@@ -457,5 +457,9 @@ void main()
     @ifdef UseDither
         gl_FragColor.xyz = DitherColor(gl_FragColor.xyz, gl_FragCoord.xy);
     @endif
+
+    @ifdef DebugComplexity
+        gl_FragColor.xyz = vec3(afComplexity);
+    @endif
 }
 

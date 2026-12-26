@@ -28,6 +28,11 @@ class cParserVarContainer;
 
 //---------------------------------------------
 
+typedef std::pair<float, tString> tDebugLightComplexity;
+typedef std::vector<tDebugLightComplexity> tDebugLightComplexityVec;
+
+//---------------------------------------------
+
 enum eDeferredLightList
 {
     eDeferredLightList_StencilBack_ScreenQuad,        //First draw back to stencil, then draw light as full screen quad
@@ -219,6 +224,20 @@ public:
     cDeferredLight *GetDeferredLight(int alID);
     size_t GetDeferredLightNum();
     float GetLightComplexity(cDeferredLight* apLightData);
+
+    /**
+     * If light complexity and overdraw can be shown. They need the G-buffer normals (to draw to) and the full
+     * light shader. When they can not, the settings below are ignored and the world is drawn as normal.
+     */
+    bool GetDebugHeatMapAvailable();
+    /**
+     * Complexity and name of the lights in the last frame, only updated while light complexity is on.
+     * The names are copied, since the lights can be gone when this is used.
+     */
+    const tDebugLightComplexityVec& GetDebugLightComplexity()
+    {
+        return mvDebugLightComplexity;
+    }
 
     //Static properties. Must be set before renderer data load.
     static void SetLightShaderMode(eDeferredLightShaderMode aMode)
@@ -602,6 +621,11 @@ private:
     void RenderGbufferContent();
     void RenderLightBufferContent();
     void RenderReflectionContent();
+    bool ShowLightComplexity()
+    {
+        return mbDebugRenderLightComplexity && GetDebugHeatMapAvailable();
+    }
+    void UpdateDebugLightComplexity();
     void RenderLightComplexity();
     void RenderOverdraw();
 
@@ -772,6 +796,8 @@ private:
     static int mlSSAOBufferSizeDiv;
 
     static bool mbEnableParallax;
+
+    tDebugLightComplexityVec mvDebugLightComplexity;
 
     static bool mbDebugRenderFrameBuffers;
     static bool mbDebugRenderLightBuffer;
