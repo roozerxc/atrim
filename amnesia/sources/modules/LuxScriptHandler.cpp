@@ -3727,7 +3727,11 @@ void __stdcall cLuxScriptHandler::AttachPropToProp(string& asPropName, string& a
 void __stdcall cLuxScriptHandler::AddAttachedPropToProp(string& asPropName, string& asAttachName, string& asAttachFile, float afPosX, float afPosY, float afPosZ, float afRotX, float afRotY, float afRotZ)
 {
     Warning("AddAttachedPropToProp is deprecated, use AttachPropToProp instead!\n");
-    AttachPropToProp(asPropName, asAttachName, asAttachFile, afPosX, afPosY, afRotZ, afRotX, afRotY, afRotZ);
+
+    //The Dark Descent uses the Z rotation as the Z position. There are mods that make up for it, so it
+    //has to stay that way there. A Machine for Pigs has it fixed.
+    float fPosZ = gpBase->IsMFP() ? afPosZ : afRotZ;
+    AttachPropToProp(asPropName, asAttachName, asAttachFile, afPosX, afPosY, fPosZ, afRotX, afRotY, afRotZ);
 }
 
 //-----------------------------------------------------------------------
