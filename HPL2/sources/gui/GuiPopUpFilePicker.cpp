@@ -459,9 +459,16 @@ void cGuiPopUpFilePicker::PopulateFileList()
 
         cWidgetItem* pItem = mpFileList->AddItem();
 
-        cGuiGfxElement* pGfx = mvGfxFileTypeIcons[GetFileTypeByName(sFilename)];
+        eFileBrowserFileType fileType = GetFileTypeByName(sFilename);
+        cGuiGfxElement* pGfx = mvGfxFileTypeIcons[fileType];
         tWString sFileDate = cString::To16Char(cPlatform::FileModifiedDate(sCurrentFullPath + sFilename).ToString());
-        tWString sFileSize = GetHumanReadableSize(cPlatform::GetFileSize(sCurrentFullPath + sFilename));
+
+        //Folders have no size of their own, it would always say 0 bytes
+        tWString sFileSize = _W("");
+        if(fileType != eFileBrowserFileType_Folder)
+        {
+            sFileSize = GetHumanReadableSize(cPlatform::GetFileSize(sCurrentFullPath + sFilename));
+        }
 
         pItem->AddProperty(pGfx);
         pItem->AddProperty(sFilename);
