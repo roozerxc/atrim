@@ -11,12 +11,13 @@ class cLuxDebugMessage
 {
 public:
     tWString msText;
+    cColor mColor;
+    bool mbShadow;
     float mfCount;
 };
 
 typedef std::list<cLuxDebugMessage> tLuxDebugMessageList;
 typedef tLuxDebugMessageList::iterator tLuxDebugMessageListIt;
-typedef std::pair<float,iLight*> tLightComplexity;
 
 //----------------------------------------------
 
@@ -50,7 +51,7 @@ public:
     void OnDraw(double adFrameTime);
     void RenderSolid(cRendererCallbackFunctions* apFunctions);
 
-    void AddErrorOrWarningMessage(const tWString& asText);
+    void AddErrorOrWarningMessage(eLogOutputType aType, const tWString& asText);
     void AddMessage(const tWString& asText, bool abCheckForDuplicates);
     void AddAILogEntry(const tString& asText);
 
@@ -73,10 +74,6 @@ public:
     bool GetAllowQuickSave()
     {
         return mbAllowQuickSave;
-    }
-    bool GetShowGbufferContent()
-    {
-        return mbShowGbufferContent;
     }
     bool GetPositionAttachedProps()
     {
@@ -104,9 +101,15 @@ private:
     void UpdateInspectionMeshEntity(double adFixedDelta);
 
     void CreateGuiWindow();
+    void DestroyGuiWindow();
+    void CreatePropOffsetBoxes(const cVector3f& avPos, iWidget *apParent, const tWString& asText, int alFirstUserValue);
     void CreateScriptOutputWindow();
     void CreateScriptOutputWindowText(const tWString& asOutput);
     void UpdateMessages(double adFixedDelta);
+
+    float DrawFrameTiming(float afY);
+    float DrawLightComplexity(float afY);
+    void DrawAILog();
 
     void ShowScriptOutputWindow(const tWString& asName, const tString& asText);
     bool RecompileScript();
@@ -185,7 +188,6 @@ private:
     cWidgetCheckBox *mpCBFastForward;
 
     tWidgetList mlstScriptOutputWidgets;
-    std::vector<tLightComplexity> mvLightComplexity;
 
     bool mbShowFPS;
     bool mbProfilerKeyWasDown;
@@ -196,7 +198,7 @@ private:
     bool mbScriptDebugOn;
     bool mbInspectionMode;
     bool mbDrawPhysics;
-    bool mbShowGbufferContent;
+    bool mbShowFrameTiming;
     bool mbShowAILog;
     bool mbPositionAttachedProps;
 

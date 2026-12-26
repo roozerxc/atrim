@@ -23,6 +23,9 @@
 
 #include "scene/RenderableContainer_DynBoxTree.h"
 
+//Number of enemy state changes that are kept
+#define kMaxAILogSize 10
+
 
 //////////////////////////////////////////////////////////////////////////
 // STATIC FUNCTIONS
@@ -37,7 +40,23 @@ static void LogMessageCallback(eLogOutputType aType, const char* asMessage)
         return;
     }
 
-    gpBase->mpDebugHandler->AddErrorOrWarningMessage(cString::To16Char(asMessage));
+    gpBase->mpDebugHandler->AddErrorOrWarningMessage(aType, cString::To16Char(asMessage));
+}
+
+//-----------------------------------------------------------------------
+
+static cColor GetLogMessageColor(eLogOutputType aType)
+{
+    switch(aType)
+    {
+    case eLogOutputType_Warning:
+        return cColor(1, 0.75f, 0, 1);
+    case eLogOutputType_Error:
+    case eLogOutputType_FatalError:
+        return cColor(1, 0.15f, 0.15f, 1);
+    default:
+        return cColor(1, 1);
+    }
 }
 
 //-----------------------------------------------------------------------
@@ -67,7 +86,12 @@ cLuxDebugHandler::cLuxDebugHandler() : iLuxUpdateable("LuxDebugHandler")
 
     mpInspectMeshEntity = NULL;
 
+    mpDebugWindow = NULL;
+    mpScriptOutputWindow = NULL;
+    mpScriptOutputFrame = NULL;
+
     mpCBPlayerStarts = NULL;
+    mpCBInsanityEvents = NULL;
 
     msCurrentFilePath = _W("");
 
@@ -75,6 +99,17 @@ cLuxDebugHandler::cLuxDebugHandler() : iLuxUpdateable("LuxDebugHandler")
 
     mbFastForward = false;
     mpCBFastForward = NULL;
+
+    mbShowAILog = false;
+    mbShowFrameTiming = false;
+
+    mbPositionAttachedProps = false;
+    mfPropOffsetRotX = 0;
+    mfPropOffsetRotY = 0;
+    mfPropOffsetRotZ = 0;
+    mfPropOffsetPosX = 0;
+    mfPropOffsetPosY = 0;
+    mfPropOffsetPosZ = 0;
 }
 
 //-----------------------------------------------------------------------
@@ -107,6 +142,8 @@ void cLuxDebugHandler::LoadUserConfig()
     mbShowEntityInfo = gpBase->mpUserConfig->GetBool("Debug", "ShowEntityInfo", true);
     mbShowDebugMessages = gpBase->mpUserConfig->GetBool("Debug", "ShowDebugMessages", true);
     mbShowErrorMessages = gpBase->mpUserConfig->GetBool("Debug", "ShowErrorsAndWarnings", false);
+    mbShowFrameTiming = gpBase->mpUserConfig->GetBool("Debug", "ShowFrameTiming", false);
+    mbShowAILog = gpBase->mpUserConfig->GetBool("Debug", "ShowAILog", false);
     mbScriptDebugOn = gpBase->mpUserConfig->GetBool("Debug", "ScriptDebugOn", false);
     mbInspectionMode = gpBase->mpUserConfig->GetBool("Debug", "InspectionMode", false);
     mbDisableFlashBacks = gpBase->mpUserConfig->GetBool("Debug", "DisableFlashBacks", false);
@@ -121,7 +158,8 @@ void cLuxDebugHandler::LoadUserConfig()
     SetLogMessageCallback(LogMessageCallback);
 
     //////////////////////
-    //Create the debug window
+    //Create the debug window. This is called every time a profile is loaded, so remove the previous one first.
+    DestroyGuiWindow();
     CreateGuiWindow();
 }
 
@@ -133,6 +171,8 @@ void cLuxDebugHandler::SaveUserConfig()
     gpBase->mpUserConfig->SetBool("Debug", "ShowEntityInfo", mbShowEntityInfo);
     gpBase->mpUserConfig->SetBool("Debug", "ShowDebugMessages", mbShowDebugMessages);
     gpBase->mpUserConfig->SetBool("Debug", "ShowErrorsAndWarnings", mbShowErrorMessages);
+    gpBase->mpUserConfig->SetBool("Debug", "ShowFrameTiming", mbShowFrameTiming);
+    gpBase->mpUserConfig->SetBool("Debug", "ShowAILog", mbShowAILog);
     gpBase->mpUserConfig->SetBool("Debug", "ScriptDebugOn", mbScriptDebugOn);
     gpBase->mpUserConfig->SetBool("Debug", "InspectionMode", mbInspectionMode);
     gpBase->mpUserConfig->SetBool("Debug", "DisableFlashBacks", mbDisableFlashBacks);
@@ -160,6 +200,7 @@ void cLuxDebugHandler::Reset()
 {
     mbFirstUpdateOnMap = false;
     mpInspectMeshEntity = NULL;
+    m_lstAiLogStrings.clear();
 }
 
 //-----------------------------------------------------------------------
@@ -416,6 +457,27 @@ void cLuxDebugHandler::OnDraw(double adFrameTime)
     }
 
     ////////////////////
+    // Frame timing
+    if(mbShowFrameTiming)
+    {
+        fY = DrawFrameTiming(fY);
+    }
+
+    ////////////////////
+    // Light complexity
+    if(cRendererDeferred::GetDebugRenderLightComplexity() || cRendererDeferred::GetDebugRenderOverdraw())
+    {
+        fY = DrawLightComplexity(fY);
+    }
+
+    ////////////////////
+    // AI log
+    if(mbShowAILog)
+    {
+        DrawAILog();
+    }
+
+    ////////////////////
     // Messages
     if(mbShowDebugMessages || mbShowErrorMessages)
     {
@@ -424,7 +486,12 @@ void cLuxDebugHandler::OnDraw(double adFrameTime)
         {
             cLuxDebugMessage& debugMessage = *it;
 
-            gpBase->mpGameDebugSet->DrawFont(debugMessage.msText, gpBase->mpDefaultFont, cVector3f(5, fY, 10), 14, cColor(1, 1));
+            //Keeps colored text readable on bright or similarly colored backgrounds
+            if(debugMessage.mbShadow)
+            {
+                gpBase->mpGameDebugSet->DrawFont(debugMessage.msText, gpBase->mpDefaultFont, cVector3f(6, fY + 1, 9), 14, cColor(0, 1));
+            }
+            gpBase->mpGameDebugSet->DrawFont(debugMessage.msText, gpBase->mpDefaultFont, cVector3f(5, fY, 10), 14, debugMessage.mColor);
             fY -= 17;
         }
     }
@@ -478,8 +545,16 @@ void cLuxDebugHandler::OnDraw(double adFrameTime)
                                          _W("Health: %f Terror: %f\n"), pPlayer->GetHealth(), pPlayer->GetTerror() );
         fY += 15.0f;
 
-        gpBase->mpGameDebugSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, fY, 10), 14, cColor(1, 1),
-                                         _W("Oil: %f Sanity: %f Tinderboxes: %d"), pPlayer->GetLampOil(), pPlayer->GetSanity(), pPlayer->GetTinderboxes());
+        if(gpBase->IsMFP())
+        {
+            gpBase->mpGameDebugSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, fY, 10), 14, cColor(1, 1),
+                                             _W("Infection: %.2f InfectionLevel: %d Tinderboxes: %d"), pPlayer->GetInfection(), pPlayer->GetInfectionLevel(), pPlayer->GetTinderboxes());
+        }
+        else
+        {
+            gpBase->mpGameDebugSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, fY, 10), 14, cColor(1, 1),
+                                             _W("Oil: %f Sanity: %f Tinderboxes: %d"), pPlayer->GetLampOil(), pPlayer->GetSanity(), pPlayer->GetTinderboxes());
+        }
         fY += 15.0f;
 
 
@@ -512,9 +587,12 @@ void cLuxDebugHandler::OnDraw(double adFrameTime)
             fY += 15.0f;
         }
 
-        gpBase->mpGameDebugSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, fY, 10), 14, cColor(1, 1),
-                                         _W("Sanity Between event time: %f AtLowSanityCount: %f\n"), gpBase->mpInsanityHandler->GetNewEventCount(), pPlayer->GetHelperSanity()->GetAtLowSanityCount());
-        fY += 15.0f;
+        if(gpBase->IsMFP() == false)
+        {
+            gpBase->mpGameDebugSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, fY, 10), 14, cColor(1, 1),
+                                             _W("Sanity Between event time: %f AtLowSanityCount: %f\n"), gpBase->mpInsanityHandler->GetNewEventCount(), pPlayer->GetHelperSanity()->GetAtLowSanityCount());
+            fY += 15.0f;
+        }
 
         ////////////////////
         // HARDMODE
@@ -687,7 +765,7 @@ void cLuxDebugHandler::RenderSolid(cRendererCallbackFunctions* apFunctions)
 
 //-----------------------------------------------------------------------
 
-void cLuxDebugHandler::AddErrorOrWarningMessage(const tWString& asText)
+void cLuxDebugHandler::AddErrorOrWarningMessage(eLogOutputType aType, const tWString& asText)
 {
     if(mbShowErrorMessages == false)
     {
@@ -710,6 +788,8 @@ void cLuxDebugHandler::AddErrorOrWarningMessage(const tWString& asText)
     cLuxDebugMessage debugMessage;
     debugMessage.mfCount = 4;
     debugMessage.msText = asText;
+    debugMessage.mColor = GetLogMessageColor(aType);
+    debugMessage.mbShadow = true;
     mlstMessages.push_front(debugMessage);
 
     if(mlstMessages.size() > 100)
@@ -746,11 +826,24 @@ void cLuxDebugHandler::AddMessage(const tWString& asText, bool abCheckForDuplica
     cLuxDebugMessage debugMessage;
     debugMessage.mfCount = 4;
     debugMessage.msText = asText;
+    debugMessage.mColor = cColor(1, 1);
+    debugMessage.mbShadow = false;
     mlstMessages.push_front(debugMessage);
 
     if(mlstMessages.size() > 100)
     {
         mlstMessages.pop_back();
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxDebugHandler::AddAILogEntry(const tString& asText)
+{
+    m_lstAiLogStrings.push_front(asText);
+    if((int)m_lstAiLogStrings.size() > kMaxAILogSize)
+    {
+        m_lstAiLogStrings.pop_back();
     }
 }
 
@@ -782,6 +875,98 @@ void cLuxDebugHandler::SetFastForward(bool abX)
 //////////////////////////////////////////////////////////////////////////
 // PRIVATE METHODS
 //////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+float cLuxDebugHandler::DrawFrameTiming(float afY)
+{
+    cGuiSet *pSet = gpBase->mpGameDebugSet;
+    const cTimeCounter& logicTime = gpBase->mpEngine->GetLogicTimeCounter();
+    const cTimeCounter& renderTime = gpBase->mpEngine->GetRenderTimeCounter();
+
+    float fTicksPerFrame = renderTime.GetCount() > 0 ? (float)logicTime.GetCount() / (float)renderTime.GetCount() : 0.0f;
+
+    pSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, afY, 10), 14, cColor(1, 1),
+                   _W("GameLogic: %.2fms (max %.2fms, %.1f ticks / frame) Rendering: %.2fms (max %.2fms)"),
+                   logicTime.GetAverageMS(), logicTime.GetMaxMS(), fTicksPerFrame, renderTime.GetAverageMS(), renderTime.GetMaxMS());
+    afY += 13.0f;
+
+    pSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, afY, 10), 14, cColor(1, 1), _W("Draw Calls: %d"), iRenderer::GetDrawCalls());
+    afY += 13.0f;
+
+    float fTickLength = (float)(gpBase->mpEngine->GetFixedDelta() * 1000.0);
+    float fTotalTime = logicTime.GetAverageMS() + renderTime.GetAverageMS();
+    if(fTotalTime > fTickLength)
+    {
+        pSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, afY, 10), 14, cColor(1, 0.4f, 0.4f, 1),
+                       _W("GameLogic + Rendering: %.1fms > %.1fms, some frames need more than one logic tick"), fTotalTime, fTickLength);
+        afY += 13.0f;
+    }
+
+    return afY + 2.0f;
+}
+
+//-----------------------------------------------------------------------
+
+float cLuxDebugHandler::DrawLightComplexity(float afY)
+{
+    cGuiSet *pSet = gpBase->mpGameDebugSet;
+    cRendererDeferred *pRenderer = static_cast<cRendererDeferred *>(gpBase->mpMapHandler->GetViewport()->GetRenderer());
+
+    if(pRenderer->GetDebugHeatMapAvailable() == false)
+    {
+        pSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, afY, 10), 14, cColor(1, 0.4f, 0.4f, 1),
+                       _W("Light complexity and overdraw need the full light shader (LightShaderMode 1 in main_settings.cfg) and no Potato Mode"));
+        afY += 15.0f;
+    }
+
+    if(cRendererDeferred::GetDebugRenderLightComplexity() == false)
+    {
+        return afY;
+    }
+
+    const tDebugLightComplexityVec& vLights = pRenderer->GetDebugLightComplexity();
+    pSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, afY, 10), 14, cColor(1, 1), _W("Lights Visible: %d"), (int)vLights.size());
+    afY += 13.0f;
+    pSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5, afY, 10), 14, cColor(1, 1), _W("Expensive Light(s):"));
+    afY += 13.0f;
+
+    //The most expensive ones are first
+    for(size_t i = 0; i < vLights.size() && i < 20 && vLights[i].first >= 0.08f; ++i)
+    {
+        float fComplexity = vLights[i].first;
+
+        //From green to red
+        float fAmount = cMath::Min(1.0f, fComplexity * 1.5f);
+        float fMul = 1.0f / cMath::Max(fAmount, 1.0f - fAmount);
+        cColor color(fAmount * fMul, (1.0f - fAmount) * fMul, 0, 1);
+
+        tWString sText = _W("- ") + cString::To16Char(vLights[i].second) + _W(" ") + cString::ToStringW(fComplexity, 3);
+        pSet->DrawFont(sText, gpBase->mpDefaultFont, cVector3f(6, afY + 1, 9), 14, cColor(0, 1));
+        pSet->DrawFont(sText, gpBase->mpDefaultFont, cVector3f(5, afY, 10), 14, color);
+        afY += 13.0f;
+    }
+
+    return afY + 5.0f;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxDebugHandler::DrawAILog()
+{
+    //Lower right half of the screen, the debug messages are to the left. The newest line is at the bottom.
+    cVector2f vScreenSize = gpBase->mpEngine->GetGraphics()->GetLowLevel()->GetScreenSizeFloat();
+    float fX = vScreenSize.x / 2;
+    float fY = vScreenSize.y - 40;
+
+    for(tStringListIt it = m_lstAiLogStrings.begin(); it != m_lstAiLogStrings.end(); ++it)
+    {
+        gpBase->mpGameDebugSet->DrawFont(cString::To16Char(*it), gpBase->mpDefaultFont, cVector3f(fX, fY, 10), 14, cColor(1, 1));
+        fY -= 17;
+    }
+}
+
+//-----------------------------------------------------------------------
 
 static float gfMinT = 0;
 
@@ -963,8 +1148,10 @@ void cLuxDebugHandler::CreateScriptOutputWindow()
 
     ///////////////////////////
     //Window
-    cVector2f vSize = cVector2f(700, 560);
-    cVector3f vPos = cVector3f(mpGuiSet->GetVirtualSize().x / 2 - vSize.x / 2, 50, 10);
+    //Make sure that all of it, with the button at the bottom, is on small screens too
+    const cVector2f vScreenSize = mpGuiSet->GetVirtualSize();
+    cVector2f vSize = cVector2f(cMath::Min(700.0f, vScreenSize.x - 20), cMath::Min(560.0f, vScreenSize.y - 20));
+    cVector3f vPos = cVector3f(vScreenSize.x / 2 - vSize.x / 2, cMath::Min(50.0f, (vScreenSize.y - vSize.y) / 2), 10);
     mpScriptOutputWindow = mpGuiSet->CreateWidgetWindow(0, vPos, vSize, _W("Script output") );
 
     ///////////////////////////
@@ -1033,6 +1220,36 @@ void cLuxDebugHandler::CreateScriptOutputWindowText(const tWString& asOutput)
 
 //-----------------------------------------------------------------------
 
+void cLuxDebugHandler::DestroyGuiWindow()
+{
+    if(mpDebugWindow == NULL)
+    {
+        return;
+    }
+
+    //Closes any open combo box menu, while its widget still exists
+    mpGuiSet->SetFocusedWidget(NULL);
+
+    mpGuiSet->DestroyWidget(mpDebugWindow, true);
+    mpGuiSet->DestroyWidget(mpScriptOutputWindow, true);
+
+    //DestroyWidget does not clear the attention
+    if(mpGuiSet->IsValidWidget(mpGuiSet->GetAttentionWidget()) == false)
+    {
+        mpGuiSet->SetAttentionWidget(NULL);
+    }
+
+    //These were all children of the windows
+    mpDebugWindow = NULL;
+    mpScriptOutputWindow = NULL;
+    mpScriptOutputFrame = NULL;
+    mlstScriptOutputWidgets.clear();
+    mpCBPlayerStarts = NULL;
+    mpCBInsanityEvents = NULL;
+    mpCBFastForward = NULL;
+}
+
+//-----------------------------------------------------------------------
 
 void cLuxDebugHandler::CreateGuiWindow()
 {
@@ -1047,243 +1264,306 @@ void cLuxDebugHandler::CreateGuiWindow()
     cWidgetButton *pButton = NULL;
     cWidgetComboBox *pComboBox = NULL;
     cWidgetLabel *pLabel = NULL;
-    cWidgetGroup *pGroup = NULL;
+    cWidgetTab *pTab = NULL;
     cWidgetSlider *pSlider = NULL;
-
-    cVector3f vGroupPos = 0;
-    cVector2f vGroupSize = 0;
 
     ///////////////////////////
     //Window
-    cVector2f vSize = cVector2f(320, 800);
-    vGroupSize.x = vSize.x - 20;
-    cVector3f vPos = cVector3f(mpGuiSet->GetVirtualSize().x - vSize.x - 10, 10, 0);
-    mpDebugWindow = mpGuiSet->CreateWidgetWindow(0, vPos, vSize, kTranslate("Debug", "Debug Toolbar") );
+    //One tab for each kind of option, so that it fits on small screens (512x384). The height is the one
+    //needed by the longest tab, on even smaller screens the tabs get a scroll bar.
+    const cVector3f vFirstPos = cVector3f(8, 8, 0.1f);
+    const cVector2f vScreenSize = mpGuiSet->GetVirtualSize();
 
-    vSize = cVector2f(vSize.x - 30, 18);
-    vPos = cVector3f(10, 30, 0.1f);
+    cVector2f vWindowSize = cVector2f(330, 328);
+    vWindowSize.y = cMath::Min(vWindowSize.y, vScreenSize.y - 20);
+    cVector3f vWindowPos = cVector3f(vScreenSize.x - vWindowSize.x - 10, 10, 0);
+    mpDebugWindow = mpGuiSet->CreateWidgetWindow(0, vWindowPos, vWindowSize, kTranslate("Debug", "Debug Toolbar") );
 
+    cWidgetTabFrame *pTabFrame = mpGuiSet->CreateWidgetTabFrame(cVector3f(5, 30, 0.1f), vWindowSize - cVector2f(10, 38), _W(""), mpDebugWindow, false, true);
+
+    cVector3f vPos = 0;
+    cVector2f vSize = cVector2f(280, 18);
 
     //////////////////////////
     //Debug texts
     {
-        //Group
-        vGroupPos = cVector3f(5, 10, 0.1f);
-        pGroup = mpGuiSet->CreateWidgetGroup(vPos, 100, kTranslate("Debug", "Debug texts"), mpDebugWindow);
+        pTab = pTabFrame->AddTab(kTranslate("Debug", "Debug texts"));
+        vPos = vFirstPos;
 
         //Show FPS
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Show FPS"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show FPS"), pTab);
         pCheckBox->SetChecked(mbShowFPS);
         pCheckBox->SetUserValue(0);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
+
+        //Show frame timing
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show frame timing"), pTab);
+        pCheckBox->SetChecked(mbShowFrameTiming, false);
+        pCheckBox->SetUserValue(25);
+        pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
+        vPos.y += 22;
 
         //Show player info
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Show player info"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show player info"), pTab);
         pCheckBox->SetChecked(mbShowPlayerInfo);
         pCheckBox->SetUserValue(1);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Show entity info
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Show entity info"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show entity info"), pTab);
         pCheckBox->SetChecked(mbShowEntityInfo);
         pCheckBox->SetUserValue(2);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Show sounds playing
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Show sounds playing"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show sounds playing"), pTab);
         pCheckBox->SetChecked(mbShowSoundPlaying);
         pCheckBox->SetUserValue(3);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Show debug messages
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Show debug messages"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show debug messages"), pTab);
         pCheckBox->SetChecked(mbShowDebugMessages);
         pCheckBox->SetUserValue(4);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Show error messages
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Show errors and warnings"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show errors and warnings"), pTab);
         pCheckBox->SetChecked(mbShowErrorMessages);
         pCheckBox->SetUserValue(12);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
+
+        //Show AI log
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show AI log"), pTab);
+        pCheckBox->SetChecked(mbShowAILog, false);
+        pCheckBox->SetUserValue(24);
+        pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
+        vPos.y += 22;
+    }
+
+    //////////////////////////
+    //Rendering
+    {
+        pTab = pTabFrame->AddTab(kTranslate("Debug", "Rendering"));
+        vPos = vFirstPos;
 
         //Inspection mode
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Inspection mode"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Inspection mode"), pTab);
         pCheckBox->SetChecked(mbInspectionMode);
         pCheckBox->SetUserValue(5);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Occlusion culling
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Occlusion Culling"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Occlusion Culling"), pTab);
         pCheckBox->SetChecked(gpBase->mpMapHandler->GetViewport()->GetRenderSettings()->mbUseOcclusionCulling);
         pCheckBox->SetUserValue(6);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Physics debug drawing
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Draw physics debug"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Draw physics debug"), pTab);
         pCheckBox->SetChecked(mbDrawPhysics);
         pCheckBox->SetUserValue(11);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
+
+        //Render interpolation
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Render interpolation"), pTab);
+        pCheckBox->SetChecked(cRenderInterpolation::IsEnabled(), false);
+        pCheckBox->SetUserValue(30);
+        pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
+        vPos.y += 22;
+
+        //Show the G-buffer textures
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show G-buffer"), pTab);
+        pCheckBox->SetChecked(cRendererDeferred::GetDebugRenderFrameBuffers(), false);
+        pCheckBox->SetUserValue(15);
+        pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
+        vPos.y += 22;
+
+        //Show how expensive the lights are
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show light complexity"), pTab);
+        pCheckBox->SetChecked(cRendererDeferred::GetDebugRenderLightComplexity(), false);
+        pCheckBox->SetUserValue(31);
+        pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
+        vPos.y += 22;
+
+        //Show translucent overdraw
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Show overdraw"), pTab);
+        pCheckBox->SetChecked(cRendererDeferred::GetDebugRenderOverdraw(), false);
+        pCheckBox->SetUserValue(32);
+        pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
+        vPos.y += 22;
 
         //Resource logging
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Resource Logging"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Resource Logging"), pTab);
         pCheckBox->SetChecked(iResourceBase::GetLogCreateAndDelete(), false);
         pCheckBox->SetUserValue(7);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Print Container debug info
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Print Container Debug Info"), pGroup);
+        pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Print Container Debug Info"), pTab);
         pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressPrinfContDebugInfo));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Rebuild dyn contianer
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Rebuild Dyn Container"), pGroup);
+        pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Rebuild Dyn Container"), pTab);
         pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressRebuildDynCont));
-        vGroupPos.y += 22;
-
-
-        //Group end
-        vGroupSize.y = vGroupPos.y + 15;
-        pGroup->SetSize(vGroupSize);
-        vPos.y += vGroupSize.y + 15;
+        vPos.y += 22;
     }
 
     //////////////////////////
     //Map
     {
-        //Group
-        vGroupPos = cVector3f(5, 10, 0.1f);
-        pGroup = mpGuiSet->CreateWidgetGroup(vPos, 100, kTranslate("Debug", "Map"), mpDebugWindow);
+        pTab = pTabFrame->AddTab(kTranslate("Debug", "Map"));
+        vPos = vFirstPos;
 
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Load Map"), pGroup);
+        pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Load Map"), pTab);
         pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressLoadWorld));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Recompile Script and Lang"), pGroup);
+        pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Recompile Script and Lang"), pTab);
         pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressRecompileScript));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Reload from current pos"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Reload from current pos"), pTab);
         pCheckBox->SetChecked(mbReloadFromCurrentPosition, false);
         pCheckBox->SetUserValue(8);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Fast Physics Load"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Fast Physics Load"), pTab);
         pCheckBox->SetChecked(gpBase->mpConfigHandler->mbFastPhysicsLoad, false);
         pCheckBox->SetUserValue(9);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Reload Map"), pGroup);
+        pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Reload Map"), pTab);
         pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressLevelReload));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Quick Map Reload (F2)"), pGroup);
+        pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Quick Map Reload (F2)"), pTab);
         pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressQuickLevelReload));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Test Change Map Save"), pGroup);
+        pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Test Change Map Save"), pTab);
         pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressTestChangeMapSave));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Teleport to start pos"), pGroup);
+        pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Teleport to start pos"), pTab);
         pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressTelportPlayer));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        mpCBPlayerStarts = mpGuiSet->CreateWidgetComboBox(vGroupPos, vSize, kTranslate("Debug", "None"), pGroup);
+        mpCBPlayerStarts = mpGuiSet->CreateWidgetComboBox(vPos, vSize, kTranslate("Debug", "None"), pTab);
         mpCBPlayerStarts->SetSelectedItem(-1);
-        vGroupPos.y += 22;
+        vPos.y += 26; //Combo boxes are a bit higher than the size they are given
 
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Map Batch"), pGroup);
+        pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Map Batch"), pTab);
         pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressBatchLoad));
-        vGroupPos.y += 22;
-
-        //Group end
-        vGroupSize.y = vGroupPos.y + 15;
-        pGroup->SetSize(vGroupSize);
-        vPos.y += vGroupSize.y + 15;
+        vPos.y += 22;
     }
 
     //////////////////////////
     //Game
     {
-        //Group
-        vGroupPos = cVector3f(5, 10, 0.1f);
-        pGroup = mpGuiSet->CreateWidgetGroup(vPos, 100, kTranslate("Debug", "Game"), mpDebugWindow);
+        pTab = pTabFrame->AddTab(kTranslate("Debug", "Game"));
+        vPos = vFirstPos;
 
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Disable Flashbacks"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Disable Flashbacks"), pTab);
         pCheckBox->SetChecked(mbDisableFlashBacks, false);
         pCheckBox->SetUserValue(10);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Reload Insanity Effects"), pGroup);
-        pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressReloadInsanityEffect));
-        vGroupPos.y += 22;
-
-        pButton = mpGuiSet->CreateWidgetButton(vGroupPos, vSize, kTranslate("Debug", "Start Insanity Effect"), pGroup);
-        pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressStartInsanityEffect));
-        vGroupPos.y += 22;
-
-        mpCBInsanityEvents = mpGuiSet->CreateWidgetComboBox(vGroupPos, vSize, _W(""), pGroup);
-        for(int i = 0; i < gpBase->mpInsanityHandler->GetEventNum(); ++i)
+        //There are no insanity effects in A Machine for Pigs
+        if(gpBase->IsMFP() == false)
         {
-            iLuxInsanityEvent *pEvent = gpBase->mpInsanityHandler->GetEvent(i);
-            mpCBInsanityEvents->AddItem(pEvent->GetName());
-        }
-        if(gpBase->mpInsanityHandler->GetEventNum() > 0)
-        {
-            mpCBInsanityEvents->SetSelectedItem(0);
-        }
-        vGroupPos.y += 22;
+            pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Reload Insanity Effects"), pTab);
+            pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressReloadInsanityEffect));
+            vPos.y += 22;
 
-        mpCBFastForward = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Fast Forward (F3)"), pGroup);
+            pButton = mpGuiSet->CreateWidgetButton(vPos, vSize, kTranslate("Debug", "Start Insanity Effect"), pTab);
+            pButton->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(PressStartInsanityEffect));
+            vPos.y += 22;
+
+            mpCBInsanityEvents = mpGuiSet->CreateWidgetComboBox(vPos, vSize, _W(""), pTab);
+            for(int i = 0; i < gpBase->mpInsanityHandler->GetEventNum(); ++i)
+            {
+                iLuxInsanityEvent *pEvent = gpBase->mpInsanityHandler->GetEvent(i);
+                mpCBInsanityEvents->AddItem(pEvent->GetName());
+            }
+            if(gpBase->mpInsanityHandler->GetEventNum() > 0)
+            {
+                mpCBInsanityEvents->SetSelectedItem(0);
+            }
+            vPos.y += 26; //Combo boxes are a bit higher than the size they are given
+        }
+
+        mpCBFastForward = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Fast Forward (F3)"), pTab);
         mpCBFastForward->SetChecked(mbFastForward, false);
         mpCBFastForward->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
         mpCBFastForward->SetUserValue(17);
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Enable fly camera
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Fly camera"), pGroup);
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Fly camera"), pTab);
         pCheckBox->SetChecked(false);
         pCheckBox->SetUserValue(13);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
         //Set fly camera speed
-        pSlider = mpGuiSet->CreateWidgetSlider(eWidgetSliderOrientation_Horizontal, vGroupPos, vSize, 100, pGroup, ("Fly camera speed"));
+        pSlider = mpGuiSet->CreateWidgetSlider(eWidgetSliderOrientation_Horizontal, vPos, vSize, 100, pTab, ("Fly camera speed"));
         pSlider->SetValue(10, false);
         pSlider->SetUserValue(14);
         pSlider->AddCallback(eGuiMessage_SliderMove, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        //Render interpolation
-        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vGroupPos, vSize, kTranslate("Debug", "Render interpolation"), pGroup);
-        pCheckBox->SetChecked(cRenderInterpolation::IsEnabled(), false);
-        pCheckBox->SetUserValue(30);
+        //Place all attached props with the values below, to find the ones to use in AttachPropToProp
+        pCheckBox = mpGuiSet->CreateWidgetCheckBox(vPos, vSize, kTranslate("Debug", "Position attached props"), pTab);
+        pCheckBox->SetChecked(mbPositionAttachedProps, false);
+        pCheckBox->SetUserValue(16);
         pCheckBox->AddCallback(eGuiMessage_CheckChange, this, kGuiCallback(ChangeDebugText));
-        vGroupPos.y += 22;
+        vPos.y += 22;
 
-        //Group end
-        vGroupSize.y = vGroupPos.y + 15;
-        pGroup->SetSize(vGroupSize);
-        vPos.y += vGroupSize.y + 15;
+        CreatePropOffsetBoxes(vPos, pTab, kTranslate("Debug", "Position"), 18);
+        vPos.y += 28;
+        CreatePropOffsetBoxes(vPos, pTab, kTranslate("Debug", "Rotation"), 21);
+        vPos.y += 28;
     }
 
     //////////////////////////
     // Script output window
     CreateScriptOutputWindow();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxDebugHandler::CreatePropOffsetBoxes(const cVector3f& avPos, iWidget *apParent, const tWString& asText, int alFirstUserValue)
+{
+    cWidgetLabel *pLabel = mpGuiSet->CreateWidgetLabel(avPos + cVector3f(0, 4, 0), cVector2f(75, 18), asText, apParent);
+
+    //The same order as the user values in ChangeDebugText
+    const float vValues[6] = {mfPropOffsetPosX, mfPropOffsetPosY, mfPropOffsetPosZ, mfPropOffsetRotX, mfPropOffsetRotY, mfPropOffsetRotZ};
+    bool bRotation = alFirstUserValue == 21;
+
+    for(int i = 0; i < 3; ++i)
+    {
+        cWidgetTextBox *pTextBox = mpGuiSet->CreateWidgetTextBox(avPos + cVector3f(80.0f + 68.0f * (float)i, 0, 0), cVector2f(64, 25), _W("0"), apParent,
+                                   eWidgetTextBoxInputType_Numeric, bRotation ? 5.0f : 0.1f, true);
+        pTextBox->SetDecimals(4);
+        pTextBox->SetNumericValue(vValues[alFirstUserValue - 18 + i]);
+        pTextBox->SetUserValue(alFirstUserValue + i);
+        pTextBox->AddCallback(eGuiMessage_TextChange, this, kGuiCallback(ChangeDebugText));
+    }
 }
 
 //-----------------------------------------------------------------------
@@ -1770,6 +2050,54 @@ bool cLuxDebugHandler::ChangeDebugText(iWidget* apWidget, const cGuiMessageData&
     {
         cRenderInterpolation::SetEnabled(bActive);
         gpBase->mpConfigHandler->mbRenderInterpolation = bActive;
+    }
+    else if(lNum == 15)
+    {
+        cRendererDeferred::SetDebugRenderFrameBuffers(bActive);
+    }
+    else if(lNum == 31)
+    {
+        cRendererDeferred::SetDebugRenderLightComplexity(bActive);
+    }
+    else if(lNum == 32)
+    {
+        cRendererDeferred::SetDebugRenderOverdraw(bActive);
+    }
+    else if(lNum == 16)
+    {
+        mbPositionAttachedProps = bActive;
+    }
+    else if(lNum == 18)
+    {
+        mfPropOffsetPosX = static_cast<cWidgetTextBox *>(apWidget)->GetNumericValue();
+    }
+    else if(lNum == 19)
+    {
+        mfPropOffsetPosY = static_cast<cWidgetTextBox *>(apWidget)->GetNumericValue();
+    }
+    else if(lNum == 20)
+    {
+        mfPropOffsetPosZ = static_cast<cWidgetTextBox *>(apWidget)->GetNumericValue();
+    }
+    else if(lNum == 21)
+    {
+        mfPropOffsetRotX = static_cast<cWidgetTextBox *>(apWidget)->GetNumericValue();
+    }
+    else if(lNum == 22)
+    {
+        mfPropOffsetRotY = static_cast<cWidgetTextBox *>(apWidget)->GetNumericValue();
+    }
+    else if(lNum == 23)
+    {
+        mfPropOffsetRotZ = static_cast<cWidgetTextBox *>(apWidget)->GetNumericValue();
+    }
+    else if(lNum == 24)
+    {
+        mbShowAILog = bActive;
+    }
+    else if(lNum == 25)
+    {
+        mbShowFrameTiming = bActive;
     }
 
 

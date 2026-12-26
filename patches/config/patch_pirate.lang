@@ -11,14 +11,22 @@
         <Entry Name="Debug texts">Debug texts</Entry>
 
         <Entry Name="Show FPS">Show FPS</Entry>
+        <Entry Name="Show frame timing">Show frame timing</Entry>
         <Entry Name="Show player info">Show player info</Entry>
         <Entry Name="Show entity info">Show entity info</Entry>
         <Entry Name="Show sounds playing">Show sounds playing</Entry>
         <Entry Name="Show debug messages">Show debug messages</Entry>
         <Entry Name="Show errors and warnings">Show errors and warnings</Entry>
+        <Entry Name="Show AI log">Show AI log</Entry>
+
+        <Entry Name="Rendering">Rendering</Entry>
+
         <Entry Name="Inspection mode">Inspection mode</Entry>
         <Entry Name="Occlusion Culling">Occlusion Culling</Entry>
         <Entry Name="Draw physics debug">Draw physics debug</Entry>
+        <Entry Name="Show G-buffer">Show G-buffer</Entry>
+        <Entry Name="Show light complexity">Show light complexity</Entry>
+        <Entry Name="Show overdraw">Show overdraw</Entry>
         <Entry Name="Resource Logging">Resource Logging</Entry>
 
         <Entry Name="Print Container Debug Info">Print Container Debug Info</Entry>
@@ -45,6 +53,9 @@
         <Entry Name="Fast Forward (F3)">Fast Forward (F3)</Entry>
         <Entry Name="Fly camera">Fly camera</Entry>
         <Entry Name="Fly camera speed">Fly camera speed</Entry>
+        <Entry Name="Position attached props">Position attached props</Entry>
+        <Entry Name="Position">Position</Entry>
+        <Entry Name="Rotation">Rotation</Entry>
         <Entry Name="Render interpolation">Render interpolation</Entry>
 
         <Entry Name="Script output for">Script output for</Entry>

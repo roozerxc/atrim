@@ -1943,6 +1943,9 @@ void iLuxEnemy::CheckStateChange()
         if(mCurrentState != eLuxEnemyState_LastEnum)
         {
             StateEvent(mCurrentState, eLuxEnemyStateEvent_Leave, NULL);
+
+            gpBase->mpDebugHandler->AddAILogEntry(msName + ": " + cString::To8Char(gsLuxEnemyStates[mCurrentState]) +
+                                                  " -> " + cString::To8Char(gsLuxEnemyStates[mNextState]));
         }
 
         mPreviousState = mCurrentState;
