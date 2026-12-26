@@ -1074,6 +1074,14 @@
 				Name="AngelScript"
 				>
 				<File
+					RelativePath=".\sources\impl\AngelScript\scriptarray.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\AngelScript\scriptarray.h"
+					>
+				</File>
+				<File
 					RelativePath=".\sources\impl\AngelScript\scriptbuilder.cpp"
 					>
 				</File>

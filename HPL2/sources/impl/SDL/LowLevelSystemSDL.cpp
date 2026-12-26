@@ -27,6 +27,7 @@
 
 #include "impl/AngelScript/scriptstring.h"
 #include "impl/AngelScript/scriptmath.h"
+#include "impl/AngelScript/scriptarray.h"
 
 #include "system/String.h"
 
@@ -562,9 +563,11 @@ cLowLevelSystemSDL::cLowLevelSystemSDL()
         mpLegacyScriptEngine->SetMessageCallback(asMETHOD(cScriptOutput, AddMessage), mpScriptOutput, asCALL_THISCALL);
     }
 
+    RegisterScriptArrayMethods(mpScriptEngine);
     RegisterScriptString(mpScriptEngine);
     if(mpLegacyScriptEngine)
     {
+        RegisterScriptArrayMethods(mpLegacyScriptEngine);
         RegisterScriptString(mpLegacyScriptEngine);
     }
 

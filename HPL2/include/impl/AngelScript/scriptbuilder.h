@@ -98,6 +98,11 @@ protected:
     int  ExcludeCode(int start);
     void OverwriteCode(int start, int len);
 
+    // Turns array<T> into T[], which is the same type but is all this version can read
+    void ConvertArrayTemplates();
+    int  SkipSpace(int pos);
+    int  ReadArrayTemplate(int pos, std::string &type);
+
     asIScriptEngine           *engine;
     asIScriptModule           *module;
     std::string                modifiedScript;

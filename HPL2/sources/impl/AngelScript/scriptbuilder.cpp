@@ -242,6 +242,8 @@ int CScriptBuilder::ProcessScriptSection(const char *script, const char *section
         }
     }
 
+    ConvertArrayTemplates();
+
 #if AS_PROCESS_METADATA == 1
     // Preallocate memory
     string metadata, declaration;
@@ -527,6 +529,162 @@ int CScriptBuilder::ExcludeCode(int pos)
     }
 
     return pos;
+}
+
+// Writes every array<T> in the script as T[]
+void CScriptBuilder::ConvertArrayTemplates()
+{
+    int pos = 0;
+    while( pos < (int)modifiedScript.size() )
+    {
+        int len;
+        asETokenClass t = engine->ParseToken(&modifiedScript[pos], modifiedScript.size() - pos, &len);
+        if( len <= 0 )
+        {
+            return;
+        }
+
+        if( t == asTC_IDENTIFIER )
+        {
+            string type;
+            int end = ReadArrayTemplate(pos, type);
+            if( end > pos )
+            {
+                // T[] is always shorter than array<T>. The rest is filled out with spaces and the
+                // line breaks are kept, so error messages still point at the right place
+                int size = end - pos;
+                string filler;
+                for( int n = pos + (int)type.size(); n < end; n++ )
+                {
+                    filler += ' ';
+                }
+                int breaks = 0;
+                for( int n = pos; n < end; n++ )
+                {
+                    if( modifiedScript[n] == '\n' )
+                    {
+                        breaks++;
+                    }
+                }
+                for( int n = 0; n < breaks && n < (int)filler.size(); n++ )
+                {
+                    filler[n] = '\n';
+                }
+                modifiedScript.replace(pos, size, type + filler);
+                len = size;
+            }
+        }
+        pos += len;
+    }
+}
+
+int CScriptBuilder::SkipSpace(int pos)
+{
+    while( pos < (int)modifiedScript.size() )
+    {
+        int len;
+        asETokenClass t = engine->ParseToken(&modifiedScript[pos], modifiedScript.size() - pos, &len);
+        if( (t != asTC_WHITESPACE && t != asTC_COMMENT) || len <= 0 )
+        {
+            break;
+        }
+        pos += len;
+    }
+    return pos;
+}
+
+// Reads an array<T> that starts at pos. Returns the position after it, or -1 if there is none
+int CScriptBuilder::ReadArrayTemplate(int pos, string &type)
+{
+    const int size = (int)modifiedScript.size();
+    int len;
+
+    if( modifiedScript.compare(pos, 5, "array") != 0 )
+    {
+        return -1;
+    }
+    engine->ParseToken(&modifiedScript[pos], size - pos, &len);
+    if( len != 5 )
+    {
+        return -1;
+    }
+    pos = SkipSpace(pos + len);
+    if( pos >= size || modifiedScript[pos] != '<' )
+    {
+        return -1;
+    }
+    pos = SkipSpace(pos + 1);
+
+    // The type of the elements, which can be an array itself
+    type = "";
+    if( pos + 5 < size && modifiedScript.compare(pos, 5, "const") == 0 )
+    {
+        engine->ParseToken(&modifiedScript[pos], size - pos, &len);
+        if( len == 5 )
+        {
+            type = "const ";
+            pos = SkipSpace(pos + len);
+        }
+    }
+    if( pos >= size )
+    {
+        return -1;
+    }
+
+    string inner;
+    int end = ReadArrayTemplate(pos, inner);
+    if( end > pos )
+    {
+        type += inner;
+        pos = end;
+    }
+    else
+    {
+        char first = modifiedScript[pos];
+        if( !((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z') || first == '_') )
+        {
+            return -1;
+        }
+        engine->ParseToken(&modifiedScript[pos], size - pos, &len);
+        type.append(modifiedScript, pos, len);
+        pos += len;
+    }
+
+    // Handles and the T[] way of writing arrays
+    for( ;; )
+    {
+        pos = SkipSpace(pos);
+        if( pos >= size )
+        {
+            return -1;
+        }
+        if( modifiedScript[pos] == '@' )
+        {
+            type += "@";
+            pos++;
+        }
+        else if( modifiedScript[pos] == '[' )
+        {
+            pos = SkipSpace(pos + 1);
+            if( pos >= size || modifiedScript[pos] != ']' )
+            {
+                return -1;
+            }
+            type += "[]";
+            pos++;
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    if( modifiedScript[pos] != '>' )
+    {
+        return -1;
+    }
+    type += "[]";
+    return pos + 1;
 }
 
 // Overwrite all characters except line breaks with blanks
