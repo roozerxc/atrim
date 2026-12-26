@@ -588,6 +588,7 @@ iLuxEnemy::iLuxEnemy(const tString &asName, int alID, cLuxMap *apMap, eLuxEnemyT
 
     mbRoaming = false;
     mbHasLostPlayer = false;
+    mbPatrolRouteIsNew = false;
 
     mbHallucination = false;
     mfHallucinationEndDist = 3.0f;
@@ -1443,6 +1444,16 @@ void iLuxEnemy::AddPatrolNode(cAINode *apNode, float afWaitTime, const tString &
 
     mvPatrolNodes.push_back(patrolNode);
 
+    //Nodes added while the enemy is chasing or searching: the script wants it to go there from here,
+    //in that order (see SetCurrentPatrolNodeToClosest). This checks the state the enemy is in and not
+    //the one it is about to enter, SetEnemyDisableTriggers may just have asked for patrol.
+    if( mCurrentState != eLuxEnemyState_Idle && mCurrentState != eLuxEnemyState_Wait &&
+            mCurrentState != eLuxEnemyState_Patrol && mCurrentState != eLuxEnemyState_GoHome &&
+            mCurrentState != eLuxEnemyState_LastEnum)
+    {
+        mbPatrolRouteIsNew = true;
+    }
+
     if(mvPatrolNodes.size()==0)
     {
         ChangeState(eLuxEnemyState_Patrol);
@@ -1454,6 +1465,7 @@ void iLuxEnemy::ClearPatrolNodes()
     mvPatrolNodes.clear();
 
     mlCurrentPatrolNode = 0;
+    mbPatrolRouteIsNew = false;
 }
 
 //-----------------------------------------------------------------------
@@ -1465,8 +1477,33 @@ void iLuxEnemy::SetCurrentPatrolNodeToClosest()
         return;
     }
 
+    //A script sent the enemy on this route during the chase. Follow it from the start, the closest node
+    //can be the last one and then the enemy would turn around and leave.
+    if(mbPatrolRouteIsNew)
+    {
+        return;
+    }
+
     std::vector<float> vDistances;
     bool bHasPathDistances = mpPathfinder->CalcPathDistances(vDistances, 99999.0f);
+
+    //Already on the way from the previous node to the current one: go on. The previous one may well be
+    //closer, but going back to it would undo what the enemy has walked so far.
+    cLuxEnemyPatrolNode *pCurrentNode = GetCurrentPatrolNode();
+    cLuxEnemyPatrolNode *pPrevNode = GetPreviousPatrolNode();
+    if(pCurrentNode && pPrevNode && pCurrentNode->mpNode && pPrevNode->mpNode)
+    {
+        const cVector3f &vCurrentPos = pCurrentNode->mpNode->GetPosition();
+
+        int lNodeIdx = pCurrentNode->mpNode->GetIndex();
+        bool bByPath = bHasPathDistances && lNodeIdx >= 0 && lNodeIdx < (int)vDistances.size() && vDistances[lNodeIdx] >= 0;
+        float fDist = bByPath ? vDistances[lNodeIdx] : cMath::Vector3Dist(mpCharBody->GetFeetPosition(), vCurrentPos);
+
+        if(fDist <= cMath::Vector3Dist(pPrevNode->mpNode->GetPosition(), vCurrentPos))
+        {
+            return;
+        }
+    }
 
     int lBestIdx = -1;
     float fBestDist = 0;
@@ -1658,6 +1695,8 @@ bool iLuxEnemy::IsAtFirstPatrolNode()
 
 void iLuxEnemy::IncCurrentPatrolNode(bool abLoopIfAtEnd)
 {
+    mbPatrolRouteIsNew = false; //Got to a node, the route has been started.
+
     mlCurrentPatrolNode++;
     if(mlCurrentPatrolNode >= (int)mvPatrolNodes.size())
     {
@@ -3519,6 +3558,7 @@ kSerializeVar(mbDisableTriggers, eSerializeType_Bool)
 kSerializeVar(mbRoaming, eSerializeType_Bool)
 kSerializeVar(mlAutoRemoveAtPathEnd, eSerializeType_Int32)
 kSerializeVar(mbHasLostPlayer, eSerializeType_Bool)
+kSerializeVar(mbPatrolRouteIsNew, eSerializeType_Bool)
 
 kSerializeVar(mfHealth, eSerializeType_Float32)
 kSerializeVar(mbCausesSanityDecrease, eSerializeType_Bool)
@@ -3619,6 +3659,7 @@ iLuxEnemy_SaveData::iLuxEnemy_SaveData()
     mbRoaming = false;          //Saves from before roaming existed
     mlAutoRemoveAtPathEnd = -1;
     mbHasLostPlayer = false;
+    mbPatrolRouteIsNew = false;
     mlNextAnimationIndex = -1;
     mbNextAnimationLoop = false;
     mbNextAnimationDependsOnSpeed = false;
@@ -3681,6 +3722,7 @@ void iLuxEnemy::SaveToSaveData(iLuxEntity_SaveData* apSaveData)
     kCopyToVar(pData, mbRoaming);
     pData->mlAutoRemoveAtPathEnd = mbAutoRemoveAtPathEnd ? 1 : 0;
     kCopyToVar(pData, mbHasLostPlayer);
+    kCopyToVar(pData, mbPatrolRouteIsNew);
 
     kCopyToVar(pData, mfHealth);
     kCopyToVar(pData, mbCausesSanityDecrease);
@@ -3863,6 +3905,7 @@ void iLuxEnemy::LoadFromSaveData(iLuxEntity_SaveData* apSaveData)
         mbAutoRemoveAtPathEnd = pData->mlAutoRemoveAtPathEnd != 0;
     }
     kCopyFromVar(pData, mbHasLostPlayer);
+    kCopyFromVar(pData, mbPatrolRouteIsNew);
 
     kCopyFromVar(pData, mfHealth);
     kCopyFromVar(pData, mbCausesSanityDecrease);

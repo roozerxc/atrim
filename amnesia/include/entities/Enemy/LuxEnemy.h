@@ -114,6 +114,7 @@ public:
     bool mbRoaming;
     int mlAutoRemoveAtPathEnd;    //-1 = not in the save
     bool mbHasLostPlayer;
+    bool mbPatrolRouteIsNew;
 
     float mfHealth;
     bool mbCausesSanityDecrease;
@@ -468,6 +469,8 @@ public:
      * Makes the patrol node closest to the enemy (by walking distance along the nodes) the current one.
      * Used when going back to patrolling after chasing or searching for the player, so the enemy picks
      * up its route where it is, instead of walking all the way back to where it left it.
+     * The current node is kept if a script gave the enemy the route during the chase and it has not got
+     * to the first node yet, or if the enemy is already on its way between the previous and current node.
      */
     void SetCurrentPatrolNodeToClosest();
 
@@ -907,6 +910,7 @@ protected:
 
     bool mbRoaming;
     bool mbHasLostPlayer;
+    bool mbPatrolRouteIsNew;
 
     bool mbHallucination;
     float mfHallucinationEndDist;
