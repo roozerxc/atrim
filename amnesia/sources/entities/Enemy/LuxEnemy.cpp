@@ -435,6 +435,8 @@ void iLuxEnemyLoader::AfterLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTr
         pEnemy->msCallbackFunc = apInstanceVars->GetVarString("CallbackFunc", "");
         pEnemy->mbDisableTriggers = apInstanceVars->GetVarBool("DisableTriggers", false);
         pEnemy->mbRoaming = apInstanceVars->GetVarBool("Roaming", pEnemy->mbRoaming);
+        //Set in the maps of A Machine for Pigs, in the entity files of The Dark Descent
+        pEnemy->mbAutoRemoveAtPathEnd = apInstanceVars->GetVarBool("AutoRemoveAtPathEnd", pEnemy->mbAutoRemoveAtPathEnd);
         pEnemy->mbHallucination =  apInstanceVars->GetVarBool("Hallucination", false);
         pEnemy->mfHallucinationEndDist = apInstanceVars->GetVarFloat("HallucinationEndDist", false);
         pEnemy->mbBlind = apInstanceVars->GetVarBool("Blind", false);
@@ -3515,6 +3517,7 @@ kSerializeVar(mvOnLoadScale, eSerializeType_Vector3f)
 kSerializeVar(mbDisabled, eSerializeType_Bool)
 kSerializeVar(mbDisableTriggers, eSerializeType_Bool)
 kSerializeVar(mbRoaming, eSerializeType_Bool)
+kSerializeVar(mlAutoRemoveAtPathEnd, eSerializeType_Int32)
 kSerializeVar(mbHasLostPlayer, eSerializeType_Bool)
 
 kSerializeVar(mfHealth, eSerializeType_Float32)
@@ -3614,6 +3617,7 @@ iLuxEnemy_SaveData::iLuxEnemy_SaveData()
     mCurrentMoveType = 0;    //eLuxEnemyMoveType_Normal
     mbSkipVisibilityRangeHandicaps = false;
     mbRoaming = false;          //Saves from before roaming existed
+    mlAutoRemoveAtPathEnd = -1;
     mbHasLostPlayer = false;
     mlNextAnimationIndex = -1;
     mbNextAnimationLoop = false;
@@ -3675,6 +3679,7 @@ void iLuxEnemy::SaveToSaveData(iLuxEntity_SaveData* apSaveData)
     kCopyToVar(pData, mbDisabled);
     kCopyToVar(pData, mbDisableTriggers);
     kCopyToVar(pData, mbRoaming);
+    pData->mlAutoRemoveAtPathEnd = mbAutoRemoveAtPathEnd ? 1 : 0;
     kCopyToVar(pData, mbHasLostPlayer);
 
     kCopyToVar(pData, mfHealth);
@@ -3853,6 +3858,10 @@ void iLuxEnemy::LoadFromSaveData(iLuxEntity_SaveData* apSaveData)
     kCopyFromVar(pData, mbDisabled);
     kCopyFromVar(pData, mbDisableTriggers);
     kCopyFromVar(pData, mbRoaming);
+    if(pData->mlAutoRemoveAtPathEnd >= 0)
+    {
+        mbAutoRemoveAtPathEnd = pData->mlAutoRemoveAtPathEnd != 0;
+    }
     kCopyFromVar(pData, mbHasLostPlayer);
 
     kCopyFromVar(pData, mfHealth);

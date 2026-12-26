@@ -112,6 +112,7 @@ public:
     bool mbDisableTriggers;
 
     bool mbRoaming;
+    int mlAutoRemoveAtPathEnd;    //-1 = not in the save
     bool mbHasLostPlayer;
 
     float mfHealth;
