@@ -455,6 +455,19 @@ cLuxPlayerCamDirEffects::cLuxPlayerCamDirEffects(cLuxPlayer *apPlayer) : iLuxPla
 {
     mfStartSwayMaxSanity =  gpBase->mpGameCfg->GetFloat("Player_Sanity", "StartSwayMaxSanity", 0);
     mlMaxPositions = gpBase->mpGameCfg->GetInt("Player_Sanity", "SwayMaxSavedPositions", 0);
+
+    if(gpBase->IsMFP())
+    {
+        //See cLuxPlayer::GetSanityOrInfection
+        mfStartSwayMaxSanity = 100.0f - gpBase->mpGameCfg->GetFloat("Player_Infection", "StartSwayMinInfection", 100.0f);
+        mlMaxPositions = gpBase->mpGameCfg->GetInt("Player_Infection", "SwayMaxSavedPositions", 0);
+    }
+
+    //UpdateSway takes the average of the positions, so there must be at least one
+    if(mlMaxPositions < 1)
+    {
+        mlMaxPositions = 1;
+    }
 }
 
 cLuxPlayerCamDirEffects::~cLuxPlayerCamDirEffects()
@@ -483,11 +496,11 @@ void cLuxPlayerCamDirEffects::Update(double adFixedDelta)
 {
     ////////////////////
     // Check if insane
-    if(mbSwayActive == false && mpPlayer->GetSanity() <= mfStartSwayMaxSanity)
+    if(mbSwayActive == false && mpPlayer->GetSanityOrInfection() <= mfStartSwayMaxSanity)
     {
         SetSwayActive(true);
     }
-    else if(mbSwayActive && mpPlayer->GetSanity() > mfStartSwayMaxSanity)
+    else if(mbSwayActive && mpPlayer->GetSanityOrInfection() > mfStartSwayMaxSanity)
     {
         SetSwayActive(false);
     }

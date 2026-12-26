@@ -3,6 +3,7 @@
 #include "LuxMapHandler.h"
 #include "LuxMap.h"
 #include "LuxPlayer.h"
+#include "LuxPlayerHelpers.h"
 #include "LuxHelpFuncs.h"
 #include "LuxMessageHandler.h"
 #include "LuxCommentaryIcon.h"
@@ -61,6 +62,41 @@ cLuxEffectHandler::cLuxEffectHandler() : iLuxUpdateable("LuxEffectHandler")
 cLuxEffectHandler::~cLuxEffectHandler()
 {
     STLDeleteAll(mvEffects);
+}
+
+//-----------------------------------------------------------------------
+
+//////////////////////////////////////////////////////////////////////////
+// INFECTION AMOUNT
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+cLuxInfectionAmount::cLuxInfectionAmount(const tString& asName)
+{
+    mvAmounts[0] = 0;
+    mvAmounts[1] = gpBase->mpGameCfg->GetFloat("Infection_ExtraEffects", asName + "LevelOne", 0);
+    mvAmounts[2] = gpBase->mpGameCfg->GetFloat("Infection_ExtraEffects", asName + "LevelTwo", 0);
+    mvAmounts[3] = gpBase->mpGameCfg->GetFloat("Infection_ExtraEffects", asName + "LevelThree", 0);
+    mvAmounts[4] = gpBase->mpGameCfg->GetFloat("Infection_ExtraEffects", asName + "LevelFour", 0);
+}
+
+//-----------------------------------------------------------------------
+
+float cLuxInfectionAmount::Get()
+{
+    float fInfection = gpBase->mpPlayer->GetInfection();
+    if(gpBase->IsMFP() == false || fInfection <= 0)
+    {
+        return 0;
+    }
+
+    //Fade between the values of the level below and the level above
+    float fLevel = fInfection * (float)gpBase->mpPlayer->GetHelperInfection()->GetNumberOfLevels() / 100.0f;
+    int lLevel = cMath::Min((int)fLevel, 3);
+    float fT = cMath::Min(fLevel - (float)lLevel, 1.0f);
+
+    return mvAmounts[lLevel] * (1.0f - fT) + mvAmounts[lLevel + 1] * fT;
 }
 
 //-----------------------------------------------------------------------
@@ -533,10 +569,11 @@ void cLuxEffect_EmotionFlash::DoAction(eLuxPlayerAction aAction, bool abPressed)
 
 //-----------------------------------------------------------------------
 
-cLuxEffect_RadialBlur::cLuxEffect_RadialBlur()
+cLuxEffect_RadialBlur::cLuxEffect_RadialBlur() : mInfectionSize("RadialBlur"), mInfectionStartDist("RadialBlurStartDist")
 {
     mfSize = 0;
     mfSizeGoal = 0;
+    mfFadeSpeed = 0;
     mfBlurStartDist = 0;
 }
 
@@ -587,14 +624,11 @@ void cLuxEffect_RadialBlur::Update(double adFixedDelta)
     }
 
     cPostEffectParams_RadialBlur radialBlurParams;
-    radialBlurParams.mfSize = mfSize;
-    radialBlurParams.mfBlurStartDist = mfBlurStartDist;
+    radialBlurParams.mfSize = cMath::Max(mfSize, mInfectionSize.Get());
+    radialBlurParams.mfBlurStartDist = cMath::Max(mfBlurStartDist, mInfectionStartDist.Get());
     gpBase->mpMapHandler->GetPostEffect_RadialBlur()->SetParams(&radialBlurParams);
 
-    if(mfSize <= 0)
-    {
-        gpBase->mpMapHandler->GetPostEffect_RadialBlur()->SetActive(false);
-    }
+    gpBase->mpMapHandler->GetPostEffect_RadialBlur()->SetActive(radialBlurParams.mfSize > 0);
 }
 
 //-----------------------------------------------------------------------
@@ -617,10 +651,11 @@ void cLuxEffect_RadialBlur::Reset()
 
 //-----------------------------------------------------------------------
 
-cLuxEffect_SepiaColor::cLuxEffect_SepiaColor()
+cLuxEffect_SepiaColor::cLuxEffect_SepiaColor() : mInfectionAmount("Sepia")
 {
     mfAmount = 0;
     mfAmountGoal = 0;
+    mfFadeSpeed = 0;
 }
 
 void cLuxEffect_SepiaColor::FadeTo(float afAmount, float afSpeed)
@@ -653,13 +688,10 @@ void cLuxEffect_SepiaColor::Update(double adFixedDelta)
     }
 
     cPostEffectParams_ColorConvTex sepiaParams;
-    sepiaParams.mfFadeAlpha = mfAmount;
+    sepiaParams.mfFadeAlpha = cMath::Max(mfAmount, mInfectionAmount.Get());
     gpBase->mpMapHandler->GetPostEffect_Sepia()->SetParams(&sepiaParams);
 
-    if(mfAmount <= 0)
-    {
-        gpBase->mpMapHandler->GetPostEffect_Sepia()->SetActive(false);
-    }
+    gpBase->mpMapHandler->GetPostEffect_Sepia()->SetActive(sepiaParams.mfFadeAlpha > 0);
 }
 
 void cLuxEffect_SepiaColor::Reset()
@@ -1887,6 +1919,13 @@ void cLuxEffectHandler::SaveUserConfig()
 
 void cLuxEffectHandler::Update(double adFixedDelta)
 {
+    //These follow the infection, so they are never done
+    if(gpBase->IsMFP())
+    {
+        mpSepiaColor->SetActive(true);
+        mpRadialBlur->SetActive(true);
+    }
+
     for(size_t i = 0; i < mvEffects.size(); ++i)
     {
         iLuxEffect *pEffect = mvEffects[i];

@@ -9,6 +9,23 @@
 //----------------------------------------------
 
 
+/**
+ * How strong an effect is because of the infection of the player (A Machine for Pigs), using the
+ * values in [Infection_ExtraEffects] in game.cfg for each level. Always 0 in other games.
+ */
+class cLuxInfectionAmount
+{
+public:
+    cLuxInfectionAmount(const tString& asName);
+
+    float Get();
+
+private:
+    float mvAmounts[5]; //The first one is without infection
+};
+
+//----------------------------------------
+
 class iLuxEffect
 {
 public:
@@ -168,6 +185,9 @@ private:
     float mfSizeGoal;
     float mfFadeSpeed;
     float mfBlurStartDist;
+
+    cLuxInfectionAmount mInfectionSize;
+    cLuxInfectionAmount mInfectionStartDist;
 };
 
 //----------------------------------------------
@@ -213,6 +233,8 @@ private:
     float mfAmount;
     float mfAmountGoal;
     float mfFadeSpeed;
+
+    cLuxInfectionAmount mInfectionAmount;
 };
 
 //-----------------------------------------
