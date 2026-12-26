@@ -604,6 +604,7 @@ iLuxEnemy::iLuxEnemy(const tString &asName, int alID, cLuxMap *apMap, eLuxEnemyT
     mRequestedMoveSpeed = eLuxEnemyMoveSpeed_Walk;
 
     mlStuckDoorID = -1;
+    mvStuckDoorDir = 0;
     mfDarknessGlowAlphaGoal = 0;
     mvTempPos = 0;
     mfTempVal = 0;
@@ -2301,6 +2302,13 @@ void iLuxEnemy::UpdatePlayerInRange(double adFixedDelta)
 
 void iLuxEnemy::UpdateCheckStuckAtDoor(double adFixedDelta)
 {
+    //Already breaking a door. Checking again could lose the door while the enemy slows down or turns.
+    if(mCurrentState == eLuxEnemyState_BreakDoor)
+    {
+        mbStuckAtDoor = false;
+        return;
+    }
+
     if(mpMover->GetStuckCounter() < 0.1f)
     {
         mbStuckAtDoor = false;
@@ -2415,6 +2423,7 @@ void iLuxEnemy::UpdateCheckStuckAtDoor(double adFixedDelta)
     if(bAtDoor && mbStuckAtDoor == false)
     {
         mbStuckAtDoor = true;
+        mvStuckDoorDir = vPlayerDir;
         mpMover->ResetStuckCounter();
         SendMessage(eLuxEnemyMessage_StuckAtDoor, 0, false, pSwingDoor->GetMainBody()->GetWorldPosition());
     }
@@ -3436,7 +3445,70 @@ bool iLuxEnemy::StuckDoorIsCleared()
     }
 
     cLuxProp_SwingDoor *pDoor = static_cast<cLuxProp_SwingDoor *>(pProp);
-    return pDoor->IsBroken() || pDoor->GetClosed() == false;
+    if(pDoor->IsBroken())
+    {
+        return true;
+    }
+    if(pDoor->GetClosed())
+    {
+        return false;
+    }
+
+    //Not closed does not mean open. A door with more than one hinge (barred doors with a padlock) is
+    //never set to closed again after it has been opened, even when it is shut. The enemy then stopped
+    //after every hit, walked into the door and had to get stuck at it again.
+    return pDoor->CanBeBroken() == false || DoorIsInTheWay(pDoor) == false;
+}
+
+//-----------------------------------------------------------------------
+
+class cEnemyDoorRayCallback : public iAIFreePathCallback
+{
+public:
+    cEnemyDoorRayCallback(iLuxProp *apDoor) : mpDoor(apDoor) {}
+
+    bool Intersects(iPhysicsBody *pBody, cPhysicsRayParams *apParams)
+    {
+        if(pBody->GetMass() == 0)
+        {
+            return false;
+        }
+
+        for(int i = 0; i < mpDoor->GetBodyNum(); ++i)
+        {
+            if(mpDoor->GetBody(i) == pBody)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+private:
+    iLuxProp *mpDoor;
+};
+
+bool iLuxEnemy::DoorIsInTheWay(iLuxProp *apDoor)
+{
+    cAINodeContainer *pContainer = mpPathfinder->GetNodeContainer();
+    if(pContainer == NULL)
+    {
+        return true;
+    }
+
+    cVector3f vDir = mvStuckDoorDir;
+    if(vDir.SqrLength() < 0.0001f)
+    {
+        vDir = mpCharBody->GetForward();
+        vDir.y = 0;
+        vDir.Normalize();
+    }
+
+    cVector3f vStart = mpCharBody->GetFeetPosition();
+    cVector3f vEnd = vStart + vDir * (mpCharBody->GetSize().x * 0.5f + 1.25f);
+
+    cEnemyDoorRayCallback callback(apDoor);
+    return pContainer->FreePath(vStart, vEnd, 1, 0, &callback) == false;
 }
 
 //-----------------------------------------------------------------------

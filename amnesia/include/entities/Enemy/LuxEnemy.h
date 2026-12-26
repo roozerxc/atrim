@@ -890,11 +890,12 @@ protected:
     }
 
     /**
-     * Break door helpers. The door counts as cleared when it is gone, broken or no longer
-     * closed. A hit on an unbreakable, unlocked but still closed door opens it (unlocking a door
+     * Break door helpers. The door counts as cleared when it is gone, broken or out of the way (for
+     * an unbreakable door: no longer closed). A hit on an unbreakable, unlocked but still closed door opens it (unlocking a door
      * does not open it, so it could never break and the enemy kept bashing it forever).
      */
     bool StuckDoorIsCleared();
+    bool DoorIsInTheWay(iLuxProp *apDoor);
     void OnBreakDoorHit();
     void OnStuckDoorCleared();
 
@@ -951,6 +952,8 @@ protected:
     float mfCheckAtDoorCount;
     bool mbStuckAtDoor;
     int mlStuckDoorID;
+    //The way it was walking when it got stuck. Not saved, the enemy faces the door after a load.
+    cVector3f mvStuckDoorDir;
 
     //Hunting a player in sight that can't be walked to. Not saved, worked out again after a load.
     bool mbHuntDirect;
