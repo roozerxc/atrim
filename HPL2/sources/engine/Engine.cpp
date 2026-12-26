@@ -78,6 +78,39 @@ void cFPSCounter::AddFrame()
 }
 
 //////////////////////////////////////////////////////////////////////////
+// TIME COUNTER
+//////////////////////////////////////////////////////////////////////////
+
+cTimeCounter::cTimeCounter()
+{
+    mdTempSum = 0.0;
+    mdTempMax = 0.0;
+    mlTempCount = 0;
+
+    mfAverageMS = 0;
+    mfMaxMS = 0;
+    mlCount = 0;
+}
+
+void cTimeCounter::Add(double adSeconds)
+{
+    mdTempSum += adSeconds;
+    mdTempMax = std::max(mdTempMax, adSeconds);
+    ++mlTempCount;
+}
+
+void cTimeCounter::EndPeriod()
+{
+    mfAverageMS = mlTempCount > 0 ? (float)(mdTempSum * 1000.0 / (double)mlTempCount) : 0.0f;
+    mfMaxMS = (float)(mdTempMax * 1000.0);
+    mlCount = mlTempCount;
+
+    mdTempSum = 0.0;
+    mdTempMax = 0.0;
+    mlTempCount = 0;
+}
+
+//////////////////////////////////////////////////////////////////////////
 // FRAME STATS
 //////////////////////////////////////////////////////////////////////////
 
@@ -337,6 +370,8 @@ cEngine::cEngine(iLowLevelEngineSetup *apGameSetup, tFlag alHplSetupFlags, cEngi
     , mdNextFrameDeadline(0.0)
 {
     //Set up variables
+    mdTimeCounterStart = 0.0;
+
     mbApplicationHasInputFocus = false;
     mbApplicationHasMouseFocus = false;
     mbApplicationIsVisible = false;
@@ -535,6 +570,7 @@ void cEngine::Run()
     dCurrentTime = cPlatform::GetApplicationTimeX();
     dInputFrameTime = 0.0;
     dLastInputTime = dCurrentTime;
+    mdTimeCounterStart = dCurrentTime;
 
     // Render interpolation works in fixed ticks
     cRenderInterpolation::SetFixedDelta(kFixedDelta);
@@ -636,6 +672,7 @@ void cEngine::Run()
             }
 
             // Run Update callback in updater
+            const double dTickStartTime = cPlatform::GetApplicationTimeX();
             START_TIMING(FixedUpdate)
             {
                 //One call per logic tick, "calls" in the profile is ticks per frame
@@ -659,6 +696,7 @@ void cEngine::Run()
                 }
             }
             STOP_TIMING(FixedUpdate)
+            mLogicTimeCounter.Add(cPlatform::GetApplicationTimeX() - dTickStartTime);
 
             // If log update is active, clear it regularly.
             if(GetUpdateLogActive() && mpUpdater->GetCurrentContainerName() == "Default" &&
@@ -721,6 +759,8 @@ void cEngine::Run()
             mpUpdater->RunMessage(eUpdateableMessage_OnFrameInput, dInputFrameTime);
         }
 
+        const double dDrawStartTime = cPlatform::GetApplicationTimeX();
+
         START_TIMING(OnDraw)
         {
             HPL_PROFILE_SCOPE("OnDraw");
@@ -734,6 +774,15 @@ void cEngine::Run()
             mpScene->Render(dFrameTime, tSceneRenderFlag_All);
         }
         STOP_TIMING(RenderAll)
+
+        const double dDrawEndTime = cPlatform::GetApplicationTimeX();
+        mRenderTimeCounter.Add(dDrawEndTime - dDrawStartTime);
+        if(dDrawEndTime - mdTimeCounterStart >= 1.0)
+        {
+            mLogicTimeCounter.EndPeriod();
+            mRenderTimeCounter.EndPeriod();
+            mdTimeCounterStart = dDrawEndTime;
+        }
 
         {
             HPL_PROFILE_SCOPE_GPU("SwapBuffers");

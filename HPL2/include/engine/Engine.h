@@ -62,6 +62,44 @@ private:
 
 //---------------------------------------------------
 
+/**
+ * Average and longest time of something that runs over and over, for showing on screen.
+ * The values are of the last period, so they can be read.
+ */
+class cTimeCounter
+{
+public:
+    cTimeCounter();
+
+    void Add(double adSeconds);
+    void EndPeriod();
+
+    float GetAverageMS() const
+    {
+        return mfAverageMS;
+    }
+    float GetMaxMS() const
+    {
+        return mfMaxMS;
+    }
+    //How many times it ran in the last period
+    int GetCount() const
+    {
+        return mlCount;
+    }
+
+private:
+    double mdTempSum;
+    double mdTempMax;
+    int mlTempCount;
+
+    float mfAverageMS;
+    float mfMaxMS;
+    int mlCount;
+};
+
+//---------------------------------------------------
+
 class cFPSCounter
 {
 public:
@@ -204,6 +242,18 @@ public:
     void SetFPSUpdateRate(float afSec);
     float GetFPSUpdateRate();
 
+    /**
+     * CPU time of a logic tick and of drawing a frame (without the buffer swap), updated once a second.
+     */
+    const cTimeCounter& GetLogicTimeCounter() const
+    {
+        return mLogicTimeCounter;
+    }
+    const cTimeCounter& GetRenderTimeCounter() const
+    {
+        return mRenderTimeCounter;
+    }
+
     double GetFrameTime()
     {
         return dFrameTime;
@@ -324,6 +374,10 @@ private:
     double mdNextFrameDeadline;
 
     cFrameStats mSessionFrameStats;
+
+    cTimeCounter mLogicTimeCounter;
+    cTimeCounter mRenderTimeCounter;
+    double mdTimeCounterStart;
 
     void WaitForFrameLimit();
     bool IsGameplayContainer();

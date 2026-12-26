@@ -1,5 +1,6 @@
 #include "graphics/RenderFunctions.h"
 
+#include "graphics/Renderer.h"
 #include "graphics/RenderList.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GPUProgram.h"
@@ -1078,6 +1079,7 @@ void iRenderFunctions::DrawCurrent(eVertexBufferDrawType aDrawType)
     if(mpCurrentVtxBuffer)
     {
         mpCurrentVtxBuffer->Draw(aDrawType);
+        iRenderer::IncDrawCalls();
 
         if(cFrameProfiler::IsActive())
         {
