@@ -32,8 +32,9 @@ uniform sampler2DRect normalMap;
 //= 2 * ScatterLengthMul(0.2) * tan(FOV / 2), with the default FOV of about 70 degrees.
 const float kfSampleRadius = 0.28;
 
-//Occluders further away than this are ignored. Fading starts at half of it.
-const float kfRange = 2.0;
+//Occluders fade out smoothly up to this distance and are ignored beyond it. Above 1.0, objects
+//get a dark outline on whatever is behind them.
+const float kfRange = 1.0;
 
 //The surface position is moved this far out along its normal, so it can not occlude itself.
 const float kfNormalOffset = 0.05;
@@ -42,12 +43,13 @@ const float kfNormalOffset = 0.05;
 //noise from bumpy surfaces and depth precision.
 const float kfAngleBias = 0.1;
 
-//Overall strength. Below 1.0 nothing gets fully black.
-const float kfStrength = 0.7;
+//The most that can be darkened (0.5 = down to half of the color). SSAO also dims direct light, so
+//high values leave black edges that not even the lantern lights up.
+const float kfStrength = 0.5;
 
-//How much of the hemisphere must be blocked for full occlusion. Less than a quarter of the
-//samples face an occluder even in a tight corner, since half of them point away from it.
-const float kfFullOcclusion = 0.3;
+//Average occlusion of the samples that gives the full strength. This is about what a tight 90
+//degree corner reaches, the distance fade keeps the average low.
+const float kfFullOcclusion = 0.08;
 
 ////////////////////////////////////////////////////////
 // Helpers
@@ -61,16 +63,21 @@ vec3 GetViewPos(vec2 avCoord, float afDepth)
 
 //How much one sample occludes the surface: the cosine between the normal and the direction to
 //the sample (so occluders in the surface plane count for nothing), faded out with distance.
-float GetOcclusion(vec3 avPos, vec3 avNormal, vec2 avCoord, float afRangeStart, float afRangeEnd)
+//The fade is (1 - (dist / range)^2)^2, like in Scalable Ambient Obscurance: it starts right at the
+//surface, so an object some way in front of a wall does not count as if it was touching it.
+float GetOcclusion(vec3 avPos, vec3 avNormal, vec2 avCoord, float afInvRange2)
 {
-	float fDepth = texture2DRect(depthMap, avCoord).x;
-	vec3 vDelta = GetViewPos(avCoord, fDepth) - avPos;
+	//Use the center of the texel, so the position matches the depth that is read
+	vec2 vCoord = floor(avCoord) + 0.5;
+	float fDepth = texture2DRect(depthMap, vCoord).x;
+	vec3 vDelta = GetViewPos(vCoord, fDepth) - avPos;
 
-	float fDist = length(vDelta);
-	float fCos = dot(vDelta, avNormal) / max(fDist, 0.0001);
+	float fDist2 = dot(vDelta, vDelta);
+	float fCos = dot(vDelta, avNormal) / max(sqrt(fDist2), 0.0001);
 
 	float fAmount = clamp((fCos - kfAngleBias) / (1.0 - kfAngleBias), 0.0, 1.0);
-	return fAmount * (1.0 - smoothstep(afRangeStart, afRangeEnd, fDist));
+	float fFade = max(1.0 - fDist2 * afInvRange2, 0.0);
+	return fAmount * fFade * fFade;
 }
 
 void main()
@@ -89,12 +96,15 @@ void main()
 
 	//World size of the disk. Follows the clamp: smaller close to the camera, bigger far away.
 	float fRadius = kfSampleRadius * (fScreenLength / fUnclampedLength);
-	float fRangeEnd = fRadius * kfRange * afSkipEdgeLimit;
-	float fRangeStart = fRangeEnd * 0.5;
+	float fRange = max(fRadius * kfRange * afSkipEdgeLimit, 0.0001);
+	float fInvRange2 = 1.0 / (fRange * fRange);
 
 	///////////////
 	// Surface position and normal (view space)
-	vec4 vNormalVal = texture2DRect(normalMap, gl_TexCoord[0].xy * avNormalCoordMul);
+	//At half size the coordinate is right between two G-buffer pixels. Pick the same one as
+	//deferred_unpack_depth_frag.glsl, or edges can mix the depth of one surface with the normal of another.
+	vec2 vNormalCoord = floor(gl_TexCoord[0].xy * avNormalCoordMul - 0.25) + 0.5;
+	vec4 vNormalVal = texture2DRect(normalMap, vNormalCoord);
 	@ifdef Deferred_32bit
 		vec3 vNormal = normalize(vNormalVal.xyz * 2.0 - 1.0);
 	@else
@@ -120,10 +130,10 @@ void main()
 		vec4 vOffset1 = (texture2D(scatterDisk, vScatterLookupCoord1) * 2.0 - 1.0) * fScatterLength;
 
 		//x-z and y-w are each others opposites
-		fOccSum += GetOcclusion(vPos, vNormal, gl_TexCoord[0].xy + vOffset1.xy, fRangeStart, fRangeEnd);
-		fOccSum += GetOcclusion(vPos, vNormal, gl_TexCoord[0].xy + vOffset1.zw, fRangeStart, fRangeEnd);
-		fOccSum += GetOcclusion(vPos, vNormal, gl_TexCoord[0].xy - vOffset1.xy, fRangeStart, fRangeEnd);
-		fOccSum += GetOcclusion(vPos, vNormal, gl_TexCoord[0].xy - vOffset1.zw, fRangeStart, fRangeEnd);
+		fOccSum += GetOcclusion(vPos, vNormal, gl_TexCoord[0].xy + vOffset1.xy, fInvRange2);
+		fOccSum += GetOcclusion(vPos, vNormal, gl_TexCoord[0].xy + vOffset1.zw, fInvRange2);
+		fOccSum += GetOcclusion(vPos, vNormal, gl_TexCoord[0].xy - vOffset1.xy, fInvRange2);
+		fOccSum += GetOcclusion(vPos, vNormal, gl_TexCoord[0].xy - vOffset1.zw, fInvRange2);
 
 		//Next piece of the scatter texture (so new values are used on next iteration)
 		fScatterDiskZ += (1.0 / float($SampleNumDiv2)) * 2.0;
@@ -133,6 +143,5 @@ void main()
 	float fBlocked = fOccSum / float($SampleNumDiv2 * 2);
 	float fOcc = 1.0 - clamp(fBlocked / kfFullOcclusion, 0.0, 1.0) * clamp(kfStrength * afDepthDiffMul, 0.0, 1.0);
 
-	//Squaring makes sharper dark areas (same curve as vanilla).
-	gl_FragColor.xyz = vec3(fOcc * fOcc);
+	gl_FragColor.xyz = vec3(fOcc);
 }
