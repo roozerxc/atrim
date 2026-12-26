@@ -194,6 +194,8 @@ private:
     float mfBounceSpeedMul;
 
     float mfClimbLedgeCount;
+    int mlScuffleMinInfectionLevel;
+
     float mfMaxClimbLedgeCount;
 
     float mfClimbLedgeCheckDistForward;

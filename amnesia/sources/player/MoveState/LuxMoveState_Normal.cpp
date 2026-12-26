@@ -123,6 +123,10 @@ cLuxMoveState_Normal::cLuxMoveState_Normal(cLuxPlayer *apPlayer) : iLuxMoveState
     ResetPenumbraHeadMove();
 
     ////////////////////////////
+    // Set up footsteps
+    mlScuffleMinInfectionLevel = gpBase->mpGameCfg->GetInt("Player_Movement_Normal", "ScuffleMinInfectionLevel", 0);
+
+    ////////////////////////////
     // Set up ledge climbing
     mfMaxClimbLedgeCount =  1.0f / gpBase->mpGameCfg->GetFloat("Player_Movement_ClimbLedge", "CheckUpdatesPerSecond", 0);
 
@@ -452,7 +456,8 @@ float cLuxMoveState_Normal::GetMoveSpeedMul()
                         mpPlayer->GetScriptMoveSpeedMul() *
                         mpPlayer->GetEventMoveSpeedMul() *
                         mpPlayer->GetHurtMoveSpeedMul() *
-                        mpPlayer->GetInsanityCollapseSpeedMul();
+                        mpPlayer->GetInsanityCollapseSpeedMul() *
+                        mpPlayer->GetHelperInfection()->GetSpeedMul();
     if(mpPlayer->IsInWater())
     {
         fMoveMul *= mpPlayer->GetWaterSpeedMul();
@@ -483,7 +488,7 @@ void cLuxMoveState_Normal::UpdateMovement(double adFixedDelta)
 
     //////////////////////////////////////
     //Update the running state
-    mbRunning = mpPlayer->IsPressingRun();
+    mbRunning = mpPlayer->IsPressingRun() && mpPlayer->CanRun();
 
     //////////////////////////////////////
     //Check if character is running, if so stand up (if possible)
@@ -1022,6 +1027,15 @@ void cLuxMoveState_Normal::FootSound(eLuxFootSound aType)
         if(mbCrouching)
         {
             sMoveType = "sneak";
+        }
+        //A Machine for Pigs
+        if(mpPlayer->UsesDragFootsteps())
+        {
+            sMoveType = "drag";
+        }
+        else if(gpBase->IsMFP() && mpPlayer->GetInfectionLevel() >= mlScuffleMinInfectionLevel)
+        {
+            sMoveType = "scuffle";
         }
 
         if(sMaterialStep.empty())
