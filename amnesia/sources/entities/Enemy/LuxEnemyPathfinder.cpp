@@ -125,6 +125,7 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     mbPathIsPartial = false;
     mlStuckSkipCount = 0;
     mfSkipCheckCount = 0.25f;
+    float fOldNoPathMessageCount = mfNoPathMessageCount;
     mfNoPathMessageCount = 0;
     ResetProgress();
 
@@ -166,7 +167,7 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
         //The map may only have a gap in its path nodes (a long empty corridor), go across it.
         if(TryBridgeNodeGap(mvMoveGoalPos))
         {
-            return true;
+            return mbPathIsPartial == false;
         }
 
         mbPathIsPartial = true;
@@ -183,9 +184,10 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     }
 
     //Stay put and tell the enemy it cannot get there (same as being stuck), a little later so
-    //that a state that calls MoveTo() again on end of path does not search every frame.
+    //that a state that calls MoveTo() again on end of path does not search every frame. Keep a count
+    //that is already running, hunting asks for a new path more often than this and it would never end.
     mbMoving = false;
-    mfNoPathMessageCount = 0.5f;
+    mfNoPathMessageCount = fOldNoPathMessageCount > 0 ? fOldNoPathMessageCount : 0.5f;
 
     return false;
 }
@@ -1543,7 +1545,12 @@ bool cLuxEnemyPathfinder::TryBridgeNodeGap(const cVector3f &avGoal)
     std::sort(vCandidates.begin(), vCandidates.end(), SortDistNodePair);
 
     ////////////////////////////
-    //First one with a clear straight walk that also has a full path to the goal.
+    //First one with a clear straight walk that also has a full path to the goal. If none has (the goal
+    //is up a ladder or on a ledge), the first one that gets as close as the nodes on that side allow.
+    cAINode *pBestBridgeNode = NULL;
+    tAINodeList lstBestGoalSide;
+    bool bBestIsPartial = false;
+
     int lTries = (int)cMath::Min((int)vCandidates.size(), lMaxBridgeTries);
     for(int i = 0; i < lTries; ++i)
     {
@@ -1556,25 +1563,48 @@ bool cLuxEnemyPathfinder::TryBridgeNodeGap(const cVector3f &avGoal)
         }
 
         tAINodeList lstGoalSide;
-        if(mpAStar->GetPath(pBridgeNode->GetPosition() + cVector3f(0, 0.1f, 0), avGoal, &lstGoalSide, false) == false)
+        bool bFullPath = mpAStar->GetPath(pBridgeNode->GetPosition() + cVector3f(0, 0.1f, 0), avGoal, &lstGoalSide, true);
+        if(bFullPath == false && (lstGoalSide.empty() || pBestBridgeNode))
         {
             continue;
         }
 
-        //Paths run from the back (next node) to the front (last node), so the goal side goes in front.
-        if(lstGoalSide.empty())
+        pBestBridgeNode = pBridgeNode;
+        lstBestGoalSide.swap(lstGoalSide);
+        bBestIsPartial = bFullPath == false;
+
+        if(bFullPath)
         {
-            lstGoalSide.push_back(pBridgeNode); //The goal can be walked to straight from the node.
+            break;
         }
-        mlstPathNodes.splice(mlstPathNodes.begin(), lstGoalSide);
-
-        mbPathIsPartial = false;
-        mvPathEndPos = mvMoveGoalPos;
-
-        return true;
+    }
+    if(pBestBridgeNode == NULL)
+    {
+        return false;
     }
 
-    return false;
+    ////////////////////////////
+    //Paths run from the back (next node) to the front (last node), so the goal side goes in front.
+    if(lstBestGoalSide.empty() || lstBestGoalSide.back() != pBestBridgeNode)
+    {
+        lstBestGoalSide.push_back(pBestBridgeNode);
+    }
+
+    //Already out on the stretch without nodes: go on to the other side. Going by the nodes on this side
+    //would make an enemy that gets a new path several times a second (hunting) turn back every time.
+    const cVector3f vFeetPos = GetFreePathStartPos();
+    const cVector3f vBridgePos = pBestBridgeNode->GetPosition() + cVector3f(0, 0.1f, 0);
+    if( std::fabs(vBridgePos.y - vFeetPos.y) <= fMaxHeight &&
+            mpNodeContainer->FreePath(vFeetPos, vBridgePos, -1, eAIFreePathFlag_SkipDynamic | eAIFreePathFlag_SkipVolatile))
+    {
+        mlstPathNodes.clear();
+    }
+    mlstPathNodes.splice(mlstPathNodes.begin(), lstBestGoalSide);
+
+    mbPathIsPartial = bBestIsPartial;
+    mvPathEndPos = bBestIsPartial ? mlstPathNodes.front()->GetPosition() : mvMoveGoalPos;
+
+    return true;
 }
 
 //-----------------------------------------------------------------------
