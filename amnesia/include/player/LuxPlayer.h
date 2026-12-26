@@ -17,6 +17,7 @@ class cLuxPlayerLean;
 class cLuxPlayerDeath;
 class cLuxPlayerLantern;
 class cLuxPlayerSanity;
+class cLuxPlayerInfection;
 class cLuxPlayerLookAt;
 class cLuxPlayerFlashback;
 class cLuxPlayerHurt;
@@ -100,6 +101,10 @@ public:
 
     void GiveSanityDamage(float afAmount);
     void LowerSanity(float afAmount, bool abUseEffect);
+
+    //Infection, only used by A Machine for Pigs (see cLuxBase::IsMFP). Always 0 in other games.
+    void GiveInfectionDamage(float afAmount);
+    void IncreaseInfection(float afAmount, bool abUseEffect);
 
     void Move(eCharDir aDir, float afMul);
     void AddYaw(float afAmount, bool abFrameInput = false);
@@ -197,10 +202,13 @@ public:
 
     void SetHealth(float afX);
     void SetSanity(float afX);
+    void SetInfection(float afX, bool abShowEffect = true);
+    void SetInfectionLevel(int alLevel);
     void SetLampOil(float afX);
 
     void AddHealth(float afX);
     void AddSanity(float afX, bool abShowEffect = true);
+    void AddInfection(float afX);
     void AddLampOil(float afX);
 
     float GetHealth()
@@ -210,6 +218,28 @@ public:
     float GetSanity()
     {
         return mfSanity;
+    }
+    float GetInfection()
+    {
+        return mfInfection;
+    }
+    int GetInfectionLevel();
+    bool IsAtMaxInfectionLevel();
+    /**
+     * The sanity of the player, or how healthy the mind is (100 - infection) in A Machine for
+     * Pigs. For effects that both games have, but that depend on infection there.
+     */
+    float GetSanityOrInfection();
+
+    bool CanRun();
+
+    void SetUsesDragFootsteps(bool abX)
+    {
+        mbUsesDragFootsteps = abX;
+    }
+    bool UsesDragFootsteps()
+    {
+        return mbUsesDragFootsteps;
     }
     float GetLampOil()
     {
@@ -602,6 +632,10 @@ public:
     {
         return mpSanity;
     }
+    cLuxPlayerInfection *GetHelperInfection()
+    {
+        return mpInfection;
+    }
     cLuxPlayerLookAt *GetHelperLookAt()
     {
         return mpLookAt;
@@ -684,6 +718,7 @@ private:
 
     float mfHealth;
     float mfSanity;
+    float mfInfection;
     float mfLampOil;
     float mfTerror;
     int mlCoins;
@@ -708,6 +743,8 @@ private:
     bool mbGlobalSanityDrainDisabled;
 
     bool mbTerrorSoundMuted;
+
+    bool mbUsesDragFootsteps;
 
     float mfEventMoveSpeedMul;
     float mfEventRunSpeedMul;
@@ -817,6 +854,7 @@ private:
     cLuxPlayerLean *mpLean;
     cLuxPlayerDeath *mpDeath;
     cLuxPlayerSanity *mpSanity;
+    cLuxPlayerInfection *mpInfection;
     cLuxPlayerLookAt *mpLookAt;
     cLuxPlayerFlashback *mpFlashback;
     cLuxPlayerHurt *mpHurt;

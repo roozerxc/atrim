@@ -249,6 +249,13 @@ private:
     static void __stdcall SetPlayerSanity(float afSanity);
     static void __stdcall AddPlayerSanity(float afSanity);
     static float __stdcall GetPlayerSanity();
+
+    static void __stdcall SetPlayerInfection(float afInfection);
+    static void __stdcall AddPlayerInfection(float afInfection);
+    static float __stdcall GetPlayerInfection();
+    static void __stdcall SetInfectionFauxMode(bool abFauxMode);
+    static void __stdcall GiveInfectionDamage(float afAmount, bool abUseEffect);
+    static void __stdcall SetPlayerUsesDragFootsteps(bool abX);
     static void __stdcall SetPlayerHealth(float afHealth);
     static void __stdcall AddPlayerHealth(float afHealth);
     static float __stdcall GetPlayerHealth();

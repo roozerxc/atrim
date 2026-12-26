@@ -562,6 +562,15 @@ void cLuxScriptHandler::InitScriptFunctions()
     AddFunc("void SetPlayerSanity(float afSanity)", (void *)SetPlayerSanity);
     AddFunc("void AddPlayerSanity(float afSanity)", (void *)AddPlayerSanity);
     AddFunc("float GetPlayerSanity()", (void *)GetPlayerSanity);
+
+    // A Machine for Pigs
+    AddFunc("void SetPlayerInfection(float afInfection)", (void *)SetPlayerInfection);
+    AddFunc("void AddPlayerInfection(float afInfection)", (void *)AddPlayerInfection);
+    AddFunc("float GetPlayerInfection()", (void *)GetPlayerInfection);
+    AddFunc("void SetInfectionFauxMode(bool abFauxMode)", (void *)SetInfectionFauxMode);
+    AddFunc("void GiveInfectionDamage(float afAmount, bool abUseEffect)", (void *)GiveInfectionDamage);
+    AddFunc("void SetPlayerUsesDragFootsteps(bool abX)", (void *)SetPlayerUsesDragFootsteps);
+
     AddFunc("void SetPlayerHealth(float afHealth)", (void *)SetPlayerHealth);
     AddFunc("void AddPlayerHealth(float afHealth)", (void *)AddPlayerHealth);
     AddFunc("float GetPlayerHealth()", (void *)GetPlayerHealth);
@@ -1991,6 +2000,45 @@ float __stdcall cLuxScriptHandler::GetPlayerSanity()
 {
     return gpBase->mpPlayer->GetSanity();
 }
+
+void __stdcall cLuxScriptHandler::SetPlayerInfection(float afInfection)
+{
+    gpBase->mpPlayer->SetInfection(afInfection);
+}
+
+void __stdcall cLuxScriptHandler::AddPlayerInfection(float afInfection)
+{
+    gpBase->mpPlayer->AddInfection(afInfection);
+}
+
+float __stdcall cLuxScriptHandler::GetPlayerInfection()
+{
+    return gpBase->mpPlayer->GetInfection();
+}
+
+void __stdcall cLuxScriptHandler::SetInfectionFauxMode(bool abFauxMode)
+{
+    gpBase->mpPlayer->GetHelperInfection()->SetFauxMode(abFauxMode);
+}
+
+void __stdcall cLuxScriptHandler::GiveInfectionDamage(float afAmount, bool abUseEffect)
+{
+    if(abUseEffect)
+    {
+        gpBase->mpPlayer->GiveInfectionDamage(afAmount);
+    }
+    else
+    {
+        gpBase->mpPlayer->IncreaseInfection(afAmount, false);
+    }
+}
+
+void __stdcall cLuxScriptHandler::SetPlayerUsesDragFootsteps(bool abX)
+{
+    gpBase->mpPlayer->SetUsesDragFootsteps(abX);
+}
+
+//-----------------------------------------------------------------------
 
 void __stdcall cLuxScriptHandler::SetPlayerHealth(float afHealth)
 {

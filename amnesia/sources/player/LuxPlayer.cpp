@@ -156,6 +156,9 @@ cLuxPlayer::cLuxPlayer() : iLuxUpdateable("LuxPlayer"), iLuxCollideCallbackConta
     mpSanity = hplNew( cLuxPlayerSanity, (this) );
     mvHelpers.push_back(mpSanity);
 
+    mpInfection = hplNew( cLuxPlayerInfection, (this) );
+    mvHelpers.push_back(mpInfection);
+
     mpLookAt = hplNew( cLuxPlayerLookAt, (this) );
     mvHelpers.push_back(mpLookAt);
 
@@ -231,6 +234,8 @@ void cLuxPlayer::Reset()
 
     mbTerrorSoundMuted = false;
 
+    mbUsesDragFootsteps = false;
+
     mbIsInWater = false;
     msWaterStepSound = "";
     mfWaterSpeedMul = 1.0f;
@@ -265,6 +270,7 @@ void cLuxPlayer::Reset()
     mfHealth = 100;
     mfSanity = 100;
     mfLampOil = 100;
+    mfInfection = 0;
     mlTinderboxes = 0;
 
     mvHeadPosAddSum = 0;
@@ -691,8 +697,37 @@ void cLuxPlayer::GiveDamage(float afAmount, int alStrength, eLuxDamageType aType
 
 //-----------------------------------------------------------------------
 
+void cLuxPlayer::GiveInfectionDamage(float afAmount)
+{
+    if(gpBase->IsMFP() == false)
+    {
+        return;
+    }
+
+    IncreaseInfection(afAmount, true);
+
+    mpInfection->StartHit();
+}
+
+void cLuxPlayer::IncreaseInfection(float afAmount, bool abUseEffect)
+{
+    if(mfHealth <= 0)
+    {
+        return;
+    }
+
+    SetInfection(mfInfection + afAmount, abUseEffect);
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxPlayer::GiveSanityDamage(float afAmount)
 {
+    if(gpBase->IsMFP())
+    {
+        return;
+    }
+
     if(gpBase->mpPlayer->GetGlobalSanityDrainDisabled() == false)
     {
         gpBase->mpHintHandler->Add("SanityHit", "Hints", "SanityHit", 0);
@@ -706,6 +741,12 @@ void cLuxPlayer::GiveSanityDamage(float afAmount)
 
 void cLuxPlayer::LowerSanity(float afAmount, bool abUseEffect)
 {
+    //There is no sanity in A Machine for Pigs, it stays at 100
+    if(gpBase->IsMFP())
+    {
+        return;
+    }
+
     if(gpBase->mpPlayer->GetGlobalSanityDrainDisabled() == false)
     {
         if(mfHealth <= 0)
@@ -998,6 +1039,11 @@ void cLuxPlayer::SetHealth(float afX)
 
 void cLuxPlayer::SetSanity(float afX)
 {
+    if(gpBase->IsMFP())
+    {
+        return;
+    }
+
     mfSanity = afX;
 
     //////////////////
@@ -1037,6 +1083,53 @@ void cLuxPlayer::AddHealth(float afX)
         mpDeath->Start();
     }
 }
+
+void cLuxPlayer::SetInfection(float afX, bool abShowEffect)
+{
+    if(gpBase->IsMFP() == false)
+    {
+        return;
+    }
+
+    mfInfection = cMath::Clamp(afX, 0.0f, 100.0f);
+
+    if(abShowEffect && afX > 0)
+    {
+        mpInfection->StartInfectionIncreaseEffects();
+    }
+}
+
+void cLuxPlayer::SetInfectionLevel(int alLevel)
+{
+    SetInfection(mpInfection->GetInfectionForLevel(alLevel));
+}
+
+void cLuxPlayer::AddInfection(float afX)
+{
+    SetInfection(mfInfection + afX, false);
+}
+
+int cLuxPlayer::GetInfectionLevel()
+{
+    return mpInfection->GetLevelForInfection(mfInfection);
+}
+
+bool cLuxPlayer::IsAtMaxInfectionLevel()
+{
+    return gpBase->IsMFP() && GetInfectionLevel() >= mpInfection->GetNumberOfLevels();
+}
+
+float cLuxPlayer::GetSanityOrInfection()
+{
+    return gpBase->IsMFP() ? 100.0f - mfInfection : mfSanity;
+}
+
+bool cLuxPlayer::CanRun()
+{
+    return gpBase->IsMFP() == false || GetInfectionLevel() <= mpInfection->GetMaxLevelForRunning();
+}
+
+//-----------------------------------------------------------------------
 
 void cLuxPlayer::AddSanity(float afX, bool abShowEffect)
 {

@@ -1409,6 +1409,11 @@ cLuxPlayerSanity::cLuxPlayerSanity(cLuxPlayer *apPlayer) : iLuxPlayerHelper(apPl
     mfNearEnemyDecrease = gpBase->mpGameCfg->GetFloat("Player_Sanity", "NearEnemyDecrease", 0);
     mfNearCritterDecrease = gpBase->mpGameCfg->GetFloat("Player_Sanity", "NearCritterDecrease", 0);
 
+    if(gpBase->IsMFP())
+    {
+        mfCheckNearEnemyInterval = gpBase->mpGameCfg->GetFloat("Player_Infection", "CheckEnemyNearOrSeenInterval", 0.3f);
+    }
+
     Reset();
 }
 
@@ -1470,6 +1475,15 @@ void cLuxPlayerSanity::Update(double adFixedDelta)
 
     mbHitIsUpdated = false;
     mbSanityLostIsUpdated = false;
+
+    //////////////////////
+    // A Machine for Pigs only has the blur for when an enemy is seen
+    if(gpBase->IsMFP())
+    {
+        UpdateCheckEnemySeen(adFixedDelta);
+        UpdateEnemySeenEffect(adFixedDelta);
+        return;
+    }
 
     //////////////////////
     // Check if player is at low sanity level and update a timer
@@ -1808,7 +1822,7 @@ void cLuxPlayerSanity::UpdateEnemySeenEffect(double adFixedDelta)
                 mfSeenEnemyCount = 1;
 
                 // Only display the message IF global sanity drain is NOT disabled
-                if(mpPlayer->GetGlobalSanityDrainDisabled() == false)
+                if(mpPlayer->GetGlobalSanityDrainDisabled() == false && gpBase->IsMFP() == false)
                 {
                     gpBase->mpHintHandler->Add("EnemySeen", "Hints", "EnemySeen", 0);
                 }
@@ -1942,6 +1956,364 @@ void cLuxPlayerSanity::UpdateLowSanity(double adFixedDelta)
     {
         mfPantCount -= (float)adFixedDelta;
     }
+}
+
+//-----------------------------------------------------------------------
+
+
+//////////////////////////////////////////////////////////////////////////
+// PLAYER INFECTION
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+cLuxPlayerInfection::cLuxPlayerInfection(cLuxPlayer *apPlayer) : iLuxPlayerHelper(apPlayer, "LuxPlayerInfection")
+{
+    mlNumberOfLevels = gpBase->mpGameCfg->GetInt("Player_Infection", "NumberOfInfectionLevels", 0);
+    mlMaxLevelForRunning = gpBase->mpGameCfg->GetInt("Player_Infection", "MaxInfectionLevelAtWhichPlayerCanRun", mlNumberOfLevels);
+
+    mvLevelSpeedMul[0] = gpBase->mpGameCfg->GetFloat("Player_Infection", "InfectionLevelOneSpeedMultiplier", 1);
+    mvLevelSpeedMul[1] = gpBase->mpGameCfg->GetFloat("Player_Infection", "InfectionLevelTwoSpeedMultiplier", 1);
+    mvLevelSpeedMul[2] = gpBase->mpGameCfg->GetFloat("Player_Infection", "InfectionLevelThreeSpeedMultiplier", 1);
+    mvLevelSpeedMul[3] = gpBase->mpGameCfg->GetFloat("Player_Infection", "InfectionLevelFourSpeedMultiplier", 1);
+
+    mfHitZoomInSpeed = gpBase->mpGameCfg->GetFloat("Player_Infection", "HitZoomInSpeed", 0);
+    mfHitZoomOutSpeed = gpBase->mpGameCfg->GetFloat("Player_Infection", "HitZoomOutSpeed", 0);
+    mfHitZoomInFOVMul = gpBase->mpGameCfg->GetFloat("Player_Infection", "HitZoomInFOVMul", 0);
+    mfHitZoomInAspectMul = gpBase->mpGameCfg->GetFloat("Player_Infection", "HitZoomInAspectMul", 0);
+
+    mfDecreaseSpeed = gpBase->mpGameCfg->GetFloat("Player_Infection", "InfectionDecreaseSpeed", 0);
+    mlDecreaseLimitLevel = gpBase->mpGameCfg->GetInt("Player_Infection", "InfectionDecreaseLimitLevel", 0);
+
+    mfVeryHighLimit = gpBase->mpGameCfg->GetFloat("Player_Infection", "InfectionVeryHighLimit", 100);
+
+    mfDeathLimit = gpBase->mpGameCfg->GetFloat("Player_Infection", "HighInfectionLimitForDeathTimer", 100);
+    mfTimeUntilDeath = gpBase->mpGameCfg->GetFloat("Player_Infection", "TimeUntilDeathAtHighInfection", 0);
+
+    mpLoopSound = NULL;
+    mlLoopSoundID = -1;
+
+    Reset();
+}
+
+//-----------------------------------------------------------------------
+
+cLuxPlayerInfection::~cLuxPlayerInfection()
+{
+
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerInfection::Reset()
+{
+    mfHitAlpha = 0;
+    mbHitActive = false;
+
+    mfIncreaseEffectsCount = 0;
+    mfIncreaseSoundCount = 0;
+    mfIncreaseSoundVolume = 0;
+    mfHeartbeatCount = 0;
+    mfPantCount = 1;
+
+    mfTimeAtHighInfection = 0;
+
+    mbFauxMode = false;
+
+    mlStingerLevel = 0;
+    mlLoopLevel = 0;
+
+    StopLoopSound(2.0f);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerInfection::StartHit()
+{
+    mbHitActive = true;
+
+    PlayInfectionSound("infection_damage", 1.0f);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerInfection::StartInfectionIncreaseEffects()
+{
+    mfIncreaseEffectsCount = 1.0f;
+}
+
+//-----------------------------------------------------------------------
+
+int cLuxPlayerInfection::GetLevelForInfection(float afInfection)
+{
+    if(afInfection < 0.001f)
+    {
+        return 0;
+    }
+
+    return 1 + (mlNumberOfLevels * (int)(afInfection - 0.001f)) / 100;
+}
+
+float cLuxPlayerInfection::GetInfectionForLevel(int alLevel)
+{
+    if(alLevel <= 0)
+    {
+        return 0;
+    }
+
+    return ((float)alLevel + 0.5f) * 100.0f / (float)(mlNumberOfLevels + 1);
+}
+
+//-----------------------------------------------------------------------
+
+float cLuxPlayerInfection::GetSpeedMul()
+{
+    int lLevel = GetLevelForInfection(mpPlayer->GetInfection());
+
+    if(lLevel < 1 || lLevel > 4)
+    {
+        return 1.0f;
+    }
+
+    return mvLevelSpeedMul[lLevel - 1];
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerInfection::Update(double adFixedDelta)
+{
+    if(gpBase->IsMFP() == false)
+    {
+        return;
+    }
+
+    UpdateDeath(adFixedDelta);
+
+    if(mpPlayer->IsDead())
+    {
+        return;
+    }
+
+    UpdateHit(adFixedDelta);
+    UpdateIncreaseSounds(adFixedDelta);
+    UpdateHighInfection(adFixedDelta);
+
+    ////////////////////////////////
+    // Lose some infection
+    float fInfection = mpPlayer->GetInfection();
+    if(fInfection > 0 && mpPlayer->GetInfectionLevel() <= mlDecreaseLimitLevel)
+    {
+        mpPlayer->SetInfection(fInfection - mfDecreaseSpeed * (float)adFixedDelta, false);
+    }
+
+    UpdateLevelSounds();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerInfection::UpdateDeath(double adFixedDelta)
+{
+    if(mpPlayer->GetInfection() > mfDeathLimit)
+    {
+        mfTimeAtHighInfection += (float)adFixedDelta;
+
+        if(mfTimeAtHighInfection > mfTimeUntilDeath && mbFauxMode == false && mpPlayer->IsDead() == false)
+        {
+            mfTimeAtHighInfection = 0;
+            mpPlayer->SetHealth(0);
+        }
+    }
+    else if(mfTimeAtHighInfection > 0)
+    {
+        mfTimeAtHighInfection -= (float)adFixedDelta;
+        if(mfTimeAtHighInfection < 0)
+        {
+            mfTimeAtHighInfection = 0;
+        }
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerInfection::UpdateHit(double adFixedDelta)
+{
+    if(mfHitAlpha <= 0 && mbHitActive == false)
+    {
+        return;
+    }
+
+    if(mbHitActive)
+    {
+        mfHitAlpha += (float)adFixedDelta * mfHitZoomInSpeed;
+        if(mfHitAlpha >= 1)
+        {
+            mfHitAlpha = 1;
+            mbHitActive = false;
+        }
+    }
+    else
+    {
+        mfHitAlpha -= (float)adFixedDelta * mfHitZoomOutSpeed;
+        if(mfHitAlpha <= 0)
+        {
+            mfHitAlpha = 0;
+            mpPlayer->FadeAspectMulTo(1, 1);
+            mpPlayer->FadeFOVMulTo(1, 1);
+            return;
+        }
+    }
+
+    mpPlayer->FadeAspectMulTo(1 - mfHitAlpha * mfHitZoomInAspectMul, 100);
+    mpPlayer->FadeFOVMulTo(1 - mfHitAlpha * mfHitZoomInFOVMul, 100);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerInfection::UpdateIncreaseSounds(double adFixedDelta)
+{
+    if(mfIncreaseEffectsCount <= 0)
+    {
+        mfIncreaseSoundCount = 0;
+        mfHeartbeatCount = 0;
+        mfIncreaseSoundVolume -= (float)adFixedDelta * 0.5f;
+        if(mfIncreaseSoundVolume < 0)
+        {
+            mfIncreaseSoundVolume = 0;
+        }
+
+        return;
+    }
+
+    float fInfection = mpPlayer->GetInfection();
+    float fNormalizedInfection = fInfection / 100.0f;
+
+    mfIncreaseEffectsCount -= (float)adFixedDelta;
+
+    mfIncreaseSoundVolume += (float)adFixedDelta * 0.1f;
+    if(mfIncreaseSoundVolume > 1)
+    {
+        mfIncreaseSoundVolume = 1;
+    }
+
+    float fSpeedMul = 1 + (1 - fNormalizedInfection) * 2.0f;
+
+    mfHeartbeatCount += (float)adFixedDelta * fSpeedMul * 0.1f;
+    if(mfHeartbeatCount >= 1)
+    {
+        mfHeartbeatCount = 0;
+        PlayInfectionSound("infection_heartbeat", (1.0f - fNormalizedInfection * 0.5f) * mfIncreaseSoundVolume);
+    }
+
+    mfIncreaseSoundCount += (float)adFixedDelta * fSpeedMul * 0.33f;
+    if(mfIncreaseSoundCount >= 1)
+    {
+        mfIncreaseSoundCount = 0;
+
+        tString sSound = "infection_drain_high";
+        if(fInfection > 75)
+        {
+            sSound = "infection_drain_low";
+        }
+        else if(fInfection > 50)
+        {
+            sSound = "infection_drain_med";
+        }
+
+        PlayInfectionSound(sSound, mfIncreaseSoundVolume);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerInfection::UpdateHighInfection(double adFixedDelta)
+{
+    if(mpPlayer->GetInfection() < mfVeryHighLimit)
+    {
+        return;
+    }
+
+    mfPantCount -= (float)adFixedDelta;
+    if(mfPantCount < 0)
+    {
+        mfPantCount = cMath::RandRectf(0.5f, 5.0f);
+        PlayInfectionSound("infection_pant", 1.0f);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxPlayerInfection::UpdateLevelSounds()
+{
+    if(mbFauxMode)
+    {
+        StopLoopSound(1.0f);
+        mlLoopLevel = 0;
+        return;
+    }
+
+    int lLevel = mpPlayer->GetInfectionLevel();
+
+    ////////////////////////////////
+    // Stinger when the infection reaches a new level
+    if(lLevel > mlStingerLevel)
+    {
+        PlayInfectionSound("infection_stinger_" + cString::ToString(lLevel), 1.0f);
+    }
+    mlStingerLevel = lLevel;
+
+    ////////////////////////////////
+    // Loop for the current level
+    if(lLevel == mlLoopLevel)
+    {
+        return;
+    }
+
+    float fFadeSpeed = lLevel > mlLoopLevel ? 0.5f : 2.0f;
+    mlLoopLevel = lLevel;
+
+    StopLoopSound(fFadeSpeed);
+
+    tString sLoopSound = "infection_loop_" + cString::ToString(lLevel);
+
+    //The game has no loop for the first level
+    if(lLevel == 0 || gpBase->mpEngine->GetResources()->GetFileSearcher()->GetFilePath(sLoopSound + ".ogg") == _W(""))
+    {
+        return;
+    }
+
+    mpLoopSound = gpBase->mpEngine->GetSound()->GetSoundHandler()->PlayGui(sLoopSound, true, 1.0f);
+    if(mpLoopSound)
+    {
+        mlLoopSoundID = mpLoopSound->GetId();
+        mpLoopSound->FadeIn(1.0f, fFadeSpeed);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+/**
+ * Only some of the infection sounds come with the game, the others are looked for so that a mod
+ * can add them. Checking first keeps a warning per missing sound out of the log every few seconds.
+ */
+void cLuxPlayerInfection::PlayInfectionSound(const tString& asName, float afVolume)
+{
+    if(gpBase->mpEngine->GetResources()->GetFileSearcher()->GetFilePath(asName + ".snt") == _W(""))
+    {
+        return;
+    }
+
+    gpBase->mpHelpFuncs->PlayGuiSoundData(asName, eSoundEntryType_Gui, afVolume);
+}
+
+void cLuxPlayerInfection::StopLoopSound(float afFadeSpeed)
+{
+    if(mpLoopSound && gpBase->mpEngine->GetSound()->GetSoundHandler()->IsValid(mpLoopSound, mlLoopSoundID))
+    {
+        mpLoopSound->FadeOut(afFadeSpeed);
+    }
+
+    mpLoopSound = NULL;
+    mlLoopSoundID = -1;
 }
 
 //-----------------------------------------------------------------------
@@ -2878,10 +3250,18 @@ void cLuxPlayerDeath::ResetGame()
     mpPlayer->GetCharacterBody()->SetMoveSpeed(eCharDir_Forward, 0);
     mpPlayer->GetCharacterBody()->SetMoveSpeed(eCharDir_Right, 0);
 
-    mpPlayer->SetHealth(50.0f);
-    if(mpPlayer->GetSanity() < 40.0f)
+    if(gpBase->IsMFP())
     {
-        mpPlayer->SetSanity(40.0f);
+        mpPlayer->SetHealth(100.0f);
+        mpPlayer->SetInfection(0);
+    }
+    else
+    {
+        mpPlayer->SetHealth(50.0f);
+        if(mpPlayer->GetSanity() < 40.0f)
+        {
+            mpPlayer->SetSanity(40.0f);
+        }
     }
 
     //////////////////////////////////

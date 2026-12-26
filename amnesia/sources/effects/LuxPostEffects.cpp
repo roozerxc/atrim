@@ -314,7 +314,8 @@ cLuxPostEffectHandler::cLuxPostEffectHandler() : iLuxUpdateable("LuxPostEffectHa
     // Create post effects
     mpInsanity = hplNew(cLuxPostEffect_Insanity, (pGraphics, pResources) );
     AddEffect(mpInsanity, 25);
-    mpInsanity->SetActive(true);
+    //There is no sanity in A Machine for Pigs, so nothing would turn it off again there
+    mpInsanity->SetActive(gpBase->IsMFP() == false);
 }
 
 //-----------------------------------------------------------------------

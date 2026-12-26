@@ -355,6 +355,8 @@ public:
     float mfHealth;
     float mfTerror;
     float mfSanity;
+    float mfInfection;
+    bool mbUsesDragFootsteps;
     float mfLampOil;
     int mlCoins;
     int mlTinderboxes;
@@ -439,6 +441,9 @@ public:
     float mfInsanityCollapse_T;
 
     float mfSanity_AtLowSanityCount;
+
+    float mfInfection_TimeAtHighInfection;
+    bool mbInfection_FauxMode;
 
     bool mbLookAt_Active;
     cVector3f mvLookAt_TargetPos;

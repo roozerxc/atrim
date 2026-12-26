@@ -1144,6 +1144,10 @@ cLuxPlayer_SaveData::cLuxPlayer_SaveData()
     mfScriptJumpForceMul = 1.0f;
     mbGlobalSanityDrainDisabled = false;
     mbTerrorSoundMuted = false;
+    mfInfection = 0;
+    mbUsesDragFootsteps = false;
+    mfInfection_TimeAtHighInfection = 0;
+    mbInfection_FauxMode = false;
     msCurrentHands = "hands";
     msCurrentLantern = "lantern";
     mbLanternFlickering = false;
@@ -1184,6 +1188,8 @@ void cLuxPlayer_SaveData::FromPlayer(cLuxPlayer *apPlayer)
 
     mfHealth = apPlayer->mfHealth;
     mfSanity = apPlayer->mfSanity;
+    mfInfection = apPlayer->mfInfection;
+    mbUsesDragFootsteps = apPlayer->mbUsesDragFootsteps;
     mfLampOil = apPlayer->mfLampOil;
 
     mfTerror = apPlayer->mfTerror;
@@ -1265,6 +1271,11 @@ void cLuxPlayer_SaveData::FromPlayer(cLuxPlayer *apPlayer)
     //////////////////////
     /// Sanity
     mfSanity_AtLowSanityCount = apPlayer->GetHelperSanity()->mfAtLowSanityCount;
+
+    //////////////////////
+    /// Infection
+    mfInfection_TimeAtHighInfection = apPlayer->GetHelperInfection()->mfTimeAtHighInfection;
+    mbInfection_FauxMode = apPlayer->GetHelperInfection()->mbFauxMode;
 
     //////////////////////
     // Look At
@@ -1411,6 +1422,8 @@ void cLuxPlayer_SaveData::ToPlayer(cLuxMap *apMap, cLuxPlayer *apPlayer)
 
     apPlayer->mfHealth = mfHealth;
     apPlayer->mfSanity = mfSanity;
+    apPlayer->mfInfection = mfInfection;
+    apPlayer->mbUsesDragFootsteps = mbUsesDragFootsteps;
     apPlayer->mfLampOil = mfLampOil;
 
     apPlayer->mfTerror = mfTerror;
@@ -1496,6 +1509,13 @@ void cLuxPlayer_SaveData::ToPlayer(cLuxMap *apMap, cLuxPlayer *apPlayer)
     //////////////////////
     /// Sanity
     apPlayer->GetHelperSanity()->mfAtLowSanityCount = mfSanity_AtLowSanityCount;
+
+    //////////////////////
+    /// Infection
+    apPlayer->GetHelperInfection()->mfTimeAtHighInfection = mfInfection_TimeAtHighInfection;
+    apPlayer->GetHelperInfection()->mbFauxMode = mbInfection_FauxMode;
+    //The player had this level already, so there should be no stinger for it
+    apPlayer->GetHelperInfection()->mlStingerLevel = apPlayer->GetInfectionLevel();
 
     //////////////////////
     // Look At
@@ -1649,6 +1669,8 @@ kSerializeVar(mbActive, eSerializeType_Bool)
 
 kSerializeVar(mfHealth, eSerializeType_Float32)
 kSerializeVar(mfSanity, eSerializeType_Float32)
+kSerializeVar(mfInfection, eSerializeType_Float32)
+kSerializeVar(mbUsesDragFootsteps, eSerializeType_Bool)
 kSerializeVar(mfLampOil, eSerializeType_Float32)
 kSerializeVar(mfTerror, eSerializeType_Float32)
 kSerializeVar(mlCoins, eSerializeType_Int32)
@@ -1750,6 +1772,9 @@ kSerializeVar(mbVoiceFlashback_ObstructMovement, eSerializeType_Bool)
 kSerializeVar(msVoiceFlashback_StopSound, eSerializeType_String)
 
 kSerializeVar(mfSanity_AtLowSanityCount, eSerializeType_Float32)
+
+kSerializeVar(mfInfection_TimeAtHighInfection, eSerializeType_Float32)
+kSerializeVar(mbInfection_FauxMode, eSerializeType_Bool)
 
 kSerializeVar(mbLookAt_Active, eSerializeType_Bool)
 kSerializeVar(mvLookAt_TargetPos, eSerializeType_Vector3f)

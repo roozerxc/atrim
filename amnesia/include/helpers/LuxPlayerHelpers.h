@@ -449,6 +449,96 @@ private:
 
 //----------------------------------------------
 
+/**
+ * The infection of the player in A Machine for Pigs: it goes down by itself up to a certain
+ * level, slows the player down and kills when it is too high for too long.
+ */
+class cLuxPlayerInfection : public iLuxPlayerHelper
+{
+    friend class cLuxPlayer_SaveData;
+public:
+    cLuxPlayerInfection(cLuxPlayer *apPlayer);
+    ~cLuxPlayerInfection();
+
+    void Reset();
+
+    void StartHit();
+    void StartInfectionIncreaseEffects();
+
+    void Update(double adFixedDelta);
+
+    void OnDraw(double adFrameTime) {}
+
+    /** In faux mode a high infection does not kill and has no sounds. */
+    void SetFauxMode(bool abX)
+    {
+        mbFauxMode = abX;
+    }
+
+    int GetNumberOfLevels()
+    {
+        return mlNumberOfLevels;
+    }
+    int GetMaxLevelForRunning()
+    {
+        return mlMaxLevelForRunning;
+    }
+    int GetLevelForInfection(float afInfection);
+    float GetInfectionForLevel(int alLevel);
+
+    float GetSpeedMul();
+
+private:
+    void UpdateDeath(double adFixedDelta);
+    void UpdateHit(double adFixedDelta);
+    void UpdateIncreaseSounds(double adFixedDelta);
+    void UpdateHighInfection(double adFixedDelta);
+    void UpdateLevelSounds();
+
+    void PlayInfectionSound(const tString& asName, float afVolume);
+    void StopLoopSound(float afFadeSpeed);
+
+    float mfHitAlpha;
+    bool mbHitActive;
+
+    float mfIncreaseEffectsCount;
+    float mfIncreaseSoundCount;
+    float mfIncreaseSoundVolume;
+    float mfHeartbeatCount;
+    float mfPantCount;
+
+    float mfTimeAtHighInfection;
+
+    bool mbFauxMode;
+
+    int mlStingerLevel;    //Level that the last stinger was for
+    int mlLoopLevel;    //Level that the loop is for
+
+    cSoundEntry *mpLoopSound;
+    int mlLoopSoundID;
+
+    //////////////
+    // Data
+    int mlNumberOfLevels;
+    int mlMaxLevelForRunning;
+    float mvLevelSpeedMul[4];
+
+    float mfHitZoomInSpeed;
+    float mfHitZoomOutSpeed;
+    float mfHitZoomInFOVMul;
+    float mfHitZoomInAspectMul;
+
+    float mfDecreaseSpeed;
+    int mlDecreaseLimitLevel;
+
+    float mfVeryHighLimit;
+
+    float mfDeathLimit;
+    float mfTimeUntilDeath;
+};
+
+//----------------------------------------------
+
 class cLuxPlayerLantern : public iLuxPlayerHelper
 {
 public:
