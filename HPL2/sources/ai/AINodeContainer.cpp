@@ -447,6 +447,8 @@ void cAINodeContainer::Compile()
     MakeEdgesTwoWay();
 
     SetupListID();
+
+    ConnectGroupsThroughDoorways();
 }
 
 //-----------------------------------------------------------------------
@@ -482,6 +484,135 @@ void cAINodeContainer::MakeEdgesTwoWay()
     {
         Log("AI nodes '%s': added %d return edges for one-way node connections\n", msName.c_str(), lAdded);
     }
+}
+
+//-----------------------------------------------------------------------
+
+namespace
+{
+    class cNodeGap
+    {
+    public:
+        cNodeGap(float afDistance, cAINode *apNodeA, cAINode *apNodeB) : mfDistance(afDistance), mpNodeA(apNodeA), mpNodeB(apNodeB) {}
+
+        bool operator<(const cNodeGap &aGap) const
+        {
+            return mfDistance < aGap.mfDistance;
+        }
+
+        float mfDistance;
+        cAINode *mpNodeA;
+        cAINode *mpNodeB;
+    };
+}
+
+void cAINodeContainer::ConnectGroupsThroughDoorways()
+{
+    if(mlListNum < 2)
+    {
+        return;
+    }
+
+    ////////////////////////////////////
+    // Get all close nodes that are in different groups, closest first
+    std::vector<cNodeGap> vGaps;
+    for(size_t i = 0; i < mvNodes.size(); ++i)
+    {
+        cAINode *pNode = mvNodes[i];
+
+        cAINodeIterator nodeIt = GetNodeIterator(pNode->mvPosition, mfMaxEndDistance);
+        while(nodeIt.HasNext())
+        {
+            cAINode *pEndNode = nodeIt.Next();
+            if(pEndNode->mlIndex <= pNode->mlIndex || pEndNode->mlListID == pNode->mlListID)
+            {
+                continue;
+            }
+
+            float fDist = cMath::Vector3Dist(pNode->mvPosition, pEndNode->mvPosition);
+            float fHeight = fabs(pNode->mvPosition.y - pEndNode->mvPosition.y);
+            if(fDist < 0.01f || fDist > mfMaxEndDistance || fHeight > mfMaxHeight)
+            {
+                continue;
+            }
+
+            vGaps.push_back(cNodeGap(fDist, pNode, pEndNode));
+        }
+    }
+    std::sort(vGaps.begin(), vGaps.end());
+
+    ////////////////////////////////////
+    // Connect them, unless the groups have been connected by a closer pair already
+    std::vector<int> vGroups(mlListNum);
+    for(size_t i = 0; i < vGroups.size(); ++i)
+    {
+        vGroups[i] = (int)i;
+    }
+
+    int lAdded = 0;
+    for(size_t i = 0; i < vGaps.size(); ++i)
+    {
+        cAINode *pNodeA = vGaps[i].mpNodeA;
+        cAINode *pNodeB = vGaps[i].mpNodeB;
+
+        int lGroupA = vGroups[pNodeA->mlListID];
+        int lGroupB = vGroups[pNodeB->mlListID];
+        if(lGroupA == lGroupB || FreePathThroughDoorway(pNodeA->mvPosition, pNodeB->mvPosition) == false)
+        {
+            continue;
+        }
+
+        pNodeA->AddEdge(pNodeB);
+        pNodeB->AddEdge(pNodeA);
+        ++lAdded;
+
+        for(size_t j = 0; j < vGroups.size(); ++j)
+        {
+            if(vGroups[j] == lGroupB)
+            {
+                vGroups[j] = lGroupA;
+            }
+        }
+    }
+
+    if(lAdded > 0)
+    {
+        SetupListID();
+        Log("AI nodes '%s': connected %d separate node groups through doorways\n", msName.c_str(), lAdded);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+bool cAINodeContainer::FreePathThroughDoorway(const cVector3f &avStart, const cVector3f &avEnd)
+{
+    const tAIFreePathFlag flags = eAIFreePathFlag_SkipDynamic | eAIFreePathFlag_SkipVolatile;
+
+    if(FreePath(avStart, avEnd, 1, flags) == false)
+    {
+        return false;
+    }
+
+    /////////////////////////////
+    //See if the full body gets through a bit to the side. The character slides along the edge of the
+    //opening then. An opening that is too narrow (bars, a crack) fails at every offset.
+    const cVector3f vRight = cMath::Vector3Cross(cMath::Vector3Normalize(avEnd - avStart), cVector3f(0, 1.0f, 0));
+    const float vOffsets[] = {0.125f, -0.125f, 0.25f, -0.25f, 0.35f, -0.35f};
+
+    for(int i = 0; i < 6; ++i)
+    {
+        const cVector3f vAdd = vRight * (vOffsets[i] * mvSize.x);
+
+        //The offset must not end up on the other side of a wall
+        if( FreePath(avStart, avStart + vAdd, 1, flags) &&
+                FreePath(avEnd, avEnd + vAdd, 1, flags) &&
+                FreePath(avStart + vAdd, avEnd + vAdd, -1, flags))
+        {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 //-----------------------------------------------------------------------
@@ -811,6 +942,7 @@ void cAINodeContainer::LoadFromFile(const tWString &asFile)
 
     MakeEdgesTwoWay();
     SetupListID();
+    ConnectGroupsThroughDoorways();
 }
 //-----------------------------------------------------------------------
 

@@ -270,6 +270,13 @@ public:
     void MakeEdgesTwoWay();
 
     /**
+     * Connects groups of nodes that have no connection between them, where a character fits through
+     * the opening but the straight line between the two nodes is too close to one side of it (nodes
+     * that are not placed in the middle of a doorway).
+     */
+    void ConnectGroupsThroughDoorways();
+
+    /**
      * Returns a node iterator. Note that the radius is not checked, some nodes may lie outside.
      * \param &avPosition
      * \param afRadius
@@ -356,6 +363,8 @@ public:
 private:
     cVector2l GetGridPosFromLocal(const cVector2f &avLocalPos);
     cAIGridNode *GetGrid(const cVector2l& avPos);
+
+    bool FreePathThroughDoorway(const cVector3f &avStart, const cVector3f &avEnd);
 
     tString msName;
     tString msNodeName;
