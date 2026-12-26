@@ -830,6 +830,14 @@ void cLuxJournal_SaveData::FromJournal(cLuxJournal *apJournal)
     }
 
     /////////////
+    //Hints
+    mvHints.Resize(apJournal->mvHints.size());
+    for(size_t i = 0; i < mvHints.Size(); ++i)
+    {
+        mvHints[i] = *apJournal->mvHints[i];
+    }
+
+    /////////////
     //Diaries
     mvDiaryConts.Resize(apJournal->mvDiaryContainers.size());
     for(size_t cont = 0; cont < mvDiaryConts.Size(); ++cont)
@@ -870,6 +878,15 @@ void cLuxJournal_SaveData::ToJournal(cLuxMap *apMap, cLuxJournal *apJournal)
     }
 
     /////////////
+    //Hints
+    apJournal->mvHints.resize(mvHints.Size());
+    for(size_t i = 0; i < mvHints.Size(); ++i)
+    {
+        apJournal->mvHints[i] = hplNew(cLuxHint, ());
+        *apJournal->mvHints[i] = mvHints[i];
+    }
+
+    /////////////
     //Diaries
     apJournal->mvDiaryContainers.resize(mvDiaryConts.Size());
     for(size_t cont = 0; cont < mvDiaryConts.Size(); ++cont)
@@ -902,6 +919,7 @@ kSerializeVar(mlLastReadTextEntry, eSerializeType_Int32)
 kSerializeVar(mlLastReadTextType, eSerializeType_Int32)
 kSerializeVar(mbDisabled, eSerializeType_Bool)
 kSerializeClassContainer(mvNotes, cLuxNote, eSerializeType_Class)
+kSerializeClassContainer(mvHints, cLuxHint, eSerializeType_Class)
 kSerializeClassContainer(mvDiaryConts, cLuxJournal_DiaryCont_SaveData, eSerializeType_Class)
 kSerializeClassContainer(mvQuestNotes, cLuxQuestNote, eSerializeType_Class)
 kEndSerialize()

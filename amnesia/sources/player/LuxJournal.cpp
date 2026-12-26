@@ -27,7 +27,9 @@ static eLuxJournalState gvPressExitState[eLuxJournalState_LastEnum] =
     eLuxJournalState_Main,        //QuestLog,
     eLuxJournalState_Notes,        //OpenNote
     eLuxJournalState_Diaries,    //OpenDiary
-    eLuxJournalState_Diaries    //OpenNarratedDiary
+    eLuxJournalState_Diaries,    //OpenNarratedDiary
+    eLuxJournalState_Main,        //Hints
+    eLuxJournalState_Hints        //OpenHint
 };
 
 static tString gsBackgroundImage[eLuxJournalState_LastEnum] =
@@ -38,7 +40,9 @@ static tString gsBackgroundImage[eLuxJournalState_LastEnum] =
     "journal/bg_questlog.tga",        //QuestLog,
     "",        //OpenNote
     "",        //OpenDiary
-    ""        //OpenNarratedDiary
+    "",        //OpenNarratedDiary
+    "journal/bg_hints.tga",        //Hints
+    "journal/bg_hints.tga"        //OpenHint
 };
 
 //-----------------------------------------------------------------------
@@ -129,7 +133,8 @@ void cLuxJournalStateData::Reset()
 
 void cLuxJournalStateData::OnEnter()
 {
-    if(mState == eLuxJournalState_Diaries || mState == eLuxJournalState_Notes || mState == eLuxJournalState_QuestLog)
+    if(mState == eLuxJournalState_Diaries || mState == eLuxJournalState_Notes || mState == eLuxJournalState_QuestLog ||
+            mState == eLuxJournalState_Hints)
     {
         int lIdx = mpJournal->GetNoteListIndex(mState);
 
@@ -195,7 +200,8 @@ void cLuxJournalStateData::OnDraw(double adFrameTime)
     //Note open
     if(    mState == eLuxJournalState_OpenNote ||
             mState == eLuxJournalState_OpenDiary  ||
-            mState == eLuxJournalState_OpenNarratedDiary)
+            mState == eLuxJournalState_OpenNarratedDiary ||
+            mState == eLuxJournalState_OpenHint)
     {
         if(mpJournal->mvPages.empty())
         {
@@ -212,7 +218,9 @@ void cLuxJournalStateData::OnDraw(double adFrameTime)
         // Text
         cLuxNotePage *pPage = &mpJournal->mvPages[mpJournal->mlCurrentNotePage];
 
-        cVector3f vPos(400 - mpJournal->mfNoteTextWidth / 2, mpJournal->mfNoteTextStartY, 3);
+        //The paper is not in the middle of the images of A Machine for Pigs
+        float fCenterX = gpBase->IsMFP() ? 360.0f : 400.0f;
+        cVector3f vPos(fCenterX - mpJournal->mfNoteTextWidth / 2, mpJournal->mfNoteTextStartY, 3);
 
         //if(    mpJournal->mlCurrentNotePage == 0 && mpJournal->mvPages.size()==1) //Should be good to center all pages!
         {
@@ -337,6 +345,7 @@ cLuxJournal::~cLuxJournal()
     STLDeleteAll(mvNotes);
     STLDeleteAll(mvQuestNotes);
     STLDeleteAll(mvDiaryContainers);
+    STLDeleteAll(mvHints);
     STLDeleteAll(mvStateData);
 }
 
@@ -397,7 +406,7 @@ void cLuxJournal::Reset()
         mpImageBackward[i] = NULL;
     }
 
-    for(int i = 0; i < 3; ++i)
+    for(int i = 0; i < 4; ++i)
     {
         mlCurrentNoteListPage[i] = 0;
     }
@@ -406,6 +415,7 @@ void cLuxJournal::Reset()
     STLDeleteAll(mvNotes);
     STLDeleteAll(mvQuestNotes);
     STLDeleteAll(mvDiaryContainers);
+    STLDeleteAll(mvHints);
 
     ResetSessionVars();
 }
@@ -827,6 +837,62 @@ void cLuxJournal::RemoveAllDiaries()
 
 //-----------------------------------------------------------------------
 
+bool cLuxJournal::AddHint(const tString& asNameAndTextEntry)
+{
+    tString sNameEntry = "Hint_" + asNameAndTextEntry + "_Name";
+    for(size_t i = 0; i < mvHints.size(); ++i)
+    {
+        if(mvHints[i]->msNameEntry == sNameEntry)
+        {
+            return false;
+        }
+    }
+
+    cLuxHint *pHint = hplNew( cLuxHint, () );
+
+    pHint->msNameEntry = sNameEntry;
+    pHint->msTextEntry = "Hint_" + asNameAndTextEntry + "_Text";
+    pHint->msIconFile = "diary_page_icon.tga";
+    pHint->mbHasBeenRead = false;
+
+    mvHints.push_back(pHint);
+
+    return true;
+}
+
+void cLuxJournal::RemoveHint(const tString& asNameAndTextEntry)
+{
+    tString sNameEntry = "Hint_" + asNameAndTextEntry + "_Name";
+    for(size_t i = 0; i < mvHints.size(); ++i)
+    {
+        if(mvHints[i]->msNameEntry != sNameEntry)
+        {
+            continue;
+        }
+
+        hplDelete(mvHints[i]);
+        mvHints.erase(mvHints.begin() + i);
+
+        // The last read index may now point at another hint
+        if(mlLastReadTextType == 2)
+        {
+            mlLastReadTextEntry = -1;
+        }
+        return;
+    }
+}
+
+void cLuxJournal::RemoveAllHints()
+{
+    STLDeleteAll(mvHints);
+    if(mlLastReadTextType == 2)
+    {
+        mlLastReadTextEntry = -1;
+    }
+}
+
+//-----------------------------------------------------------------------
+
 bool cLuxJournal::AddQuestNote(const tString& asName, const tString& asNameAndTextEntry)
 {
     for(size_t i = 0; i < mvQuestNotes.size(); ++i)
@@ -1013,6 +1079,61 @@ void cLuxJournal::SetDiaryAsLastRead(cLuxDiary *apDiary)
 
 //-----------------------------------------------------------------------
 
+void cLuxJournal::OpenHint(int alIdx)
+{
+    if(alIdx < 0 || alIdx >= (int)mvHints.size())
+    {
+        return;
+    }
+
+    cLuxHint *pHint = mvHints[alIdx];
+
+    mlLastReadTextType = 2;
+    mlLastReadTextCat = -1;
+    mlLastReadTextEntry = alIdx;
+
+    ///////////////////////////
+    // The icon in the list means that the hint has not been read. The newest hint is first.
+    if(pHint->mbHasBeenRead == false)
+    {
+        pHint->mbHasBeenRead = true;
+
+        int lEntry = (int)mvHints.size() - 1 - alIdx;
+        for(size_t i = 0; i < mvNoteListPages[3].size(); ++i)
+        {
+            std::vector<cLuxJournal_ListEntry> &vEntries = mvNoteListPages[3][i].mvEntries;
+            if(lEntry < (int)vEntries.size())
+            {
+                tWidgetList &lstWidgets = vEntries[lEntry].mlstWidgets;
+                if(lstWidgets.size() > 1)
+                {
+                    lstWidgets.back()->SetEnabled(false);
+                    lstWidgets.back()->SetVisible(false);
+                    lstWidgets.pop_back();
+                }
+                break;
+            }
+            lEntry -= (int)vEntries.size();
+        }
+    }
+
+    ChangeState(eLuxJournalState_OpenHint);
+    LoadText(kTranslate("Journal", pHint->msNameEntry), kTranslate("Journal", pHint->msTextEntry) );
+}
+
+void cLuxJournal::OpenLatestHint()
+{
+    if(mvHints.empty())
+    {
+        ChangeState(eLuxJournalState_Hints);
+        return;
+    }
+
+    OpenHint((int)mvHints.size() - 1);
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxJournal::OpenLastReadText()
 {
     // Rereading a text goes through the journal, so it is blocked along with it
@@ -1038,6 +1159,19 @@ void cLuxJournal::OpenLastReadText()
         SetForceInstantExit(true);
         gpBase->mpEngine->GetUpdater()->SetContainer("Journal");
         OpenNote(mvNotes[mlLastReadTextEntry], false);
+    }
+    ///////////////////
+    //Hint
+    else if(mlLastReadTextType == 2)
+    {
+        if(mlLastReadTextEntry >= (int)mvHints.size())
+        {
+            return;
+        }
+
+        SetForceInstantExit(true);
+        gpBase->mpEngine->GetUpdater()->SetContainer("Journal");
+        OpenHint(mlLastReadTextEntry);
     }
     ///////////////////
     //Diary
@@ -1148,7 +1282,8 @@ void cLuxJournal::SetupNavigationWidgets(eLuxJournalState aState, int alListInde
     pFwd = mpImageForward[aState];
 
     //Return
-    if(aState == eLuxJournalState_Diaries || aState == eLuxJournalState_Notes || aState == eLuxJournalState_QuestLog)
+    if(aState == eLuxJournalState_Diaries || aState == eLuxJournalState_Notes || aState == eLuxJournalState_QuestLog ||
+            aState == eLuxJournalState_Hints)
     {
         cWidgetLabel* pLabel = mpGuiSet->CreateWidgetLabel(cVector3f(350, mfBackTextY, 3), cVector2f(100, 24), kTranslate("Journal", "MainBack"), apRoot);
         SetupLabel(pLabel, mvBackTextFontSize, aState, aState, mpFontMenu);
@@ -1470,6 +1605,10 @@ int cLuxJournal::GetNoteListIndex(eLuxJournalState aState)
     {
         return 1;
     }
+    else if(aState == eLuxJournalState_Hints)
+    {
+        return 3;
+    }
     else
     {
         return 2;
@@ -1565,6 +1704,7 @@ void cLuxJournal::CreateGui()
     CreateDiariesGui();
     CreateOpenNoteGui();
     CreateQuestNotesGui();
+    CreateHintsGui();
 
     ChangeState(eLuxJournalState_Main);
 }
@@ -1606,19 +1746,31 @@ void cLuxJournal::CreateMainGui()
 
     mpWidgetDefaultNav[eLuxJournalState_Main] = pLabel;
 
-    //Diaries
-    pLabel = mpGuiSet->CreateWidgetLabel(cVector3f(300, 250, 3), cVector2f(200, 25), kTranslate("Journal", "Diaries"), pState);
-    SetupLabel(pLabel, fSize, 1, eLuxJournalState_Main);
-    pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(MainMenuTextClick));
-    pLabel->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(MainMenuTextOnDraw));
-    vLabels.push_back(pLabel);
+    if(gpBase->IsMFP())
+    {
+        //Hints
+        pLabel = mpGuiSet->CreateWidgetLabel(cVector3f(300, 250, 3), cVector2f(200, 25), kTranslate("Journal", "Hints"), pState);
+        SetupLabel(pLabel, fSize, 4, eLuxJournalState_Main);
+        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(MainMenuTextClick));
+        pLabel->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(MainMenuTextOnDraw));
+        vLabels.push_back(pLabel);
+    }
+    else
+    {
+        //Diaries
+        pLabel = mpGuiSet->CreateWidgetLabel(cVector3f(300, 250, 3), cVector2f(200, 25), kTranslate("Journal", "Diaries"), pState);
+        SetupLabel(pLabel, fSize, 1, eLuxJournalState_Main);
+        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(MainMenuTextClick));
+        pLabel->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(MainMenuTextOnDraw));
+        vLabels.push_back(pLabel);
 
-    //Quest Log
-    pLabel = mpGuiSet->CreateWidgetLabel(cVector3f(300, 300, 3), cVector2f(200, 25), kTranslate("Journal", "Quest Log"), pState);
-    SetupLabel(pLabel, fSize, 2, eLuxJournalState_Main);
-    pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(MainMenuTextClick));
-    pLabel->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(MainMenuTextOnDraw));
-    vLabels.push_back(pLabel);
+        //Quest Log
+        pLabel = mpGuiSet->CreateWidgetLabel(cVector3f(300, 300, 3), cVector2f(200, 25), kTranslate("Journal", "Quest Log"), pState);
+        SetupLabel(pLabel, fSize, 2, eLuxJournalState_Main);
+        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(MainMenuTextClick));
+        pLabel->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(MainMenuTextOnDraw));
+        vLabels.push_back(pLabel);
+    }
 
     //Back
     pLabel = mpGuiSet->CreateWidgetLabel(cVector3f(300, mfBackTextY, 3), cVector2f(200, 25), kTranslate("Journal", "MainBack"), pState);
@@ -1973,13 +2125,99 @@ void cLuxJournal::CreateQuestNotesGui()
 
 //-----------------------------------------------------------------------
 
+void cLuxJournal::CreateHintsGui()
+{
+    cWidgetDummy *pRoot = mvStateData[eLuxJournalState_Hints]->mpRootWidget;
+
+    /////////////////////////
+    // vars setup
+    cVector3f vStartPos = cVector3f(250, 100, 3);
+    cWidgetLabel *pLabel = NULL;
+    cWidgetImage *pImage = NULL;
+    int lListIdx = 3;
+
+    std::vector<cLuxJournal_ListPage> &vPages = mvNoteListPages[lListIdx];
+    vPages.clear();
+
+    //Only A Machine for Pigs has the text and images for this page
+    if(gpBase->IsMFP())
+    {
+        /////////////////////////////
+        // Header
+        pLabel = mpGuiSet->CreateWidgetLabel(cVector3f(250, mfNoteListHeaderY, 3), cVector2f(300, 32), kTranslate("Journal", "Hints"), pRoot);
+        SetupLabel(pLabel, 28, 0, eLuxJournalState_Hints);
+
+        /////////////////////////////
+        // No hints
+        if(mvHints.empty())
+        {
+            pLabel = mpGuiSet->CreateWidgetLabel(cVector3f(250, 270, 3), cVector2f(300, 24), kTranslate("Journal", "HintsEmpty"), pRoot);
+            SetupLabel(pLabel, 24, 0, eLuxJournalState_Hints, mpFontDefault);
+        }
+    }
+
+    /////////////////////////////
+    // Hints, newest first
+    for(int i = (int)mvHints.size() - 1; i >= 0; --i)
+    {
+        cLuxHint *pHint = mvHints[i];
+
+        //Check if new page is needed!
+        if(vPages.empty() || vStartPos.y > mfMaxNoteListY)
+        {
+            vStartPos.y = 100;
+            vPages.push_back(cLuxJournal_ListPage());
+        }
+
+        std::vector<cLuxJournal_ListEntry> &vEntries = vPages.back().mvEntries;
+        vEntries.push_back(cLuxJournal_ListEntry());
+
+        //Add label
+        pLabel = mpGuiSet->CreateWidgetLabel(vStartPos, cVector2f(300, 24), kTranslate("Journal", pHint->msNameEntry), pRoot);
+        SetupLabel(pLabel, 24, i, eLuxJournalState_Hints, mpFontDefault, eFontAlign_Left);
+        pLabel->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(HintTextClick));
+        pLabel->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(ListTextOnDraw));
+        pLabel->AddCallback(eGuiMessage_UIButtonPress, this, kGuiCallback(JournalItemUIButtonPress));
+        vEntries.back().AddWidget(pLabel);
+
+        //Add icon if it has not been read
+        if(pHint->mbHasBeenRead == false)
+        {
+            pImage = mpGuiSet->CreateWidgetImage(pHint->msIconFile, vStartPos + cVector3f(-25, 2, -0.05f), cVector2f(20, 20), eGuiMaterial_Alpha, false, pRoot);
+            SetupImage(pImage, i, eLuxJournalState_Hints);
+            vEntries.back().AddWidget(pImage);
+        }
+
+        //Focus navigation
+        if(vEntries.size() > 1)
+        {
+            iWidget *pPrevLabel = vEntries[vEntries.size() - 2].mlstWidgets.front();
+            pPrevLabel->SetFocusNavigation(eUIArrow_Down, pLabel);
+            pLabel->SetFocusNavigation(eUIArrow_Up, pPrevLabel);
+        }
+
+        vStartPos.y += 30;
+    }
+
+    ////////////////////////
+    // Navigation
+    SetupNavigationWidgets(eLuxJournalState_Hints, lListIdx, 2, 3, pRoot);
+
+    ////////////////////////
+    // Set start page
+    mlCurrentNoteListPage[lListIdx] = 0;
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxJournal::CreateOpenNoteGui()
 {
     ////////////////////////////////
     // Diary and note
-    for(int i = 0; i < 3; ++i)
+    static const eLuxJournalState vOpenStates[4] = { eLuxJournalState_OpenNote, eLuxJournalState_OpenDiary, eLuxJournalState_OpenNarratedDiary, eLuxJournalState_OpenHint };
+    for(int i = 0; i < 4; ++i)
     {
-        eLuxJournalState state = i == 0 ? eLuxJournalState_OpenNote : (i == 1 ? eLuxJournalState_OpenDiary : eLuxJournalState_OpenNarratedDiary);
+        eLuxJournalState state = vOpenStates[i];
 
         cWidgetDummy *pRoot = mvStateData[state]->mpRootWidget;
 
@@ -2163,6 +2401,12 @@ bool cLuxJournal::MainMenuTextClick(iWidget* apWidget, const cGuiMessageData& aD
     {
         ExitPressed(false);
     }
+    //Hints
+    else if(apWidget->GetUserValue() == 4)
+    {
+        ChangeState(eLuxJournalState_Hints);
+        mpWidgetDefaultNav[eLuxJournalState_Main] = apWidget;
+    }
     return true;
 }
 kGuiCallbackDeclaredFuncEnd(cLuxJournal, MainMenuTextClick);
@@ -2320,6 +2564,16 @@ kGuiCallbackDeclaredFuncEnd(cLuxJournal, DiaryTextClick);
 
 //-----------------------------------------------------------------------
 
+bool cLuxJournal::HintTextClick(iWidget* apWidget, const cGuiMessageData& aData)
+{
+    OpenHint(apWidget->GetUserValue());
+
+    return true;
+}
+kGuiCallbackDeclaredFuncEnd(cLuxJournal, HintTextClick);
+
+//-----------------------------------------------------------------------
+
 bool cLuxJournal::ImageButtonOnDraw(iWidget* apWidget, const cGuiMessageData& aData)
 {
     cLuxJournalTextData *pData = (cLuxJournalTextData*)apWidget->GetUserData();
@@ -2404,6 +2658,8 @@ bool cLuxJournal::JournalItemUIButtonPress(iWidget* apWidget, const cGuiMessageD
             return DiaryTextClick(apWidget, aData);
         case eLuxJournalState_Notes:
             return NoteTextClick(apWidget, aData);
+        case eLuxJournalState_Hints:
+            return HintTextClick(apWidget, aData);
         }
     }
 
@@ -2448,7 +2704,8 @@ bool cLuxJournal::UIListenerArrowPress(iWidget* apWidget, const cGuiMessageData&
 #endif
         if(lType == eLuxJournalState_OpenNote
                 || lType == eLuxJournalState_OpenDiary
-                || lType == eLuxJournalState_OpenNarratedDiary)
+                || lType == eLuxJournalState_OpenNarratedDiary
+                || lType == eLuxJournalState_OpenHint)
         {
             ExitPressed(false);
             return true;
@@ -2466,7 +2723,7 @@ bool cLuxJournal::UIListenerButtonPress(iWidget* apWidget, const cGuiMessageData
 {
     int lType = apWidget->GetUserValue();
 
-    if(!(lType == eLuxJournalState_OpenNote || lType == eLuxJournalState_OpenDiary    || lType == eLuxJournalState_OpenNote || lType == eLuxJournalState_OpenNarratedDiary))
+    if(!(lType == eLuxJournalState_OpenNote || lType == eLuxJournalState_OpenDiary    || lType == eLuxJournalState_OpenHint || lType == eLuxJournalState_OpenNarratedDiary))
     {
         return false;
     }

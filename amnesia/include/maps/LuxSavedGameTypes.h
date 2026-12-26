@@ -257,6 +257,7 @@ public:
     bool mbDisabled;
 
     cContainerVec<cLuxNote> mvNotes;
+    cContainerVec<cLuxHint> mvHints;
     cContainerVec<cLuxJournal_DiaryCont_SaveData>  mvDiaryConts;
     cContainerVec<cLuxQuestNote> mvQuestNotes;
 };

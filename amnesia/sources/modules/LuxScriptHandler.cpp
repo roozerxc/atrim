@@ -646,6 +646,8 @@ void cLuxScriptHandler::InitScriptFunctions()
 
     AddFunc("void AddNote(string &in asNameAndTextEntry, string &in asImage)", (void *)AddNote);
     AddFunc("int AddDiary(string &in asNameAndTextEntry, string &in asImage)", (void *)AddDiary);
+    AddFunc("void AddHint(string &in asNameAndTextEntry, string &in asImage)", (void *)AddHint);
+    AddFunc("void RemoveAllHints()", (void *)RemoveAllHints);
     AddFunc("void ReturnOpenJournal(bool abOpenJournal)", (void *)ReturnOpenJournal);
 
     AddFunc("void StartPhoneRinging(string &in asName)",(void *)StartPhoneRinging);
@@ -2484,6 +2486,30 @@ void __stdcall cLuxScriptHandler::ReturnOpenJournal(bool abOpenJournal)
 
 //-----------------------------------------------------------------------
 
+void __stdcall cLuxScriptHandler::AddHint(string& asNameAndTextEntry, string& asImage)
+{
+    //The journal of The Dark Descent has no page for these, so don't say that one was added
+    if(gpBase->IsMFP() == false)
+    {
+        return;
+    }
+
+    //The image is not used, the original game never shows it either
+    if(gpBase->mpJournal->AddHint(asNameAndTextEntry))
+    {
+        gpBase->mpHintHandler->Add("QuestAdded", "Hints", "QuestAdded", 0);
+
+        gpBase->mpMessageHandler->StarQuestAddedMessage();
+    }
+}
+
+void __stdcall cLuxScriptHandler::RemoveAllHints()
+{
+    gpBase->mpJournal->RemoveAllHints();
+}
+
+//-----------------------------------------------------------------------
+
 void __stdcall cLuxScriptHandler::AddQuest(string& asName, string& asNameAndTextEntry)
 {
     tString sTextEntry = "Quest_" + asNameAndTextEntry + "_Text";
@@ -2568,7 +2594,15 @@ void __stdcall cLuxScriptHandler::GiveHint(string& asName, string& asMessageCat,
 
 void __stdcall cLuxScriptHandler::RemoveHint(string &asName)
 {
-    gpBase->mpHintHandler->Remove(asName);
+    //Same name and parameters in both games, so the game decides which one the script means
+    if(gpBase->IsMFP())
+    {
+        gpBase->mpJournal->RemoveHint(asName);
+    }
+    else
+    {
+        gpBase->mpHintHandler->Remove(asName);
+    }
 }
 
 void __stdcall cLuxScriptHandler::BlockHint(string& asName)

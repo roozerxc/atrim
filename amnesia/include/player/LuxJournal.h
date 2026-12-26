@@ -16,6 +16,8 @@ enum eLuxJournalState
     eLuxJournalState_OpenNote,
     eLuxJournalState_OpenDiary,
     eLuxJournalState_OpenNarratedDiary,
+    eLuxJournalState_Hints,    //A Machine for Pigs, instead of the diaries and the quest log
+    eLuxJournalState_OpenHint,
 
     eLuxJournalState_LastEnum
 };
@@ -178,6 +180,11 @@ public:
     void RemoveDiaries(const tString& asNameAndTextEntry);
     void RemoveAllDiaries();
 
+    //A Machine for Pigs. Returns false if the hint was added already.
+    bool AddHint(const tString& asNameAndTextEntry);
+    void RemoveHint(const tString& asNameAndTextEntry);
+    void RemoveAllHints();
+
     bool AddQuestNote(const tString& asName, const tString& asNameAndTextEntry);
     bool DisableQuestNote(const tString& asName);
     cLuxQuestNote *GetQuestNote(const tString& asName);
@@ -192,6 +199,9 @@ public:
 
     void OpenDiary(cLuxDiary *apDiary, bool abNarration);
     void SetDiaryAsLastRead(cLuxDiary *apDiary);
+
+    void OpenHint(int alIdx);
+    void OpenLatestHint();
 
     bool GetDisabled()
     {
@@ -221,7 +231,7 @@ private:
     void LoadNarrationText(const tWString &asName, const tWString &asText);
     void SetNotePage(int alPageNum);
 
-    int GetNoteListIndex(eLuxJournalState aState);//Return values: 0=notes, 1=diaries, 2=quests
+    int GetNoteListIndex(eLuxJournalState aState);//Return values: 0=notes, 1=diaries, 2=quests, 3=hints
     void SetNoteListPage(int alPageNum, eLuxJournalState aState);
 
     void CreateGui();
@@ -231,6 +241,7 @@ private:
     void CreateNotesGui();
     void CreateDiariesGui();
     void CreateQuestNotesGui();
+    void CreateHintsGui();
     void CreateOpenNoteGui();
 
     void CreateBackground();
@@ -264,6 +275,9 @@ private:
     bool DiaryTextClick(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(DiaryTextClick);
 
+    bool HintTextClick(iWidget* apWidget, const cGuiMessageData& aData);
+    kGuiCallbackDeclarationEnd(HintTextClick);
+
     bool ImageButtonOnDraw(iWidget* apWidget, const cGuiMessageData& aData);
     kGuiCallbackDeclarationEnd(ImageButtonOnDraw);
 
@@ -296,11 +310,12 @@ private:
 
     int mlLastReadTextCat; //Only used by diary
     int mlLastReadTextEntry;
-    int mlLastReadTextType;    //0=note 1=diary
+    int mlLastReadTextType;    //0=note 1=diary 2=hint
 
     std::vector<cLuxNote *> mvNotes;
     std::vector<cLuxDiaryContainer *> mvDiaryContainers;
     std::vector<cLuxQuestNote *> mvQuestNotes;
+    std::vector<cLuxHint *> mvHints;
 
     cGuiGfxElement *mpStateBackgroundGfx;
 
@@ -313,8 +328,8 @@ private:
     cSoundEntry *mpVoiceEntry;
     int mlVoiceEntryID;
 
-    std::vector<cLuxJournal_ListPage> mvNoteListPages[3];//0=notes, 1=diaries, 2=quests
-    int mlCurrentNoteListPage[3];
+    std::vector<cLuxJournal_ListPage> mvNoteListPages[4];//0=notes, 1=diaries, 2=quests, 3=hints
+    int mlCurrentNoteListPage[4];
 
     //////////////
     // Data

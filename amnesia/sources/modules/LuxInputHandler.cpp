@@ -1448,9 +1448,16 @@ void cLuxInputHandler::UpdateGamePlayerInput()
         {
             if(gpBase->mpInventory->GetDisabled() == false && gpBase->mpJournal->GetDisabled() == false)
             {
-                gpBase->mpJournal->SetForceInstantExit(true);
+                gpBase->mpJournal->SetForceInstantExit(gpBase->IsMFP() == false);
                 gpBase->mpEngine->GetUpdater()->SetContainer("Journal");
-                gpBase->mpJournal->ChangeState(eLuxJournalState_QuestLog);
+                if(gpBase->IsMFP())
+                {
+                    gpBase->mpJournal->OpenLatestHint();
+                }
+                else
+                {
+                    gpBase->mpJournal->ChangeState(eLuxJournalState_QuestLog);
+                }
             }
         }
         if(mpInput->BecameTriggerd(eLuxAction_RecentText))

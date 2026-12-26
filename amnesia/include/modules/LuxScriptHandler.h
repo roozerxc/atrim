@@ -358,6 +358,9 @@ private:
     // Journal
     static void __stdcall AddNote(string& asNameAndTextEntry, string& asImage);
     static int __stdcall AddDiary(string& asNameAndTextEntry, string& asImage);
+
+    static void __stdcall AddHint(string& asNameAndTextEntry, string& asImage);
+    static void __stdcall RemoveAllHints();
     /**
      * Only called in the pickup diary callback! If true the journal displays the entry else not.
      */
@@ -376,6 +379,10 @@ private:
     * if time is <=0 then the life time is calculated based on string length.
     */
     static void __stdcall GiveHint(string& asName, string& asMessageCat, string& asMessageEntry, float afTimeShown);
+    /**
+    * Both games have this function, but it does not do the same in them:
+    * The Dark Descent: a hint of GiveHint can be shown again. A Machine for Pigs: removes a hint of AddHint from the journal.
+    */
     static void __stdcall RemoveHint(string& asName);
     static void __stdcall BlockHint(string& asName);
     static void __stdcall UnBlockHint(string& asName);

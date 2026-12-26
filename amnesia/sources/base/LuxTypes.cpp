@@ -465,6 +465,25 @@ kSerializeVar(msIconFile, eSerializeType_String)
 kSerializeVar(msImageFile, eSerializeType_String)
 kEndSerialize()
 
+//-----------------------------------------------------------------------
+
+//////////////////////////////////////////////////////////////////////////
+// HINT
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+kBeginSerializeBase(cLuxHint)
+kSerializeVar(msNameEntry, eSerializeType_String)
+kSerializeVar(msTextEntry, eSerializeType_String)
+
+kSerializeVar(msIconFile, eSerializeType_String)
+
+kSerializeVar(mbHasBeenRead, eSerializeType_Bool)
+kEndSerialize()
+
+//-----------------------------------------------------------------------
+
 //////////////////////////////////////////////////////////////////////////
 // QUEST NOTE
 //////////////////////////////////////////////////////////////////////////

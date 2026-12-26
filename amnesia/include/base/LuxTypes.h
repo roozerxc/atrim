@@ -750,6 +750,23 @@ public:
 
 //----------------------------------------
 
+//Hint in the journal of A Machine for Pigs. Not related to the hints of cLuxHintHandler.
+class cLuxHint : public iSerializable
+{
+    kSerializableClassInit(cLuxHint)
+public:
+    cLuxHint() : mbHasBeenRead(true) {}
+
+    tString msNameEntry;
+    tString msTextEntry;
+
+    tString msIconFile;
+
+    bool mbHasBeenRead;
+};
+
+//----------------------------------------
+
 class cLuxDiary : public iSerializable
 {
     kSerializableClassInit(cLuxDiary)
