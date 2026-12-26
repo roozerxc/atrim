@@ -1,4 +1,5 @@
 #include "impl/AngelScript/scriptbuilder.h"
+#include "impl/AngelScript/scriptnameclash.h"
 #include "system/Platform.h"
 #include "system/LowLevelSystem.h"
 #include <vector>
@@ -97,6 +98,8 @@ void CScriptBuilder::DefineWord(const char *word)
 void CScriptBuilder::ClearAll()
 {
     includedScripts.clear();
+    sectionNames.clear();
+    sectionCode.clear();
 
 #if AS_PROCESS_METADATA == 1
     foundDeclarations.clear();
@@ -326,9 +329,9 @@ int CScriptBuilder::ProcessScriptSection(const char *script, const char *section
             }
     }
 
-    // Build the actual script
-    engine->SetEngineProperty(asEP_COPY_SCRIPT_SECTIONS, true);
-    module->AddScriptSection(sectionname, modifiedScript.c_str(), modifiedScript.size());
+    // Keep the section until the module is built
+    sectionNames.push_back(sectionname);
+    sectionCode.push_back(modifiedScript);
 
     if( includes.size() > 0 )
     {
@@ -398,8 +401,29 @@ int CScriptBuilder::ProcessScriptSection(const char *script, const char *section
     return 0;
 }
 
+bool CScriptBuilder::RenameNameClashes(hpl::cScriptNameClash &clash)
+{
+    if( clash.Find(engine, sectionCode) == false )
+    {
+        return false;
+    }
+
+    for( size_t n = 0; n < sectionCode.size(); n++ )
+    {
+        clash.Rename(engine, sectionCode[n]);
+    }
+
+    return true;
+}
+
 int CScriptBuilder::Build()
 {
+    engine->SetEngineProperty(asEP_COPY_SCRIPT_SECTIONS, true);
+    for( size_t n = 0; n < sectionCode.size(); n++ )
+    {
+        module->AddScriptSection(sectionNames[n].c_str(), sectionCode[n].c_str(), sectionCode[n].size());
+    }
+
     int r = module->Build();
     if( r < 0 )
     {

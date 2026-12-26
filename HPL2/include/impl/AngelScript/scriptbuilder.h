@@ -32,6 +32,11 @@
 #include <set>
 #include <vector>
 
+namespace hpl
+{
+class cScriptNameClash;
+}
+
 BEGIN_AS_NAMESPACE
 
 // TODO: Need a callback routine for resolving include directives
@@ -65,6 +70,10 @@ public:
     // Load a script section from memory
     int AddSectionFromMemory(const char *scriptCode,
                              const char *sectionName = "");
+
+    // Rename the functions in the added sections that have the name and parameters of a
+    // registered function. Returns false if there are none
+    bool RenameNameClashes(hpl::cScriptNameClash &clash);
 
     // Build the added script sections
     int BuildModule();
@@ -106,6 +115,10 @@ protected:
     asIScriptEngine           *engine;
     asIScriptModule           *module;
     std::string                modifiedScript;
+
+    // The processed sections, they are given to the module when it is built
+    std::vector<std::string>   sectionNames;
+    std::vector<std::string>   sectionCode;
 
     INCLUDECALLBACK_t  includeCallback;
     void              *callbackParam;

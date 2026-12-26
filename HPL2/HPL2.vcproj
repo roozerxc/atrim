@@ -1082,6 +1082,14 @@
 					>
 				</File>
 				<File
+					RelativePath=".\sources\impl\AngelScript\scriptnameclash.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\AngelScript\scriptnameclash.h"
+					>
+				</File>
+				<File
 					RelativePath=".\sources\impl\AngelScript\scriptbuilder.cpp"
 					>
 				</File>

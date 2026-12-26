@@ -3,6 +3,7 @@
 
 #include "system/Script.h"
 #include "impl/SDL/LowLevelSystemSDL.h"
+#include "impl/AngelScript/scriptnameclash.h"
 #include <angelscript.h>
 #include <map>
 
@@ -79,8 +80,11 @@ private:
     std::map<tString, int> m_mapFuncIds;
     int mlStringTypeId;
 
+    //Functions of the script that were renamed, empty unless the script needed it to build
+    cScriptNameClash mNameClash;
+
     char *LoadCharBuffer(const tWString& asFileName, int &alLength);
-    int BuildModule(asIScriptEngine *apEngine, const std::string& asScriptData, const std::string& asFileName);
+    int BuildModule(asIScriptEngine *apEngine, const std::string& asScriptData, const std::string& asFileName, bool abRenameClashes);
     void UseScriptEngine(asIScriptEngine *apEngine);
     int GetFuncId(const tString& asFuncName, const cScriptArgs& aArgs, bool abWarnIfMissing);
     int FindFuncId(const tString& asFuncName, const cScriptArgs& aArgs);

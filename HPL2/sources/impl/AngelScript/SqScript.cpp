@@ -103,8 +103,10 @@ void cSqScript::UseScriptEngine(asIScriptEngine *apEngine)
 
 //-----------------------------------------------------------------------
 
-int cSqScript::BuildModule(asIScriptEngine *apEngine, const std::string& asScriptData, const std::string& asFileName)
+int cSqScript::BuildModule(asIScriptEngine *apEngine, const std::string& asScriptData, const std::string& asFileName, bool abRenameClashes)
 {
+    mNameClash.Clear();
+
     CScriptBuilder builder;
     if(builder.StartNewModule(apEngine, msModuleName.c_str()) < 0)
     {
@@ -118,6 +120,12 @@ int cSqScript::BuildModule(asIScriptEngine *apEngine, const std::string& asScrip
     if(builder.AddSectionFromMemory(asScriptData.c_str(), asFileName.c_str()) < 0)
     {
         Error("Couldn't add script section '%s'!\n", asFileName.c_str());
+        return -1;
+    }
+
+    if(abRenameClashes && builder.RenameNameClashes(mNameClash) == false)
+    {
+        //Nothing to rename, it would be the same build again
         return -1;
     }
 
@@ -211,35 +219,60 @@ bool cSqScript::CreateFromFile(const tWString& asFileName, tString *apCompileMes
 
     /////////////////////////////////////////
     // Create module
-    //Built with the full script API first. Scripts from before atrim may declare classes or
-    //functions with the same names as the atrim script types (cVector3f, cEntity...), which
-    //fails to build. Those are built again with the API they were written for.
-    UseScriptEngine(mpFullScriptEngine);
-    mpScriptOutput->Clear();
-    int lBuildOutput = BuildModule(mpScriptEngine, sScriptData, sFileName);
+    //Built with the full script API first. Two things can stop a script that was made for an
+    //older version from building:
+    // - It has a function with the name and parameters of a function the game has now. Its
+    //   functions are renamed, so it keeps using its own.
+    // - It declares classes or functions with the same names as the atrim script types (cVector3f,
+    //   cEntity...). It is built with the API it was written for.
+    //Only done when needed, since a script can also add an overload to a function of the game.
+    asIScriptEngine *vEngines[2] = {mpFullScriptEngine, mpLegacyScriptEngine};
+    int lEngineNum = mpLegacyScriptEngine != mpFullScriptEngine ? 2 : 1;
+    int lBuildOutput = -1;
+    bool bLegacy = false;
+    tString sErrors;
 
-    if(lBuildOutput < 0 && mpLegacyScriptEngine != mpFullScriptEngine)
+    for(int i = 0; i < lEngineNum * 2 && lBuildOutput < 0; ++i)
     {
-        tString sFullMessages = mpScriptOutput->GetMessage();
+        bool bRenameClashes = (i % 2) == 1;
+        bLegacy = i >= 2;
+
+        if(i > 0)
+        {
+            mpScriptEngine->DiscardModule(msModuleName.c_str());
+        }
+        UseScriptEngine(vEngines[bLegacy ? 1 : 0]);
         mpScriptOutput->Clear();
+
+        lBuildOutput = BuildModule(mpScriptEngine, sScriptData, sFileName, bRenameClashes);
+
+        //If nothing works, report what is wrong with the full API. Without the name clashes if
+        //there are any, since those are not what stops the script.
+        if(lBuildOutput < 0 && bLegacy == false && (bRenameClashes == false || mNameClash.IsEmpty() == false))
+        {
+            sErrors = mpScriptOutput->GetMessage();
+        }
+    }
+
+    if(lBuildOutput < 0)
+    {
         mpScriptEngine->DiscardModule(msModuleName.c_str());
-
-        UseScriptEngine(mpLegacyScriptEngine);
-        lBuildOutput = BuildModule(mpScriptEngine, sScriptData, sFileName);
-
-        if(lBuildOutput >= 0)
+        UseScriptEngine(mpFullScriptEngine);
+        mNameClash.Clear();
+        mpScriptOutput->Clear();
+        mpScriptOutput->GetMessage() = sErrors;
+    }
+    else
+    {
+        if(mNameClash.IsEmpty() == false)
+        {
+            Log("Script '%s' has functions with the same name as functions of the game. "
+                "They are renamed in it, so it uses its own: %s\n", sFileName.c_str(), mNameClash.ToString().c_str());
+        }
+        if(bLegacy)
         {
             Log("Script '%s' only builds without the atrim script types, so they are not available in it. "
                 "It probably declares a class or function with the same name.\n", sFileName.c_str());
-        }
-        else
-        {
-            //A script that does not build either way: report the errors from the full API,
-            //which also lists any name conflicts
-            mpScriptEngine->DiscardModule(msModuleName.c_str());
-            UseScriptEngine(mpFullScriptEngine);
-            mpScriptOutput->Clear();
-            mpScriptOutput->GetMessage() = sFullMessages;
         }
     }
 
@@ -270,7 +303,7 @@ bool cSqScript::CreateFromFile(const tWString& asFileName, tString *apCompileMes
 
 int cSqScript::GetFuncHandle(const tString& asFunc)
 {
-    return mpModule->GetFunctionIdByName(asFunc.c_str());
+    return mpModule->GetFunctionIdByName(mNameClash.GetName(asFunc, -1).c_str());
 }
 
 //-----------------------------------------------------------------------
@@ -285,7 +318,9 @@ void cSqScript::AddArg(const tString& asArg)
 bool cSqScript::Run(const tString& asFuncLine)
 {
     HPL_PROFILE_NAMED("script", asFuncLine);
-    int lRet = ExecuteString(mpScriptEngine, asFuncLine.c_str(), mpModule);
+    tString sLine = asFuncLine;
+    mNameClash.Rename(mpScriptEngine, sLine);
+    int lRet = ExecuteString(mpScriptEngine, sLine.c_str(), mpModule);
 
     //Compile messages from the line were never shown or cleared, so they piled up in the
     //output and came out in the compile messages of the next script.
@@ -494,11 +529,14 @@ int cSqScript::FindFuncId(const tString& asFuncName, const cScriptArgs& aArgs)
         return eSqFuncLookup_UseText;
     }
 
+    //Callbacks are given by the name they have in the script file
+    const tString sFuncName = mNameClash.GetName(asFuncName, (int)aArgs.GetNum());
+
     bool bFoundName = false;
     for(int i = 0; i < mpModule->GetFunctionCount(); ++i)
     {
         asIScriptFunction *pFunc = mpModule->GetFunctionDescriptorByIndex(i);
-        if(pFunc == NULL || asFuncName != pFunc->GetName())
+        if(pFunc == NULL || sFuncName != pFunc->GetName())
         {
             continue;
         }
@@ -520,7 +558,7 @@ int cSqScript::FindFuncId(const tString& asFuncName, const cScriptArgs& aArgs)
     for(int i = 0; i < mpScriptEngine->GetGlobalFunctionCount(); ++i)
     {
         asIScriptFunction *pFunc = mpScriptEngine->GetFunctionDescriptorById(mpScriptEngine->GetGlobalFunctionIdByIndex(i));
-        if(pFunc && asFuncName == pFunc->GetName())
+        if(pFunc && sFuncName == pFunc->GetName())
         {
             return eSqFuncLookup_UseText;
         }
