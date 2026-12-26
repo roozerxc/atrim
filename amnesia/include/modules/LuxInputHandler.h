@@ -242,6 +242,13 @@ private:
     float mfMouseSensitivity;
 
     int mlMaxSmoothMousePos;
+
+    //A Machine for Pigs: the mouse is sluggish at the highest infection level
+    bool MouseIsSluggish();
+    int mlMaxSluggishMousePos;
+    float mfPrevSluggishMousePosMul;
+    float mfSluggishSensitivityMul;
+
     float mfPrevSmoothMousePosMul;
     tVector2fList mlstSmoothMousePos;
 

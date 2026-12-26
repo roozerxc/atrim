@@ -294,6 +294,10 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
     mlMaxSmoothMousePos = gpBase->mpGameCfg->GetInt("Input", "MaxSmoothMousePos", 0);
     mfPrevSmoothMousePosMul = gpBase->mpGameCfg->GetFloat("Input", "PrevSmoothMousePosMul", 0);
 
+    mlMaxSluggishMousePos = gpBase->mpGameCfg->GetInt("Input", "MaxSluggishMousePos", 0);
+    mfPrevSluggishMousePosMul = gpBase->mpGameCfg->GetFloat("Input", "PrevSluggishMousePosMul", 0);
+    mfSluggishSensitivityMul = gpBase->mpGameCfg->GetFloat("Input", "SensitivityDropAtMaxInfectionLevel", 1.0f);
+
 #if USE_GAMEPAD
     ////////////////////////////////////
     // Set up gamepad
@@ -571,7 +575,12 @@ void cLuxInputHandler::OnFrameInput(double adFrameTime)
     cVector2f vRelPos = cVector2f((float)vMouseRel.x, (float)vMouseRel.y) * mfMouseSensitivity;
     vRelPos = vRelPos / (1.7f * mpGraphics->GetLowLevel()->GetScreenSizeFloat().y);
 
-    if(mbSmoothMouse)
+    if(MouseIsSluggish())
+    {
+        vRelPos = vRelPos * mfSluggishSensitivityMul;
+    }
+
+    if(mbSmoothMouse || MouseIsSluggish())
     {
         vRelPos = GetFrameSmoothMouseDelta(vRelPos, (float)adFrameTime);
     }
@@ -654,6 +663,13 @@ void cLuxInputHandler::ResetFrameSmoothMouse()
 
 //-----------------------------------------------------------------------
 
+bool cLuxInputHandler::MouseIsSluggish()
+{
+    return mlMaxSluggishMousePos > 1 && gpBase->mpPlayer && gpBase->mpPlayer->IsAtMaxInfectionLevel();
+}
+
+//-----------------------------------------------------------------------
+
 /**
  * Time based version of GetSmoothMousePos. The old smoothing averaged the last
  * MaxSmoothMousePos tick samples, each one weighted PrevSmoothMousePosMul times less than
@@ -664,7 +680,10 @@ cVector2f cLuxInputHandler::GetFrameSmoothMouseDelta(const cVector2f& avDelta, f
 {
     const float fTickTime = (float)gpBase->mpEngine->GetFixedDelta();
 
-    if(mlMaxSmoothMousePos <= 1 || mfPrevSmoothMousePosMul <= 0.0f || fTickTime <= 0.0f)
+    const int lMaxPos = MouseIsSluggish() ? mlMaxSluggishMousePos : mlMaxSmoothMousePos;
+    const float fPrevPosMul = MouseIsSluggish() ? mfPrevSluggishMousePosMul : mfPrevSmoothMousePosMul;
+
+    if(lMaxPos <= 1 || fPrevPosMul <= 0.0f || fTickTime <= 0.0f)
     {
         return avDelta;
     }
@@ -680,7 +699,7 @@ cVector2f cLuxInputHandler::GetFrameSmoothMouseDelta(const cVector2f& avDelta, f
     sample.mfDuration = fDt;
     mlstFrameMouseSamples.push_front(sample);
 
-    const float fWindow = (float)mlMaxSmoothMousePos * fTickTime;
+    const float fWindow = (float)lMaxPos * fTickTime;
 
     cVector2f vVelSum(0, 0);
     float fWeightSum = 0;
@@ -701,7 +720,7 @@ cVector2f cLuxInputHandler::GetFrameSmoothMouseDelta(const cVector2f& avDelta, f
         }
 
         float fMidAge = fAge + fDuration * 0.5f;
-        float fWeight = pow(mfPrevSmoothMousePosMul, fMidAge / fTickTime) * fDuration;
+        float fWeight = pow(fPrevPosMul, fMidAge / fTickTime) * fDuration;
 
         vVelSum += it->mvVelocity * fWeight;
         fWeightSum += fWeight;
@@ -943,8 +962,11 @@ void cLuxInputHandler::ResetSmoothMousePos()
 
 cVector2f cLuxInputHandler::GetSmoothMousePos(const cVector2f& avRelPosMouse)
 {
+    const int lMaxPos = MouseIsSluggish() ? mlMaxSluggishMousePos : mlMaxSmoothMousePos;
+    const float fPrevPosMul = MouseIsSluggish() ? mfPrevSluggishMousePosMul : mfPrevSmoothMousePosMul;
+
     mlstSmoothMousePos.push_front(avRelPosMouse);
-    if((int)mlstSmoothMousePos.size() > mlMaxSmoothMousePos)
+    while((int)mlstSmoothMousePos.size() > cMath::Max(lMaxPos, 1))
     {
         mlstSmoothMousePos.pop_back();
     }
@@ -956,7 +978,7 @@ cVector2f cLuxInputHandler::GetSmoothMousePos(const cVector2f& avRelPosMouse)
     {
         vPosSum += *it * fWeight;
         fWeightSum += fWeight;
-        fWeight *= mfPrevSmoothMousePosMul;    //decrease influence of next pos.
+        fWeight *= fPrevPosMul;    //decrease influence of next pos.
     }
 
     return vPosSum / fWeightSum;
@@ -1620,8 +1642,13 @@ void cLuxInputHandler::UpdateGamePlayerInput()
         cVector2l vAbsRel = cMath::RoundToInt(vMouseRelPosFloat);
         cVector2f vRelPos = cVector2f((float)vAbsRel.x, (float)vAbsRel.y) / (1.7f * mpGraphics->GetLowLevel()->GetScreenSizeFloat().y);
 
+        if(MouseIsSluggish())
+        {
+            vRelPos = vRelPos * mfSluggishSensitivityMul;
+        }
+
         //Check if position should be smoothed.
-        if(mbSmoothMouse)
+        if(mbSmoothMouse || MouseIsSluggish())
         {
             vFinalPos = GetSmoothMousePos(vRelPos);
         }
