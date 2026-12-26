@@ -76,9 +76,12 @@ cLuxLoadScreenHandler::cLuxLoadScreenHandler() : iLuxUpdateable("LuxLoadScreenHa
     mfFadeOutTime = gpBase->mpMenuCfg->GetFloat("LoadScreen", "FadeOutTime", 0);
     mfTextDurationMul = gpBase->mpMenuCfg->GetFloat("LoadScreen", "TextDurationMul", 0);
 
-    mpLoadingTextColor     = gpBase->mpMenuCfg->GetColor("LoadScreen", "LoadingTextColor",     cColor(255.0f / 255.0f, 255.0f / 255.0f, 255.0f / 255.0f));
+    //A Machine for Pigs has its own names for the text and loading colors
+    cColor textColor = gpBase->mpMenuCfg->GetColor("LoadScreen", "TextFontColor", cColor(255.0f / 255.0f, 255.0f / 255.0f, 255.0f / 255.0f));
+    cColor loadingColor = gpBase->mpMenuCfg->GetColor("LoadScreen", "LoadingFontColor", cColor(255.0f / 255.0f,  0.0f  / 255.0f,  0.0f  / 255.0f));
+    mpLoadingTextColor     = gpBase->mpMenuCfg->GetColor("LoadScreen", "LoadingTextColor",     textColor);
     mpBaseLoadingTextColor = gpBase->mpMenuCfg->GetColor("LoadScreen", "BaseLoadingTextColor", cColor(255.0f / 255.0f, 255.0f / 255.0f, 255.0f / 255.0f));
-    mpGameLoadingTextColor = gpBase->mpMenuCfg->GetColor("LoadScreen", "GameLoadingTextColor", cColor(255.0f / 255.0f,  0.0f  / 255.0f,  0.0f  / 255.0f));
+    mpGameLoadingTextColor = gpBase->mpMenuCfg->GetColor("LoadScreen", "GameLoadingTextColor", loadingColor);
 
     ///////////////////////////////
     //Progress bar
