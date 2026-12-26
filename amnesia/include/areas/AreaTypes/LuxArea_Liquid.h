@@ -11,6 +11,8 @@ class cLuxArea_Liquid_SaveData : public iLuxArea_SaveData
 {
     kSerializableClassInit(cLuxArea_Liquid_SaveData)
 public:
+    cLuxArea_Liquid_SaveData() : mlInfectionLevel(0) {}
+
     iLuxArea *CreateArea(cLuxMap *apMap);
 
     float mfDensity;
@@ -25,6 +27,8 @@ public:
 
     float mfPlayerSpeedMul;
     float mfMaxWaveDistanceSqr;
+
+    int mlInfectionLevel;    //The player gets at least this infection level in it (A Machine for Pigs)
 
     float mfTimeCount;
 
@@ -79,6 +83,8 @@ private:
 
     float mfPlayerSpeedMul;
     float mfMaxWaveDistanceSqr;
+
+    int mlInfectionLevel;    //The player gets at least this infection level in it (A Machine for Pigs)
 
     /////////////////////////
     // Variables

@@ -95,6 +95,7 @@ enum eLuxAreaType
     eLuxAreaType_Sign,
     eLuxAreaType_SlimeDamage,
     eLuxAreaType_ColorGrading,
+    eLuxAreaType_Infection,
 
     eLuxAreaType_LastEnum
 };

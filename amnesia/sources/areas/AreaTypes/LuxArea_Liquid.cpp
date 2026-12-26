@@ -55,6 +55,8 @@ void cLuxAreaLoader_Liquid::LoadVariables(iLuxArea *apArea, cWorld *apWorld)
 
     float fMaxWaveDistance = GetVarFloat("MaxWaveDistance", 25);
     pLiquidArea->mfMaxWaveDistanceSqr = fMaxWaveDistance * fMaxWaveDistance;
+
+    pLiquidArea->mlInfectionLevel = GetVarInt("InfectionLevel", 0);
 }
 
 void cLuxAreaLoader_Liquid::SetupArea(iLuxArea *apArea, cWorld *apWorld)
@@ -72,6 +74,7 @@ void cLuxAreaLoader_Liquid::SetupArea(iLuxArea *apArea, cWorld *apWorld)
 
 cLuxArea_Liquid::cLuxArea_Liquid(const tString &asName, int alID, cLuxMap *apMap)  : iLuxArea(asName, alID, apMap, eLuxAreaType_Liquid)
 {
+    mlInfectionLevel = 0;
     mpPhysicsMaterial = NULL;
     mbFullGameSave = true;
 
@@ -262,6 +265,10 @@ void cLuxArea_Liquid::DoBuoyancyOnCharBody(iCharacterBody *apCharBody, float afS
             if(pPlayer->IsInWater() == false)
             {
                 pPlayer->SetIsInWater(true);
+                if(pPlayer->GetInfectionLevel() < mlInfectionLevel)
+                {
+                    pPlayer->SetInfectionLevel(mlInfectionLevel);
+                }
                 pPlayer->SetWaterSpeedMul(mfPlayerSpeedMul);
                 if(mpPhysicsMaterial)
                 {
@@ -378,6 +385,7 @@ kSerializeVar(mfWaveFreq, eSerializeType_Float32)
 
 kSerializeVar(mfPlayerSpeedMul, eSerializeType_Float32)
 kSerializeVar(mfMaxWaveDistanceSqr, eSerializeType_Float32)
+kSerializeVar(mlInfectionLevel, eSerializeType_Int32)
 kSerializeVar(mSurfacePlane, eSerializeType_Planef)
 kSerializeVar(mvPosition, eSerializeType_Vector3f)
 
@@ -419,6 +427,7 @@ void cLuxArea_Liquid::SaveToSaveData(iLuxEntity_SaveData* apSaveData)
 
     kCopyToVar(pData, mfPlayerSpeedMul);
     kCopyToVar(pData, mfMaxWaveDistanceSqr);
+    kCopyToVar(pData, mlInfectionLevel);
 
     kCopyToVar(pData, mSurfacePlane);
 
@@ -451,6 +460,7 @@ void cLuxArea_Liquid::LoadFromSaveData(iLuxEntity_SaveData* apSaveData)
 
     kCopyFromVar(pData, mfPlayerSpeedMul);
     kCopyFromVar(pData, mfMaxWaveDistanceSqr);
+    kCopyFromVar(pData, mlInfectionLevel);
 
     kCopyFromVar(pData, mSurfacePlane);
 
