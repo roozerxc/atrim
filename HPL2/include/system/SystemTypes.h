@@ -197,7 +197,8 @@ public:
     {
         char buff[256];
 
-        snprintf(buff, sizeof(buff), "%d/%d/%d %d:%02d:%02d", month_day, month, year, hours, minutes, seconds);
+        //US order (month/day/year), month is 0-11
+        snprintf(buff, sizeof(buff), "%02d/%02d/%04d %02d:%02d:%02d", month + 1, month_day, year, hours, minutes, seconds);
 
         return buff;
     }

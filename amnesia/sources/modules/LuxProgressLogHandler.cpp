@@ -107,7 +107,7 @@ void cLuxProgressLogHandler::CreateAndResetLogFile()
     else
     {
         fprintf(mpFile, "--- Amnesia Progress Logger ----\n");
-        fprintf(mpFile, "Player: %s Date: %d/%d - %d\n", cString::To8Char(gpBase->msProfileName).c_str(), currentDate.month_day, currentDate.month + 1, currentDate.year);
+        fprintf(mpFile, "Player: %s Date: %s\n", cString::To8Char(gpBase->msProfileName).c_str(), currentDate.ToString().c_str());
         fprintf(mpFile, "---------------------------------\n");
     }
 
