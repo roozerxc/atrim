@@ -2508,7 +2508,7 @@ void iLuxEnemy::UpdateDarknessGlow(double adFixedDelta)
                     }
                 }
 
-                float fSanityMul =  gpBase->mpPlayer->GetSanity() / 100.0f;
+                float fSanityMul =  gpBase->mpPlayer->GetSanityOrInfection() / 100.0f;
                 fSanityMul = sqrtf(fSanityMul);
 
                 float fAlpha = mfDarknessGlowAlpha * mfDarknessGlowAlpha * fDistMul * fSanityMul;

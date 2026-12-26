@@ -127,6 +127,11 @@ void cLuxPropLoader_Object::LoadInstanceVariables(iLuxProp *apProp, cResourceVar
 
     pObject->mbIsInsanityVision = apInstanceVars->GetVarBool("IsInsanityVision", false);
     pObject->mfVisionMaxSanity = apInstanceVars->GetVarFloat("VisionMaxSanity", 30);
+    if(gpBase->IsMFP())
+    {
+        //See cLuxPlayer::GetSanityOrInfection
+        pObject->mfVisionMaxSanity = 100.0f - apInstanceVars->GetVarFloat("VisionMinInfection", 30);
+    }
 
     if(pObject->mbIsInsanityVision)
     {
@@ -875,7 +880,7 @@ void cLuxProp_Object::UpdateInsanityVision(double adFixedDelta)
 
     //////////////////////////////////
     //Check if the object should be disabled or enabled
-    float fSanity = gpBase->mpPlayer->GetSanity();
+    float fSanity = gpBase->mpPlayer->GetSanityOrInfection();
     if( (fSanity <= mfVisionMaxSanity && mbInsanityVisionActive) ||
             (fSanity > mfVisionMaxSanity && mbInsanityVisionActive == false) )
     {

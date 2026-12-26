@@ -49,6 +49,14 @@ void cLuxAreaLoader_Examine::LoadVariables(iLuxArea *apArea, cWorld *apWorld)
 
     pExamineArea->msSound = GetVarString("Sound", "");
     pExamineArea->msInsaneSound = GetVarString("InsaneSound", "");
+
+    //A Machine for Pigs has these for when the player is infected instead
+    if(gpBase->IsMFP())
+    {
+        pExamineArea->msDescInsaneCat = GetVarString("DescInfectedCat", "");
+        pExamineArea->msDescInsaneEntry = GetVarString("DescInfectedEntry", "");
+        pExamineArea->msInsaneSound = GetVarString("InfectedSound", "");
+    }
 }
 
 void cLuxAreaLoader_Examine::SetupArea(iLuxArea *apArea, cWorld *apWorld)
@@ -73,6 +81,11 @@ cLuxArea_Examine::cLuxArea_Examine(const tString &asName, int alID, cLuxMap *apM
     if(mfInsaneLimit < 0)
     {
         mfInsaneLimit = gpBase->mpGameCfg->GetFloat("Player_Interaction", "MaxExamineSanity", 0);
+    }
+    if(gpBase->IsMFP())
+    {
+        //See cLuxPlayer::GetSanityOrInfection
+        mfInsaneLimit = 100.0f - gpBase->mpGameCfg->GetFloat("Infection", "MinExamineInfection", 50);
     }
 
     mfPlaySoundCount = 0;
@@ -119,7 +132,7 @@ bool cLuxArea_Examine::CanInteract(iPhysicsBody *apBody)
 
 bool cLuxArea_Examine::OnInteract(iPhysicsBody *apBody, const cVector3f &avPos)
 {
-    float fSanity = gpBase->mpPlayer->GetSanity();
+    float fSanity = gpBase->mpPlayer->GetSanityOrInfection();
 
     ////////////////////////////////
     // Show text
