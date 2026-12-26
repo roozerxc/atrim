@@ -5506,7 +5506,7 @@ void __stdcall cLuxScriptHandler::SetWorldGravity(float afX, float afY, float af
 void __stdcall cLuxScriptHandler::ResetWorldGravity()
 {
     cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
-    if(pMap) pMap->GetPhysicsWorld()->SetGravity(cVector3f(0, -9.81f, 0));
+    if(pMap) pMap->GetPhysicsWorld()->SetGravity(gpBase->GetDefaultWorldGravity());
 }
 
 //-----------------------------------------------------------------------

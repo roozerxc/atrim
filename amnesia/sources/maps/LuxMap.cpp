@@ -194,6 +194,7 @@ bool cLuxMap::LoadFromFile(const tString & asFile, bool abLoadEntities)
 
     mpPhysicsWorld = mpWorld->GetPhysicsWorld();
     gpBase->mpLoadScreenHandler->SetLoadProgress(0.88f);
+    mpPhysicsWorld->SetGravity(gpBase->GetDefaultWorldGravity());
 
     if(abLoadEntities)
     {

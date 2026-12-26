@@ -199,6 +199,22 @@ public:
         return mbPTestAvailable;
     }
 
+    /**
+     * True when the game that is running is A Machine for Pigs, or a mod made for it. Its
+     * game.cfg has infection levels, which The Dark Descent does not know. In this mode the
+     * player has infection instead of sanity, no inventory and a lantern without oil.
+     */
+    bool IsMFP()
+    {
+        return mbMFP;
+    }
+
+    //World gravity of a new map. A Machine for Pigs has 25% more, its props and puzzles are made for it.
+    cVector3f GetDefaultWorldGravity()
+    {
+        return cVector3f(0, mbMFP ? -9.81f * 1.25f : -9.81f, 0);
+    }
+
     bool IsFullConversionMode()
     {
         return mbFullConversionMode;
@@ -362,6 +378,8 @@ public:
     bool mbExitMenuDirectly;
 
     bool mbPTestActivated;
+
+    bool mbMFP; //See IsMFP
 
     cLuxMap *mpCurrentMapLoading;
 

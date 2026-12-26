@@ -447,6 +447,7 @@ cLuxBase::cLuxBase()
     ///////////////////////////////
     // Init variables
     mbPTestActivated = false;
+    mbMFP = false;
     mbPTestAvailable = false;
     mbPTestReturnToBase = false;
 
@@ -1505,6 +1506,12 @@ bool cLuxBase::InitMainConfig()
     {
         msErrorMessage = _W("Failed to load game config file!");
         return false;
+    }
+
+    mbMFP = mpGameCfg->GetInt("Player_Infection", "NumberOfInfectionLevels", 0) > 0;
+    if(mbMFP)
+    {
+        Log("Game config is for A Machine for Pigs: using infection instead of sanity\n");
     }
 
     ////////////////////////////////////
