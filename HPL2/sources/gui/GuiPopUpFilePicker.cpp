@@ -25,6 +25,15 @@
 namespace hpl
 {
 
+//600x500, or as much of it as there is room for on a small screen.
+static cVector2f GetFilePickerSize(cGuiSet* apSet)
+{
+    const cVector2f vScreenSize = apSet->GetVirtualSize();
+    return cVector2f(cMath::Min(600.0f, vScreenSize.x - 10), cMath::Min(500.0f, vScreenSize.y - 10));
+}
+
+//-------------------------------------------------------------------------------
+
 /////////////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
 /////////////////////////////////////////////////////////////////////////////////
@@ -35,7 +44,7 @@ cGuiPopUpFilePicker::cGuiPopUpFilePicker(cGuiSet* apSet, cGuiSkin* apSkin,
         eFilePickerType aType,
         const tWString &asStartPath, bool abShowHiddenFiles,
         void *apCallbackObject, tGuiCallbackFunc apCallback,
-        const tWString& asStartFilename) : iGuiPopUp(apSet, false, cVector2f(600, 500)),
+        const tWString& asStartFilename) : iGuiPopUp(apSet, false, GetFilePickerSize(apSet)),
     iFileBrowser(asStartPath, abShowHiddenFiles)
 {
     mpSkin = apSkin;
@@ -501,9 +510,12 @@ void cGuiPopUpFilePicker::Init()
     // Main window
     mpWindow->SetText(sCaption);
 
+    // All widgets are placed from the edges of the window, it can be smaller than normal
+    const cVector2f vWinSize = mpWindow->GetSize();
+
     // Current directory TextBox
     mpCurrentDirectory = mpSet->CreateWidgetComboBox(cVector3f(30, 60, 0.1f),
-                         cVector2f(400, mpWindow->GetDefaultFontSize().y + 2),
+                         cVector2f(vWinSize.x - 200, mpWindow->GetDefaultFontSize().y + 2),
                          _W(""),
                          mpWindow);
     mpCurrentDirectory->SetCanEdit(false);
@@ -524,20 +536,20 @@ void cGuiPopUpFilePicker::Init()
     {
         mvButtons[0]->SetImage( mpGfxUpButton, false);
     }
-    mvButtons[0]->SetPosition(cVector3f(435, 60, 0.1f));
+    mvButtons[0]->SetPosition(cVector3f(vWinSize.x - 165, 60, 0.1f));
     mvButtons[0]->SetSize(23);
 
     mvButtons[1]->SetText(sCaption);
-    mvButtons[1]->SetPosition(cVector3f(500, 425, 0.5f));
+    mvButtons[1]->SetPosition(cVector3f(vWinSize.x - 100, vWinSize.y - 75, 0.5f));
     mvButtons[1]->SetSize(cVector2f(70, 20));
 
     mvButtons[2]->SetText(_W("Cancel"));
-    mvButtons[2]->SetPosition(cVector3f(500, 450, 0.5f));
+    mvButtons[2]->SetPosition(cVector3f(vWinSize.x - 100, vWinSize.y - 50, 0.5f));
     mvButtons[2]->SetSize(cVector2f(70, 20));
 
     // Current file name TextBox
-    mpCurrentFileName = mpSet->CreateWidgetTextBox(    cVector3f(30, 425, 0.5f),
-                        cVector2f(400, mpWindow->GetDefaultFontSize().y + 2),
+    mpCurrentFileName = mpSet->CreateWidgetTextBox(    cVector3f(30, vWinSize.y - 75, 0.5f),
+                        cVector2f(vWinSize.x - 200, mpWindow->GetDefaultFontSize().y + 2),
                         msStartFilename,
                         mpWindow);
     mpCurrentFileName->SetForceCallBackOnEnter(true);
@@ -548,24 +560,24 @@ void cGuiPopUpFilePicker::Init()
     mpCurrentFileName->SetSelectedText();
 
     // Filters ComboBox
-    mpFilterList = mpSet->CreateWidgetComboBox(    cVector3f(30, 450, 0.5f),
-                   cVector2f(300, mpWindow->GetDefaultFontSize().y + 2),
+    mpFilterList = mpSet->CreateWidgetComboBox(    cVector3f(30, vWinSize.y - 50, 0.5f),
+                   cVector2f(cMath::Min(300.0f, vWinSize.x - 200), mpWindow->GetDefaultFontSize().y + 2),
                    _W(""),
                    mpWindow);
     mpFilterList->AddCallback(eGuiMessage_SelectionChange, this, kGuiCallback(FilterList_OnSelectionChange));
 
     // File ListBox
     mpFileList = mpSet->CreateWidgetMultiPropertyListBox(cVector3f(30, 90, 1),
-                 cVector2f(540, 300),
+                 cVector2f(vWinSize.x - 60, vWinSize.y - 200),
                  mpWindow);
     mpFileList->AddColumn("", 0);
     mpFileList->SetColumnWidth(0, 24);
     mpFileList->AddColumn("Name", 1);
-    mpFileList->SetColumnWidth(1, 300);
+    mpFileList->SetColumnWidth(1, cMath::Max(vWinSize.x - 330, 100.0f));
     mpFileList->AddColumn("Size", 2, eFontAlign_Right);
     mpFileList->SetColumnWidth(2, 75);
     mpFileList->AddColumn("Date modified", 3);
-    mpFileList->SetColumnWidth(3, 125);
+    mpFileList->SetColumnWidth(3, 150);
 
     mpFileList->AddCallback(eGuiMessage_SelectionChange, this, kGuiCallback(FileList_OnSelectionChange));
     mpFileList->AddCallback(eGuiMessage_SelectionDoubleClick, this, kGuiCallback(FileList_OnSelectionDblClick));
