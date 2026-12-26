@@ -2024,7 +2024,7 @@ void cLuxPlayerLantern::Update(double adFixedDelta)
 
     cColor lightColor = mDefaultColor;
     float fOil = gpBase->mpPlayer->GetLampOil();
-    if(fOil < mfFadeLightOilAmount)
+    if(gpBase->IsMFP() == false && fOil < mfFadeLightOilAmount)
     {
         lightColor =  mDefaultColor * (fOil / mfFadeLightOilAmount);
     }
@@ -2033,7 +2033,7 @@ void cLuxPlayerLantern::Update(double adFixedDelta)
 
     ////////////////////////////
     // Lower oil
-    if(mbActive && gpBase->mpEffectHandler->GetEmotionFlash()->IsActive() == false)
+    if(gpBase->IsMFP() == false && mbActive && gpBase->mpEffectHandler->GetEmotionFlash()->IsActive() == false)
     {
         cLuxHandObject_LightSource *pLantern = GetLanternHandObject();
         float fLowerOilSpeed = pLantern ? pLantern->GetFuelDrainSpeed() : mfLowerOilSpeed;
@@ -2146,7 +2146,7 @@ void cLuxPlayerLantern::SetActive(bool abX, bool abUseEffects, bool abCheckForOi
 
     /////////////////
     // Check if there is enough oil
-    if(abCheckForOilAndItems && abX && mpPlayer->GetLampOil() <= 0)
+    if(abCheckForOilAndItems && abX && mpPlayer->GetLampOil() <= 0 && gpBase->IsMFP() == false)
     {
         if(abUseEffects)
         {
@@ -3532,7 +3532,8 @@ void cLuxPlayerInDarkness::Reset()
 
 void cLuxPlayerInDarkness::Update(double adFixedDelta)
 {
-    if (!mbActive)
+    //The player is not affected by the dark in A Machine for Pigs
+    if (!mbActive || gpBase->IsMFP())
     {
         return;
     }

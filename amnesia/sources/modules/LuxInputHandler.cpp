@@ -1409,7 +1409,8 @@ void cLuxInputHandler::UpdateGamePlayerInput()
     {
         if(mpInput->BecameTriggerd(eLuxAction_Inventory))
         {
-            if(gpBase->mpInventory->GetDisabled() == false)
+            //A Machine for Pigs has no inventory, not even the images for it
+            if(gpBase->mpInventory->GetDisabled() == false && gpBase->IsMFP() == false)
             {
                 gpBase->mpEngine->GetUpdater()->SetContainer("Inventory");
             }
