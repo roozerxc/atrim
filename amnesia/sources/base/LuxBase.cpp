@@ -69,6 +69,7 @@
 #include "LuxArea_Liquid.h"
 #include "LuxArea_Sticky.h"
 #include "LuxArea_Insanity.h"
+#include "LuxArea_ColorGrading.h"
 #include "LuxArea_Examine.h"
 #include "LuxArea_Sign.h"
 #include "LuxArea_Rope.h"
@@ -2403,6 +2404,7 @@ bool cLuxBase::InitGame()
     mpEngine->GetResources()->AddAreaLoader(hplNew(cLuxAreaLoader_Liquid, ("Liquid")));
     mpEngine->GetResources()->AddAreaLoader(hplNew(cLuxAreaLoader_Sticky, ("Sticky")));
     mpEngine->GetResources()->AddAreaLoader(hplNew(cLuxAreaLoader_Insanity, ("Insanity")));
+    mpEngine->GetResources()->AddAreaLoader(hplNew(cLuxAreaLoader_ColorGrading, ("ColorGrading")));
     mpEngine->GetResources()->AddAreaLoader(hplNew(cLuxAreaLoader_Examine, ("Examine")));
     mpEngine->GetResources()->AddAreaLoader(hplNew(cLuxAreaLoader_Sign, ("Sign")));
     mpEngine->GetResources()->AddAreaLoader(hplNew(cLuxAreaLoader_SlimeDamage, ("SlimeDamage")));

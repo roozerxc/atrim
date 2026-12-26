@@ -189,6 +189,12 @@ cLuxMapHandler::cLuxMapHandler() : iLuxUpdateable("LuxMapHandler")
     pPostEffectComp->AddPostEffect(mpPostEffect_Sepia, 4);
     mpPostEffect_Sepia->SetActive(false);
 
+    //Color grading, turned on by cLuxEffect_ColorGrading when a map has a lookup table
+    cPostEffectParams_ColorGrading colorGradingParams;
+    mpPostEffect_ColorGrading = static_cast<cPostEffect_ColorGrading *>(pGraphics->CreatePostEffect(&colorGradingParams));
+    pPostEffectComp->AddPostEffect(mpPostEffect_ColorGrading, 3);
+    mpPostEffect_ColorGrading->SetActive(false);
+
     //////////////////////////
     //Saving
     mpSavedGame = hplNew( cLuxSavedGameMapCollection, () );
@@ -434,6 +440,8 @@ void cLuxMapHandler::ChangeMap(const tString& asMapName, const tString& asStartP
 cLuxMap *cLuxMapHandler::LoadMap(const tString& asFileName, bool abLoadEntities)
 {
     gpBase->CollectPlayedSounds();
+
+    gpBase->mpEffectHandler->GetColorGrading()->InitializeLUT(FileToMapName(asFileName) + "_colorgrading.png");
 
     cLuxMap *pMap = hplNew( cLuxMap, ( FileToMapName(asFileName)) );
 

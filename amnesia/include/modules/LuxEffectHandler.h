@@ -217,6 +217,40 @@ private:
 
 //-----------------------------------------
 
+//Fades between the lookup tables of the map and of the ColorGrading areas the player is in.
+class cLuxEffect_ColorGrading : public iLuxEffect
+{
+public:
+    cLuxEffect_ColorGrading();
+
+    void InitializeLUT(const tString& asMapLUT);
+    void EnterLUTEnvironment(const tString& asLUT, float afFadeTime);
+    void LeaveLUTEnvironment(const tString& asLUT);
+
+    virtual bool IsAlwaysOn()
+    {
+        return true;
+    }
+
+    void Update(double adFixedDelta);
+    void OnDraw(double adFrameTime) {}
+    void Reset();
+
+private:
+    void SetLUTs(const tString& asFrom, const tString& asTo, bool abReinitialise);
+
+    tString msMapLUT;
+    tStringList mlstAreaLUTs;    //Last entered first
+
+    tString msCurrentLUT;
+    tString msTargetLUT;
+    float mfNextFadeTime;
+    float mfFadeSpeed;
+    float mfAlpha;
+};
+
+//-----------------------------------------
+
 class cLuxEffect_ShakeScreen_Shake
 {
 public:
@@ -512,6 +546,10 @@ public:
     {
         return mpScreenShake;
     }
+    cLuxEffect_ColorGrading *GetColorGrading()
+    {
+        return mpColorGrading;
+    }
     cLuxEffect_SepiaColor *GetSepiaColor()
     {
         return mpSepiaColor;
@@ -541,6 +579,7 @@ private:
     cLuxEffect_ImageTrail *mpImageTrail;
     cLuxEffect_ShakeScreen *mpScreenShake;
     cLuxEffect_SepiaColor *mpSepiaColor;
+    cLuxEffect_ColorGrading *mpColorGrading;
     cLuxEffect_RadialBlur *mpRadialBlur;
     cLuxEffect_EmotionFlash *mpEmotionFlash;
     cLuxEffect_PlayCommentary *mpPlayCommentary;

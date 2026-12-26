@@ -133,6 +133,10 @@ public:
     {
         return mpPostEffect_Sepia;
     }
+    cPostEffect_ColorGrading *GetPostEffect_ColorGrading()
+    {
+        return mpPostEffect_ColorGrading;
+    }
     iPostEffect *GetPostEffect_RadialBlur()
     {
         return mpPostEffect_RadialBlur;
@@ -188,6 +192,7 @@ private:
     iPostEffect *mpPostEffect_MotionBlur;
     iPostEffect *mpPostEffect_Sepia;
     iPostEffect *mpPostEffect_RadialBlur;
+    cPostEffect_ColorGrading *mpPostEffect_ColorGrading;
     iPostEffect *mpPostEffect_LightColorGrade;
 
     cLuxMapHandler_ChangeMap mMapChangeData;

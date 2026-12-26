@@ -7,6 +7,8 @@
 #include "LuxMessageHandler.h"
 #include "LuxCommentaryIcon.h"
 
+#include <algorithm>
+
 
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
@@ -38,6 +40,8 @@ cLuxEffectHandler::cLuxEffectHandler() : iLuxUpdateable("LuxEffectHandler")
 
     mpSepiaColor = hplNew( cLuxEffect_SepiaColor, () );
     mvEffects.push_back(mpSepiaColor);
+    mpColorGrading = hplNew( cLuxEffect_ColorGrading, () );
+    mvEffects.push_back(mpColorGrading);
 
     mpRadialBlur = hplNew( cLuxEffect_RadialBlur, () );
     mvEffects.push_back(mpRadialBlur);
@@ -664,6 +668,112 @@ void cLuxEffect_SepiaColor::Reset()
     mfAmountGoal = 0;
     gpBase->mpMapHandler->GetPostEffect_Sepia()->Reset();
     gpBase->mpMapHandler->GetPostEffect_Sepia()->SetActive(false);
+}
+
+//-----------------------------------------------------------------------
+
+//////////////////////////////////////////////////////////////////////////
+// COLOR GRADING
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+cLuxEffect_ColorGrading::cLuxEffect_ColorGrading()
+{
+    mfNextFadeTime = 1;
+    mfFadeSpeed = 1;
+    mfAlpha = 0;
+    SetActive(true);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ColorGrading::InitializeLUT(const tString& asMapLUT)
+{
+    msMapLUT = asMapLUT;
+    mlstAreaLUTs.clear();
+
+    msCurrentLUT = msMapLUT;
+    msTargetLUT = msMapLUT;
+    mfAlpha = 0;
+
+    SetLUTs(msMapLUT, "", true);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ColorGrading::EnterLUTEnvironment(const tString& asLUT, float afFadeTime)
+{
+    mlstAreaLUTs.push_front(asLUT);
+    mfNextFadeTime = cMath::Max(afFadeTime, 0.5f);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ColorGrading::LeaveLUTEnvironment(const tString& asLUT)
+{
+    //Only one, the player can be in several areas with the same table
+    tStringListIt it = std::find(mlstAreaLUTs.begin(), mlstAreaLUTs.end(), asLUT);
+    if(it != mlstAreaLUTs.end())
+    {
+        mlstAreaLUTs.erase(it);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ColorGrading::SetLUTs(const tString& asFrom, const tString& asTo, bool abReinitialise)
+{
+    cPostEffectParams_ColorGrading params;
+    params.msTextureFile1 = asFrom;
+    params.msTextureFile2 = asTo;
+    params.mfCrossFadeAlpha = 0;
+    params.mbIsReinitialisation = abReinitialise;
+
+    cPostEffect_ColorGrading *pPostEffect = gpBase->mpMapHandler->GetPostEffect_ColorGrading();
+    pPostEffect->SetParams(&params);
+    pPostEffect->SetActive(pPostEffect->HasLookUpTable());
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ColorGrading::Update(double adFixedDelta)
+{
+    cPostEffect_ColorGrading *pPostEffect = gpBase->mpMapHandler->GetPostEffect_ColorGrading();
+
+    /////////////////////////
+    // Fading, a new fade has to wait until it is done
+    if(msCurrentLUT != msTargetLUT)
+    {
+        mfAlpha += mfFadeSpeed * (float)adFixedDelta;
+        if(mfAlpha < 1.0f)
+        {
+            pPostEffect->SetCrossFadeAlpha(mfAlpha);
+            return;
+        }
+
+        msCurrentLUT = msTargetLUT;
+        mfAlpha = 0;
+        SetLUTs(msCurrentLUT, "", false);
+    }
+
+    /////////////////////////
+    // Check if another table should be used
+    const tString& sWantedLUT = mlstAreaLUTs.empty() ? msMapLUT : mlstAreaLUTs.front();
+    if(sWantedLUT != msCurrentLUT)
+    {
+        msTargetLUT = sWantedLUT;
+        mfFadeSpeed = 1.0f / mfNextFadeTime;
+        SetLUTs(msCurrentLUT, msTargetLUT, false);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ColorGrading::Reset()
+{
+    //The tables stay until the next map is loaded, see InitializeLUT
+    SetActive(true);
 }
 
 //-----------------------------------------------------------------------

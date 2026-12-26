@@ -474,6 +474,14 @@
 					>
 				</File>
 				<File
+					RelativePath=".\sources\areas\AreaTypes\LuxArea_ColorGrading.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\areas\AreaTypes\LuxArea_ColorGrading.h"
+					>
+				</File>
+				<File
 					RelativePath=".\sources\areas\AreaTypes\LuxArea_Ladder.cpp"
 					>
 				</File>
