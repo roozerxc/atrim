@@ -2191,7 +2191,11 @@ void iLuxEnemy::UpdateCanSeePlayer(double adFixedDelta)
         fMaxRange = fMaxRange * mfCrouchVisibleRangeMul;
     }
 
-    if(fMaxRange < fDist)
+    //A lit lantern can't be outrun: once the enemy is after the player, it is seen from any distance.
+    //(The original game got this by accident, the lantern made the sight range grow without end.)
+    bool bIgnoreRange = bLanternOn && IsChasingPlayer();
+
+    if(fMaxRange < fDist && bIgnoreRange == false)
     {
         if(mbCanSeePlayer == false)
         {
@@ -2710,6 +2714,18 @@ bool iLuxEnemy::IsInPassiveState()
             state == eLuxEnemyState_GoHome ||
             state == eLuxEnemyState_Wait ||
             state == eLuxEnemyState_Patrol;
+}
+
+//-----------------------------------------------------------------------
+
+bool iLuxEnemy::IsChasingPlayer()
+{
+    return    mCurrentState == eLuxEnemyState_Alert ||
+            mCurrentState == eLuxEnemyState_Hunt ||
+            mCurrentState == eLuxEnemyState_HuntPause ||
+            mCurrentState == eLuxEnemyState_HuntWander ||
+            mCurrentState == eLuxEnemyState_AttackMeleeShort ||
+            mCurrentState == eLuxEnemyState_AttackMeleeLong;
 }
 
 //-----------------------------------------------------------------------

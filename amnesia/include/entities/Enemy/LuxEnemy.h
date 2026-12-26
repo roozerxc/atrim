@@ -811,6 +811,11 @@ protected:
      */
     bool IsInPassiveState();
 
+    /**
+     * True while alerted by, hunting or attacking the player.
+     */
+    bool IsChasingPlayer();
+
     bool Attack(const cEnemyAttackSizeData &aSizeData, const cEnemyAttackDamageData &aDamageData, float afDamageMul);
 
     void SetMoveSpeed(eLuxEnemyMoveSpeed aType);
