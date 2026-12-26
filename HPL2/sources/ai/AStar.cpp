@@ -114,6 +114,13 @@ bool cAStarHandler::GetPath(const cVector3f& avStart, const cVector3f& avGoal, t
         lStartNum = AddStartNodes(avStart, fMaxDist * 1.5f, fMaxHeight, 1);
     }
 
+    //In the middle of a long stretch without nodes: use far away nodes that can be walked straight to.
+    //Only nodes closer to the goal, so that nothing turns around, and only when the goal is far too.
+    if(lStartNum == 0 && cMath::Vector3Dist(avStart, avGoal) > fMaxDist)
+    {
+        lStartNum = AddStartNodes(avStart, 50.0f, fMaxHeight, -1, true);
+    }
+
     //Goal: Same as start, the goal is often the player standing in a corner.
     int lGoalNum = AddGoalNodes(avGoal, fMaxDist, fMaxHeight, -1);
     if(lGoalNum == 0)
@@ -215,14 +222,20 @@ void cAStarHandler::Reset()
 
 //-----------------------------------------------------------------------
 
-int cAStarHandler::AddStartNodes(const cVector3f& avStart, float afMaxDist, float afMaxHeight, int alRayNum)
+int cAStarHandler::AddStartNodes(const cVector3f& avStart, float afMaxDist, float afMaxHeight, int alRayNum, bool abOnlyCloserToGoal)
 {
     int lCount = 0;
+    float fStartToGoalDist = cMath::Vector3Dist(avStart, mvGoal);
 
     cAINodeIterator startNodeIt =  mpContainer->GetNodeIterator(avStart, afMaxDist);
     while(startNodeIt.HasNext())
     {
         cAINode *pAINode = startNodeIt.Next();
+
+        if(abOnlyCloserToGoal && cMath::Vector3Dist(pAINode->GetPosition(), mvGoal) >= fStartToGoalDist)
+        {
+            continue;
+        }
 
         float fHeight = fabs(avStart.y - pAINode->GetPosition().y);
         float fDist = cMath::Vector3Dist(avStart, pAINode->GetPosition());

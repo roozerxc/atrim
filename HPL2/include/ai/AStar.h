@@ -131,7 +131,7 @@ public:
 private:
     void Reset();
 
-    int AddStartNodes(const cVector3f& avStart, float afMaxDist, float afMaxHeight, int alRayNum);
+    int AddStartNodes(const cVector3f& avStart, float afMaxDist, float afMaxHeight, int alRayNum, bool abOnlyCloserToGoal = false);
     int AddGoalNodes(const cVector3f& avGoal, float afMaxDist, float afMaxHeight, int alRayNum);
 
     void IterateAlgorithm();
