@@ -1361,65 +1361,49 @@ void cWorldLoaderHplMap::SaveCacheFile(const tWString& asFile)
 
 //-----------------------------------------------------------------------
 
+//The count and the ids come from the map file, which can be broken or untrusted (custom stories).
+static void LoadFileIndex(cXmlElement* apXmlContents, const tString& asElementName, tStringVec& avFiles)
+{
+    const int lMaxFiles = 65536;
+
+    //Do not keep the files of the previous map
+    avFiles.clear();
+
+    cXmlElement* pXmlFileIndex = apXmlContents->GetFirstElement(asElementName);
+    if(pXmlFileIndex == NULL)
+    {
+        return;
+    }
+
+    int lFileCount = pXmlFileIndex->GetAttributeInt("NumOfFiles", 0);
+    if(lFileCount < 0 || lFileCount > lMaxFiles)
+    {
+        Error("Invalid number of files (%d) in '%s'!\n", lFileCount, asElementName.c_str());
+        return;
+    }
+    avFiles.resize(lFileCount);
+
+    cXmlNodeListIterator it = pXmlFileIndex->GetChildIterator();
+    while(it.HasNext())
+    {
+        cXmlElement* pXmlFileIdx = it.Next()->ToElement();
+
+        int lIdx = pXmlFileIdx->GetAttributeInt("Id", 0);
+        if(lIdx < 0 || lIdx >= lFileCount)
+        {
+            Error("File id %d in '%s' is out of bounds, skipping it!\n", lIdx, asElementName.c_str());
+            continue;
+        }
+
+        avFiles[lIdx] = pXmlFileIdx->GetAttributeString("Path", "");
+    }
+}
+
 void cWorldLoaderHplMap::LoadFileIndicies(cXmlElement* apXmlContents)
 {
-
-    /////////////////////////////
-    // Decals
-    cXmlElement* pXmlDecals = apXmlContents->GetFirstElement("FileIndex_Decals");
-    if(pXmlDecals)
-    {
-        mvFileIndices_Decals.resize(pXmlDecals->GetAttributeInt("NumOfFiles", 0));
-
-        cXmlNodeListIterator it = pXmlDecals->GetChildIterator();
-        while(it.HasNext())
-        {
-            cXmlElement* pXmlFileIdx = it.Next()->ToElement();
-
-            int lIdx = pXmlFileIdx->GetAttributeInt("Id", 0);
-
-            mvFileIndices_Decals[lIdx] = pXmlFileIdx->GetAttributeString("Path", "");
-        }
-    }
-
-    /////////////////////////////
-    // Entities
-    cXmlElement* pXmlEntities = apXmlContents->GetFirstElement("FileIndex_Entities");
-    if(pXmlEntities)
-    {
-        mvFileIndices_Entities.resize(pXmlEntities->GetAttributeInt("NumOfFiles", 0));
-
-        cXmlNodeListIterator it = pXmlEntities->GetChildIterator();
-        while(it.HasNext())
-        {
-            cXmlElement* pXmlFileIdx = it.Next()->ToElement();
-
-            int lIdx = pXmlFileIdx->GetAttributeInt("Id", 0);
-
-            mvFileIndices_Entities[lIdx] = pXmlFileIdx->GetAttributeString("Path", "");
-        }
-    }
-
-    /////////////////////////////
-    // Static Objects
-    cXmlElement* pXmlStaticObjects = apXmlContents->GetFirstElement("FileIndex_StaticObjects");
-    if(pXmlStaticObjects)
-    {
-        mvFileIndices_StaticObjects.resize(pXmlStaticObjects->GetAttributeInt("NumOfFiles", 0));
-
-        cXmlNodeListIterator it = pXmlStaticObjects->GetChildIterator();
-        while(it.HasNext())
-        {
-            cXmlElement* pXmlFileIdx = it.Next()->ToElement();
-
-            int lIdx = pXmlFileIdx->GetAttributeInt("Id", 0);
-
-            mvFileIndices_StaticObjects[lIdx] = pXmlFileIdx->GetAttributeString("Path", "");
-        }
-    }
-
-
-
+    LoadFileIndex(apXmlContents, "FileIndex_Decals", mvFileIndices_Decals);
+    LoadFileIndex(apXmlContents, "FileIndex_Entities", mvFileIndices_Entities);
+    LoadFileIndex(apXmlContents, "FileIndex_StaticObjects", mvFileIndices_StaticObjects);
 }
 
 //-----------------------------------------------------------------------
