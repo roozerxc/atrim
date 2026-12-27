@@ -403,6 +403,14 @@ void dgBroadPhaseCollision::SetWorldSize (const dgVector& min, const dgVector& m
 		body = node->GetInfo().GetBody();
 		Add(body);
 		body->SetMatrix(body->GetMatrix());
+
+		// SetMatrix only looks for a new cell when the box of the body changes, and here it does not.
+		// Without this every body stays in the root cell until it moves, static bodies forever, and
+		// the pair search, ray casts and box queries go through all bodies of the map.
+		// Bodies outside of the new size are left alone, they would be put to sleep.
+		if (body->m_isInWorld && (body != me->GetSentinelBody()) && dgOverlapTest (body->m_minAABB, body->m_maxAABB, m_appMinBox, m_appMaxBox)) {
+			UpdateBodyBroadphase (body, 0);
+		}
 	}
 
 	m_boxSize = m_max - m_min;
