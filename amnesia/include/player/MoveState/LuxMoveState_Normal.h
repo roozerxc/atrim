@@ -92,6 +92,10 @@ public:
     float GetMoveSpeedMul();
     float GetRunSpeedMul();
 
+    //The .snt files played by steps and landings on a surface, to load them with the map
+    void AddStepSounds(const tString& asStepType, std::set<tString>& a_setFiles);
+    void AddFallDamageSounds(std::set<tString>& a_setFiles);
+
 private:
     bool UpdateLedgeCheck(double adFixedDelta);
     void UpdateMovement(double adFixedDelta);

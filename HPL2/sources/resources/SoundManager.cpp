@@ -137,6 +137,32 @@ bool cSoundManager::ShouldAutoStream(const tString& asName)
 
 //-----------------------------------------------------------------------
 
+void cSoundManager::GetSamplesInDiskOrder(const std::set<tString>& a_setNames, tStringVec& avNames)
+{
+    std::multimap<tWString, tString> mapPaths;
+    for(std::set<tString>::const_iterator it = a_setNames.begin(); it != a_setNames.end(); ++it)
+    {
+        if(*it == "" || ShouldAutoStream(*it))
+        {
+            continue;
+        }
+
+        //The path is empty if the sound is already loaded or missing
+        tWString sPath;
+        FindSampleData(*it, sPath);
+        mapPaths.insert(std::pair<const tWString, tString>(sPath, *it));
+    }
+
+    avNames.clear();
+    avNames.reserve(mapPaths.size());
+    for(std::multimap<tWString, tString>::iterator it = mapPaths.begin(); it != mapPaths.end(); ++it)
+    {
+        avNames.push_back(it->second);
+    }
+}
+
+//-----------------------------------------------------------------------
+
 void cSoundManager::Unload(iResourceBase* apResource)
 {
 

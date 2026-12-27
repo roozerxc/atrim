@@ -68,6 +68,31 @@ bool cSoundEntityManager::PreloadFile(const tString& asFile)
 
 //-----------------------------------------------------------------------
 
+void cSoundEntityManager::AddSampleNames(const tString& asFile, std::set<tString>& a_setNames)
+{
+    if(PreloadFile(asFile) == false)
+    {
+        return;
+    }
+
+    cSoundEntityData *pData = LoadSoundEntity(asFile);
+    if(pData == NULL || pData->GetStream())
+    {
+        return;
+    }
+
+    for(int lType = 0; lType < eSoundEntityType_LastEnum; ++lType)
+    {
+        eSoundEntityType type = (eSoundEntityType)lType;
+        for(int i = 0; i < pData->GetSoundNum(type); ++i)
+        {
+            a_setNames.insert(pData->GetSoundName(type, i));
+        }
+    }
+}
+
+//-----------------------------------------------------------------------
+
 cSoundEntityData *cSoundEntityManager::CreateSoundEntity(const tString& asName)
 {
     cSoundEntityData *pData = LoadSoundEntity(asName);

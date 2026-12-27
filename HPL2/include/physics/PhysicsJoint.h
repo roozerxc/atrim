@@ -147,6 +147,10 @@ public:
     {
         msMoveSound = asName;
     }
+    const tString &GetMoveSound()
+    {
+        return msMoveSound;
+    }
 
     void SetMoveSpeedType(ePhysicsJointSpeed aType)
     {
@@ -221,6 +225,10 @@ public:
     void SetBreakSound(const tString &asSound)
     {
         msBreakSound = asSound;
+    }
+    const tString &GetBreakSound()
+    {
+        return msBreakSound;
     }
 
     void SetLimitAutoSleep(bool abX)

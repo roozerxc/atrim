@@ -995,6 +995,37 @@ bool cLuxMoveState_Normal::UpdateLedgeCheck(double adFixedDelta)
 
 //-----------------------------------------------------------------------
 
+//Same names as in FootSound
+void cLuxMoveState_Normal::AddStepSounds(const tString& asStepType, std::set<tString>& a_setFiles)
+{
+    tString sStepType = asStepType.empty() ? tString("rock") : asStepType;
+
+    a_setFiles.insert("step_walk_" + sStepType);
+    a_setFiles.insert("step_run_" + sStepType);
+    a_setFiles.insert("step_sneak_" + sStepType);
+
+    //A Machine for Pigs, only when the player walks like that now
+    if(mpPlayer->UsesDragFootsteps())
+    {
+        a_setFiles.insert("step_drag_" + sStepType);
+    }
+    else if(gpBase->IsMFP() && mpPlayer->GetInfectionLevel() >= mlScuffleMinInfectionLevel)
+    {
+        a_setFiles.insert("step_scuffle_" + sStepType);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxMoveState_Normal::AddFallDamageSounds(std::set<tString>& a_setFiles)
+{
+    a_setFiles.insert(msFallDamageSound_Min);
+    a_setFiles.insert(msFallDamageSound_Med);
+    a_setFiles.insert(msFallDamageSound_Max);
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxMoveState_Normal::FootSound(eLuxFootSound aType)
 {
     ///////////////////////

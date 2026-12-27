@@ -36,6 +36,7 @@
 #include "LuxMainMenu.h"
 
 #include "LuxPlayer.h"
+#include "LuxMoveState_Normal.h"
 
 #include "LuxStaticProp.h"
 
@@ -706,6 +707,7 @@ bool cLuxBase::StartGame(const tString& asFile, const tString& asFolder, const t
     //Load map
     cLuxMap *pMap = mpMapHandler->LoadMap(sMapFile, true);
     mpMapHandler->SetCurrentMap(pMap, true, true, sStartPos);
+    PreloadStepAndJointSounds(pMap);
 
     ///////////////////
     //Send message that game has been started.
@@ -2055,6 +2057,7 @@ void cLuxBase::ReleasePreloadedFiles()
         mvPreloadedResources[i]->DecUserCount();
     }
     mvPreloadedResources.clear();
+    msetPreloadedSounds.clear();
 }
 
 //-----------------------------------------------------------------------
@@ -2112,25 +2115,28 @@ void cLuxBase::PinCommonSounds()
         }
     }
 
-    cSoundManager *pSoundManager = mpEngine->GetResources()->GetSoundManager();
-    int lCount = 0;
+    std::set<tString> setNames;
     for(std::map<tString, int>::iterator it = mapCount.begin(); it != mapCount.end(); ++it)
     {
-        if(it->second < 2 || msetPinnedSounds.find(it->first) != msetPinnedSounds.end())
+        if(it->second >= 2 && msetPinnedSounds.find(it->first) == msetPinnedSounds.end())
         {
-            continue;
+            setNames.insert(it->first);
         }
-        if(pSoundManager->ShouldAutoStream(it->first))
-        {
-            continue;
-        }
+    }
 
-        iSoundData *pData = pSoundManager->CreateSoundData(it->first, false);
+    cSoundManager *pSoundManager = mpEngine->GetResources()->GetSoundManager();
+    tStringVec vNames;
+    pSoundManager->GetSamplesInDiskOrder(setNames, vNames);
+
+    int lCount = 0;
+    for(size_t i = 0; i < vNames.size(); ++i)
+    {
+        iSoundData *pData = pSoundManager->CreateSoundData(vNames[i], false);
         if(pData)
         {
             //The extra user keeps it from being freed
             pData->IncUserCount();
-            msetPinnedSounds.insert(it->first);
+            msetPinnedSounds.insert(vNames[i]);
             ++lCount;
         }
     }
@@ -2139,6 +2145,143 @@ void cLuxBase::PinCommonSounds()
     {
         Log("Kept %d sounds used in several maps loaded (%d in total)\n", lCount, (int)msetPinnedSounds.size());
     }
+}
+
+//-----------------------------------------------------------------------
+
+//Loads the sounds that are not streamed, they stay loaded until ReleasePreloadedFiles
+int cLuxBase::KeepSoundsLoaded(const std::set<tString>& a_setNames)
+{
+    cSoundManager *pSoundManager = mpEngine->GetResources()->GetSoundManager();
+    tStringVec vNames;
+    pSoundManager->GetSamplesInDiskOrder(a_setNames, vNames);
+
+    int lCount = 0;
+    for(size_t i = 0; i < vNames.size(); ++i)
+    {
+        if(msetPreloadedSounds.find(vNames[i]) != msetPreloadedSounds.end())
+        {
+            continue;
+        }
+
+        iSoundData *pData = pSoundManager->CreateSoundData(vNames[i], false);
+        if(pData)
+        {
+            //The extra user keeps it from being freed by the clean up after loading a save
+            pData->IncUserCount();
+            mvPreloadedResources.push_back(pData);
+            msetPreloadedSounds.insert(vNames[i]);
+            ++lCount;
+        }
+    }
+    return lCount;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxBase::PreloadStepAndJointSounds(cLuxMap *apMap)
+{
+    if(apMap == NULL || mpConfigHandler->mbSoundPreload == false)
+    {
+        return;
+    }
+    iPhysicsWorld *pPhysicsWorld = apMap->GetPhysicsWorld();
+    if(pPhysicsWorld == NULL)
+    {
+        return;
+    }
+
+    double fStart = cPlatform::GetApplicationTimeX();
+
+    ////////////////////////////
+    // Surfaces the player can walk on: the static bodies and the liquids
+    std::set<tString> setStepTypes;
+    std::set<tString> setFiles;
+    cPhysicsBodyIterator bodyIt = pPhysicsWorld->GetBodyIterator();
+    while(bodyIt.HasNext())
+    {
+        iPhysicsBody *pBody = bodyIt.Next();
+        if(pBody->GetMass() != 0 || pBody->GetCollideCharacter() == false)
+        {
+            continue;
+        }
+
+        iPhysicsMaterial *pMaterial = pBody->GetMaterial();
+        if(pMaterial && pMaterial->GetSurfaceData())
+        {
+            setStepTypes.insert(pMaterial->GetSurfaceData()->GetStepType());
+        }
+    }
+
+    cLuxEntityIterator entityIt = apMap->GetEntityIterator();
+    while(entityIt.HasNext())
+    {
+        iLuxEntity *pEntity = entityIt.Next();
+        if(pEntity->GetEntityType() != eLuxEntityType_Area)
+        {
+            continue;
+        }
+
+        eLuxAreaType areaType = static_cast<iLuxArea *>(pEntity)->GetAreaType();
+        if(areaType == eLuxAreaType_Ladder)
+        {
+            //See cLuxPlayerState_Ladder::PlaySound
+            tString sLadder = "player_ladder_" + static_cast<cLuxArea_Ladder *>(pEntity)->GetMaterial();
+            setFiles.insert(sLadder + "_attach");
+            setFiles.insert(sLadder + "_dettach");
+            setFiles.insert(sLadder + "_up");
+            setFiles.insert(sLadder + "_down");
+            continue;
+        }
+        if(areaType != eLuxAreaType_Liquid)
+        {
+            continue;
+        }
+
+        iPhysicsMaterial *pMaterial = static_cast<cLuxArea_Liquid *>(pEntity)->GetPhysicsMaterial();
+        if(pMaterial && pMaterial->GetSurfaceData())
+        {
+            setStepTypes.insert(pMaterial->GetSurfaceData()->GetStepType());
+        }
+    }
+
+    cLuxMoveState_Normal *pMoveState = static_cast<cLuxMoveState_Normal *>(mpPlayer->GetMoveStateData(eLuxMoveState_Normal));
+    for(std::set<tString>::iterator it = setStepTypes.begin(); it != setStepTypes.end(); ++it)
+    {
+        pMoveState->AddStepSounds(*it, setFiles);
+    }
+    pMoveState->AddFallDamageSounds(setFiles);
+
+    ////////////////////////////
+    // Joints: a limit sound starts in the middle of a physics step, which then waits for the disk
+    cPhysicsJointIterator jointIt = pPhysicsWorld->GetJointIterator();
+    while(jointIt.HasNext())
+    {
+        iPhysicsJoint *pJoint = jointIt.Next();
+        setFiles.insert(pJoint->GetMoveSound());
+        setFiles.insert(pJoint->GetBreakSound());
+        setFiles.insert(pJoint->GetMinLimit()->msSound);
+        setFiles.insert(pJoint->GetMaxLimit()->msSound);
+    }
+    setFiles.erase("");
+
+    ////////////////////////////
+    // Load the sounds in the files
+    cSoundEntityManager *pSoundEntityManager = mpEngine->GetResources()->GetSoundEntityManager();
+    std::set<tString> setSounds;
+    for(std::set<tString>::iterator it = setFiles.begin(); it != setFiles.end(); ++it)
+    {
+        pSoundEntityManager->AddSampleNames(*it, setSounds);
+    }
+    int lCount = KeepSoundsLoaded(setSounds);
+
+    tString sStepTypes;
+    for(std::set<tString>::iterator it = setStepTypes.begin(); it != setStepTypes.end(); ++it)
+    {
+        sStepTypes += (sStepTypes == "" ? "" : ", ") + (*it == "" ? tString("rock") : *it);
+    }
+    Log("Preloaded %d step, ladder and joint sounds for map '%s' in %.0f ms (surfaces: %s)\n", lCount, apMap->GetName().c_str(),
+        (cPlatform::GetApplicationTimeX() - fStart) * 1000.0, sStepTypes.c_str());
 }
 
 //-----------------------------------------------------------------------
@@ -2174,28 +2317,12 @@ void cLuxBase::PreloadMapSounds(const tString& asMapName)
         return;
     }
 
+    //Long ones are streamed when played, loading them whole here would undo that
     double fStart = cPlatform::GetApplicationTimeX();
-    cSoundManager *pSoundManager = mpEngine->GetResources()->GetSoundManager();
-    int lCount = 0;
-    for(std::set<tString>::iterator it = mapIt->second.begin(); it != mapIt->second.end(); ++it)
-    {
-        //Long ones are streamed when played, loading them whole here would undo that
-        if(pSoundManager->ShouldAutoStream(*it))
-        {
-            continue;
-        }
-        iSoundData *pData = pSoundManager->CreateSoundData(*it, false);
-        if(pData)
-        {
-            //The extra user keeps it from being freed by the clean up after loading a save
-            pData->IncUserCount();
-            mvPreloadedResources.push_back(pData);
-            ++lCount;
-        }
-    }
+    int lCount = KeepSoundsLoaded(mapIt->second);
 
     //Loading counts as playing for the list, these are already in it
-    pSoundManager->ClearPlayedSamples();
+    mpEngine->GetResources()->GetSoundManager()->ClearPlayedSamples();
 
     Log("Preloaded %d sounds for map '%s' in %.0f ms\n", lCount, asMapName.c_str(), (cPlatform::GetApplicationTimeX() - fStart) * 1000.0);
 }

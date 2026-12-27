@@ -40,6 +40,13 @@ public:
         mlAutoStreamMinBytes = alX;
     }
 
+    /**
+     * Sorts the sounds by the path of their files and leaves out the streamed ones. Files next to each
+     * other in a folder are mostly next to each other on the disk too, and moving the head of a hard
+     * drive takes much longer than reading a small sound.
+     */
+    void GetSamplesInDiskOrder(const std::set<tString>& a_setNames, tStringVec& avNames);
+
     //Names of the (not streamed) sounds played since the last clear, for preloading.
     const std::set<tString>& GetPlayedSamples()
     {

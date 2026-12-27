@@ -675,6 +675,7 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
     ////////////
     // Preload sound after cleanup
     apSave->mSoundManager.ToSoundManager(gpBase->mpEngine->GetResources()->GetSoundManager());
+    gpBase->PreloadStepAndJointSounds(pCurrentMap);
 
     ///////////////////
     // Destroy cache

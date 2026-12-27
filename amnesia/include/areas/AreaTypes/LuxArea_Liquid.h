@@ -63,6 +63,12 @@ public:
     virtual void LoadFromSaveData(iLuxEntity_SaveData* apSaveData);
     virtual void SetupSaveData(iLuxEntity_SaveData *apSaveData);
 
+    //NULL if the material does not exist
+    iPhysicsMaterial *GetPhysicsMaterial()
+    {
+        return mpPhysicsMaterial;
+    }
+
 private:
     void DoBuoyancyOnBody(iPhysicsBody *apBody, float afSurfaceY, bool abInsideWater);
     void DoBuoyancyOnCharBody(iCharacterBody *apCharBody, float afSurfaceY, bool abInsideWater);

@@ -141,6 +141,9 @@ public:
     //Sounds each map played (sound_preload_list.txt), and the .snt and particle files it
     //used (file_preload_list.txt), loaded with the map next time.
     void PreloadMapSounds(const tString& asMapName);
+    //Step sounds of the surfaces in the map and sounds of its joints, needed on the first visit
+    //too. Call it when the entities and the player are loaded.
+    void PreloadStepAndJointSounds(cLuxMap *apMap);
     //Before a map is loaded: what was used so far belongs to the map before.
     void CollectPlayedSounds();
     //Lets the files preloaded for the map be freed.
@@ -371,6 +374,8 @@ public:
     std::map<tString, std::set<tString> > m_mapFilePreload;
     bool mbFilePreloadChanged;
     std::vector<iResourceBase *> mvPreloadedResources;
+    std::set<tString> msetPreloadedSounds;    //Names of the sounds in mvPreloadedResources
+    int KeepSoundsLoaded(const std::set<tString>& a_setNames);
     tWString msProfileSavePath;
     tWString msMainProfileSavePath;
     tWString msProfileName;

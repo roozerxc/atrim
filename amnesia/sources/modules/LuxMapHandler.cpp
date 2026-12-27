@@ -865,6 +865,7 @@ void cLuxMapHandler::CheckMapChange(double adFixedDelta)
         mpCurrentMap->RunCallback("OnEnter", cScriptArgs(), false);
 
         PreSettlePhysics();
+        gpBase->PreloadStepAndJointSounds(mpCurrentMap);
 
         mpSavedGameMutex->Unlock();
 

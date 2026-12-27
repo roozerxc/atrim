@@ -21,6 +21,8 @@ public:
     void Preload(const tString& asFile);
     //Only the .snt file, not the sounds in it. False if it is missing or broken.
     bool PreloadFile(const tString& asFile);
+    //Adds the names of the sounds in the .snt file, none if it is missing or streamed.
+    void AddSampleNames(const tString& asFile, std::set<tString>& a_setNames);
 
     cSoundEntityData *CreateSoundEntity(const tString& asName);
 
