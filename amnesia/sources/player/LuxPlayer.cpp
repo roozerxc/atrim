@@ -1798,6 +1798,7 @@ void cLuxPlayer::UpdateCamera(double adFixedDelta)
     // Pitch
     if(mbFadingPitch)
     {
+        //Must end once it is close enough, or it keeps pulling the view back to the goal forever.
         float fSpeed = (mfPitchGoal - mpCamera->GetPitch()) * mfPitchSpeedMul;
         if(fSpeed > mfPitchMaxSpeed)
         {
@@ -1810,7 +1811,7 @@ void cLuxPlayer::UpdateCamera(double adFixedDelta)
 
         mpCamera->SetPitch(mpCamera->GetPitch() + (float)adFixedDelta * fSpeed );
 
-        if(cMath::Abs(mfPitchGoal - mpCamera->GetPitch()) < 0.0f)
+        if(cMath::Abs(mfPitchGoal - mpCamera->GetPitch()) < 0.004f)
         {
             mpCamera->SetPitch(mfPitchGoal);
             mbFadingPitch = false;
