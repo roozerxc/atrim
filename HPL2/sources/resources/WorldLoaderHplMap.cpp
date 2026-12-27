@@ -479,8 +479,9 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     // Save cache
     //Not when files are missing: objects that failed to load would be left out of
     //the cache, and it would keep being used after the custom story is reinstalled,
-    //since the reinstalled .map can be older than the cache.
-    if(cResources::GetMissingFileCount() > 0)
+    //since the reinstalled .map can be older than the cache. Sounds and particles are never
+    //in the cache, and a complete A Machine for Pigs lacks some, so those do not count.
+    if(cResources::GetMissingWorldFileCount() > 0)
     {
         if(mbLoadedCache == false)
         {

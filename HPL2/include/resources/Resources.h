@@ -295,7 +295,8 @@ public:
      */
     static void BeginMissingFileTracking();
     static void ReportMissingFile(const char* asType, const tString& asName);
-    static int GetMissingFileCount();
+    //Missing files that can change the static objects of a map. Sounds and particles do not count.
+    static int GetMissingWorldFileCount();
     //Stops tracking. If any files were missing, logs a summary mentioning asContext. Returns number of missing files.
     static int EndMissingFileTracking(const tString& asContext);
 

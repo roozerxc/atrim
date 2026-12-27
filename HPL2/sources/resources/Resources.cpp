@@ -56,6 +56,7 @@ bool cResources::mbCreateAndLoadCompressedMaps = false;
 static bool gbMissingFileTrackingActive = false;
 static std::set<tString> gsetMissingFileKeys;     //lowercase "type:file", for dupe checks
 static std::vector<tString> gvMissingFiles;      //"type 'file'", in order of appearance
+static int glMissingWorldFiles = 0;              //All but sound entities and particle systems
 
 static const size_t kMaxMissingFilesListed = 20;
 
@@ -64,6 +65,7 @@ void cResources::BeginMissingFileTracking()
     gbMissingFileTrackingActive = true;
     gsetMissingFileKeys.clear();
     gvMissingFiles.clear();
+    glMissingWorldFiles = 0;
 }
 
 void cResources::ReportMissingFile(const char* asType, const tString& asName)
@@ -91,11 +93,17 @@ void cResources::ReportMissingFile(const char* asType, const tString& asName)
     }
 
     gvMissingFiles.push_back(tString(asType) + " '" + sFile + "'");
+
+    tString sType = asType;
+    if(sType != "sound entity" && sType != "particle system")
+    {
+        ++glMissingWorldFiles;
+    }
 }
 
-int cResources::GetMissingFileCount()
+int cResources::GetMissingWorldFileCount()
 {
-    return (int)gvMissingFiles.size();
+    return glMissingWorldFiles;
 }
 
 int cResources::EndMissingFileTracking(const tString& asContext)
