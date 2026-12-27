@@ -1176,6 +1176,9 @@ void iLuxEnemy::PlayAnim(    const tString &asName, bool abLoop, float afFadeTim
             abDependsOnSpeed = false;
             afSpeedMul = 1.0f;
             abUseMoveAnimWhenCurrentIsOver = false;
+
+            //Always play at normal speed, the state can still have a speed from an earlier use.
+            pNewAnim->SetSpeed(1.0f);
         }
         else
         {
@@ -2020,11 +2023,28 @@ void iLuxEnemy::UpdateAnimation(double adFixedDelta)
     {
         return;
     }
-    if(mpMover->GetOverideMoveState() == false || mpCurrentAnimation == NULL)
+    if(mpCurrentAnimation == NULL)
     {
         return;
     }
 
+    if(mpMover->GetOverideMoveState() == false)
+    {
+        //The mover loops its own animations, but a transition to one of them (e.g. WalkStartBiped before
+        //WalkBiped) does not loop and must be followed by the main animation when it is over. Otherwise
+        //the enemy glides around in the last frame of the transition until the move state changes.
+        if(mlNextAnimationIndex >= 0 && mbNextAnimOverideMoveState == false &&
+                (mpCurrentAnimation->IsOver() || mpCurrentAnimation->IsActive() == false))
+        {
+            cAnimationState *pAnim = mpMeshEntity->GetAnimationState(mlNextAnimationIndex);
+            mlNextAnimationIndex = -1;
+
+            PlayAnim(pAnim->GetName(), mbNextAnimationLoop, 0.3f, mbNextAnimationDependsOnSpeed,
+                     mfNextAnimSpeedMul, false, mbNextAnimOverideMoveState, mbNextAnimUseMoveAnimWhenCurrentIsOver,
+                     pAnim->CanBlend(), false);
+        }
+        return;
+    }
 
     //////////////////
     // Check for special event

@@ -774,7 +774,9 @@ void cLuxEnemyMover::UpdateMoveAnimation(double adFixedDelta)
 
     /////////////////////////////////
     //Update animation speed
-    if(mbOverideMoveState==false && mpEnemy->mpCurrentAnimation && mMoveState != eLuxEnemyMoveState_Stopped)
+    //Not for a transition (mlNextAnimationIndex is set), it would never end when turning or moving slowly.
+    if(mbOverideMoveState==false && mpEnemy->mpCurrentAnimation && mMoveState != eLuxEnemyMoveState_Stopped &&
+            mpEnemy->mlNextAnimationIndex < 0)
     {
         if(std::fabs(fSpeed) > 0.05f)
         {
