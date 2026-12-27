@@ -309,7 +309,9 @@ void cLuxHandObject_LightSource::Update(double adFixedDelta)
         }
     }
 
-    if(bUpdateDone)
+    //The Dark Descent lets the lights flicker as set in the entity file once the fade in is done. A Machine
+    //for Pigs never does: its lantern has a flickering light that the glow billboard is connected to.
+    if(bUpdateDone && gpBase->IsMFP() == false)
     {
         for(size_t i = 0; i < mvLights.size(); ++i)
         {
