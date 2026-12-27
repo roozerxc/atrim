@@ -183,9 +183,17 @@ void cLightSpot::GetSafeProjectionParams(float &afFar, float &afNear, float &afF
     {
         afFOV = cMath::ToRad(0.01f);
     }
-    else if(!(afFOV < cMath::ToRad(179.0f)))
+    else
     {
-        afFOV = cMath::ToRad(179.0f);
+        float fHalfFOV = afFOV * 0.5f;
+        if(cMath::Abs(cosf(fHalfFOV)) < cosf(cMath::ToRad(89.5f)))
+        {
+            afFOV = cMath::ToRad(179.0f);
+        }
+        else if(cMath::Abs(sinf(fHalfFOV)) < sinf(cMath::ToRad(0.005f)))
+        {
+            afFOV = cMath::ToRad(0.01f);
+        }
     }
 
     afAspect = mfAspect;
