@@ -118,9 +118,32 @@ private:
 
 //-------------------------------------
 
+//Time spent on XML documents, in seconds. Only used from the main thread.
+class cXmlLoadTimes
+{
+public:
+    cXmlLoadTimes() : mlDocuments(0), mdParse(0), mdCopy(0), mdFree(0) {}
+
+    int mlDocuments;
+    double mdParse; //Read the file and parse it
+    double mdCopy;  //Copy the parsed data to the cXmlElement tree
+    double mdFree;  //Free the parsed data and the cXmlElement tree
+};
+
+//-------------------------------------
+
 class iXmlDocument : public cXmlElement
 {
 public:
+    static void ResetLoadTimes()
+    {
+        mLoadTimes = cXmlLoadTimes();
+    }
+    static const cXmlLoadTimes& GetLoadTimes()
+    {
+        return mLoadTimes;
+    }
+
     iXmlDocument(const tString& asName);
     virtual ~iXmlDocument();
 
@@ -160,6 +183,8 @@ protected:
         mlErrorRow = alRow;
         mlErrorCol = alCol;
     }
+
+    static cXmlLoadTimes mLoadTimes;
 
 private:
     virtual bool LoadDataFromFile(const tWString& asPath) = 0;

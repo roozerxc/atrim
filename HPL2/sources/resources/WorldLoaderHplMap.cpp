@@ -265,6 +265,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
 {
     cMapLoadShaderScope mapLoadShaderScope;
     unsigned long lLoadStartTime = cPlatform::GetApplicationTime();
+    iXmlDocument::ResetLoadTimes();
     ReportProgress(0.0f);
     mlCurrentFlags = aFlags;
     bool bLoadedFromNormalFile = false;
@@ -337,6 +338,9 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
             compBuff.Save(sCompFile);
         }
     }
+
+    //Copied, the totals logged at the end include the entity, material, particle and sound files too
+    const cXmlLoadTimes mapXmlTimes = iXmlDocument::GetLoadTimes();
 
     ReportProgress(0.03f);
 
@@ -518,12 +522,20 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     // Final clean up
     STLDeleteAll(mlstStaticShapeBodies);
 
+    double dMapXmlFreeStart = cPlatform::GetApplicationTimeX();
     hplDelete(pDoc);
+    double dMapXmlFreeTime = cPlatform::GetApplicationTimeX() - dMapXmlFreeStart;
 
     lDeltaTime = cPlatform::GetApplicationTime() - lLoadStartTime;
     if(gbLogTiming)
     {
         Log("  Total: %d ms\n", lDeltaTime);
+
+        const cXmlLoadTimes& allXmlTimes = iXmlDocument::GetLoadTimes();
+        Log("  XML map file: %.1f ms read and parse, %.1f ms copy, %.1f ms free\n",
+            mapXmlTimes.mdParse * 1000.0, mapXmlTimes.mdCopy * 1000.0, (mapXmlTimes.mdFree + dMapXmlFreeTime) * 1000.0);
+        Log("  XML all %d files: %.1f ms read and parse, %.1f ms copy, %.1f ms free\n", allXmlTimes.mlDocuments,
+            allXmlTimes.mdParse * 1000.0, allXmlTimes.mdCopy * 1000.0, allXmlTimes.mdFree * 1000.0);
     }
 
     if(gbLogTiming)

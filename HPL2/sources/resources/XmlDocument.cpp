@@ -1,6 +1,7 @@
 #include "resources/XmlDocument.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/Platform.h"
 #include "system/String.h"
 
 namespace hpl
@@ -267,6 +268,8 @@ void cXmlElement::SetAttributeColor(const tString& asName, const cColor& aVal)
 
 //-----------------------------------------------------------------------
 
+cXmlLoadTimes iXmlDocument::mLoadTimes;
+
 iXmlDocument::iXmlDocument(const tString& asName) : cXmlElement(asName, NULL)
 {
     msFile = _W("");
@@ -274,6 +277,10 @@ iXmlDocument::iXmlDocument(const tString& asName) : cXmlElement(asName, NULL)
 
 iXmlDocument::~iXmlDocument()
 {
+    //Done here and not in ~iXmlNode, to time it
+    double dStartTime = cPlatform::GetApplicationTimeX();
+    DestroyChildren();
+    mLoadTimes.mdFree += cPlatform::GetApplicationTimeX() - dStartTime;
 }
 
 //-----------------------------------------------------------------------

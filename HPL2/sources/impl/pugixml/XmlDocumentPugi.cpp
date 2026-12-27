@@ -32,11 +32,14 @@ bool cXmlDocumentPugi::CreateFromString(const tString& asData)
 
     tString sErrorDesc;
     int lErrorRow = 0, lErrorCol = 0;
+    double dParseStart = cPlatform::GetApplicationTimeX();
     if(Xml::LoadFromMemory(xmlDoc, asData.c_str(), asData.size(), &sErrorDesc, &lErrorRow, &lErrorCol) == false)
     {
         SaveErrorInfo(sErrorDesc, lErrorRow, lErrorCol);
         return false;
     }
+
+    double dCopyStart = cPlatform::GetApplicationTimeX();
 
     DestroyChildren();
 
@@ -45,6 +48,16 @@ bool cXmlDocumentPugi::CreateFromString(const tString& asData)
     {
         LoadFromPugiData(rootElem, this);
     }
+
+    double dFreeStart = cPlatform::GetApplicationTimeX();
+
+    //Would be freed on return anyway, done here to time it
+    xmlDoc.reset();
+
+    ++mLoadTimes.mlDocuments;
+    mLoadTimes.mdParse += dCopyStart - dParseStart;
+    mLoadTimes.mdCopy += dFreeStart - dCopyStart;
+    mLoadTimes.mdFree += cPlatform::GetApplicationTimeX() - dFreeStart;
 
     return true;
 }
@@ -65,11 +78,14 @@ bool cXmlDocumentPugi::LoadDataFromFile(const tWString& asPath)
 
     tString sErrorDesc;
     int lErrorRow = 0, lErrorCol = 0;
+    double dParseStart = cPlatform::GetApplicationTimeX();
     if(Xml::LoadFile(xmlDoc, asPath, &sErrorDesc, &lErrorRow, &lErrorCol) == false)
     {
         SaveErrorInfo(sErrorDesc, lErrorRow, lErrorCol);
         return false;
     }
+
+    double dCopyStart = cPlatform::GetApplicationTimeX();
 
     DestroyChildren();
 
@@ -78,6 +94,16 @@ bool cXmlDocumentPugi::LoadDataFromFile(const tWString& asPath)
     {
         LoadFromPugiData(rootElem, this);
     }
+
+    double dFreeStart = cPlatform::GetApplicationTimeX();
+
+    //Would be freed on return anyway, done here to time it
+    xmlDoc.reset();
+
+    ++mLoadTimes.mlDocuments;
+    mLoadTimes.mdParse += dCopyStart - dParseStart;
+    mLoadTimes.mdCopy += dFreeStart - dCopyStart;
+    mLoadTimes.mdFree += cPlatform::GetApplicationTimeX() - dFreeStart;
 
     return true;
 }
