@@ -1199,6 +1199,18 @@
 				</File>
 			</Filter>
 			<Filter
+				Name="FBX"
+				>
+				<File
+					RelativePath=".\sources\impl\FBX\MeshLoaderFBX.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\FBX\MeshLoaderFBX.h"
+					>
+				</File>
+			</Filter>
+			<Filter
 				Name="Newton"
 				>
 				<File
