@@ -207,12 +207,13 @@ void cLowLevelSoundOpenAL::UpdateSound(double adFixedDelta)
     OAL_Update();
 
     ////////////////////////////
-    // Report stalls caused by the stream thread (decoding while the game needed the source)
+    // Report stalls caused by the stream thread (decoding while the game needed the source).
+    // Only waits long enough to notice, slow cards and CPUs have short ones all the time.
     float fLockWaitMs, fRefillMs;
     int lLockWaits;
     char sFile[96];
     OAL_Info_GetStreamStalls(&fLockWaitMs, &lLockWaits, &fRefillMs, sFile, sizeof(sFile));
-    if(fLockWaitMs >= 3.0f || fRefillMs >= 5.0f)
+    if(fLockWaitMs >= 10.0f)
     {
         Log("Sound stream stall: game waited %.1f ms (%d waits), slowest refill %.1f ms '%s'\n",
             fLockWaitMs, lLockWaits, fRefillMs, sFile);
