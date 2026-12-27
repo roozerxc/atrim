@@ -1089,8 +1089,8 @@ void cSerializeClass::LoadArray(pugi::xml_node apElement, iSerializable* apData,
         }
         if(pVarElem)
         {
-            Warning("Array '%s' has more elements than declared size %zu - excess ignored\n",
-                    sName.c_str(), lArraySize);
+            Warning("Array '%s' has more elements than declared size %u - excess ignored\n",
+                    sName.c_str(), (unsigned int)lArraySize);
         }
     }
     // CLASS POINTER ////////////////////////////////////////////
@@ -1137,8 +1137,8 @@ void cSerializeClass::LoadArray(pugi::xml_node apElement, iSerializable* apData,
         }
         if(pVarElem)
         {
-            Warning("Array '%s' has more elements than declared size %zu - excess ignored\n",
-                    sName.c_str(), lArraySize);
+            Warning("Array '%s' has more elements than declared size %u - excess ignored\n",
+                    sName.c_str(), (unsigned int)lArraySize);
         }
     }
     // VARIABLE /////////////////////////////////////////
@@ -1167,8 +1167,8 @@ void cSerializeClass::LoadArray(pugi::xml_node apElement, iSerializable* apData,
         }
         if(pVarElem)
         {
-            Warning("Array '%s' has more elements than declared size %zu - excess ignored\n",
-                    sName.c_str(), lArraySize);
+            Warning("Array '%s' has more elements than declared size %u - excess ignored\n",
+                    sName.c_str(), (unsigned int)lArraySize);
         }
     }
 

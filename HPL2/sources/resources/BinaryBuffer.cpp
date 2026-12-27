@@ -111,7 +111,12 @@ bool cBinaryBuffer::Load(const tWString& asFile)
     mpData = (char*)hplMalloc(lFileSize);
     if (mpData == NULL)
     {
-        Error("Failed to allocate %zu bytes\n", lFileSize);
+        //VS2005 does not know %zu and ends the program when it finds it
+        Error("Failed to allocate %u bytes\n", (unsigned int)lFileSize);
+        mlDataSize = 0;
+        mlReservedDataSize = 0;
+        mlDataPos = 0;
+        fclose(pFile);
         return false;
     }
     mlDataSize = lFileSize;
