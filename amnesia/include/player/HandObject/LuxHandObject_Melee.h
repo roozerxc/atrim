@@ -14,7 +14,7 @@ public:
     cLuxHandObject_Melee(const tString& asName, cLuxPlayerHands *apHands);
     ~cLuxHandObject_Melee();
 
-    void LoadImplementedVars(cXmlElement *apVarsElem);
+    void LoadImplementedVars(cXmlElement apVarsElem);
 
     void ImplementedCreateEntity(cLuxMap *apMap);
     void ImplementedDestroyEntity(cLuxMap *apMap);

@@ -63,7 +63,7 @@ typedef tLoaderPhysicsBodyMap::iterator tLoaderPhysicsBodyMapIt;
 
 //-----------------------------------------------------------------------
 
-static iCollideShape *GetBodyShape(cXmlElement *apBodyElem, iPhysicsWorld *apPhysicsWorld, tLoaderCollideShapeMap &a_setShapes)
+static iCollideShape *GetBodyShape(cXmlElement apBodyElem, iPhysicsWorld *apPhysicsWorld, tLoaderCollideShapeMap &a_setShapes)
 {
     ////////////////////////////////////////
     // Get shapes for body
@@ -71,7 +71,7 @@ static iCollideShape *GetBodyShape(cXmlElement *apBodyElem, iPhysicsWorld *apPhy
     cXmlNodeListIterator boundShapeIt = apBodyElem->GetChildIterator();
     while(boundShapeIt.HasNext())
     {
-        cXmlElement *pShapeElem = boundShapeIt.Next()->ToElement();
+        cXmlElement pShapeElem = boundShapeIt.Next();
         int lShapeID = pShapeElem->GetAttributeInt("ID");
 
         tLoaderCollideShapeMapIt it = a_setShapes.find(lShapeID);
@@ -125,7 +125,7 @@ eCollideShapeType ToCollideShape(const tString& asType)
     return eCollideShapeType_Null;
 }
 
-static iCollideShape *CreateCollideShape(cXmlElement *apShapeElem, iPhysicsWorld *apPhysicsWorld, const cVector3f &avScale)
+static iCollideShape *CreateCollideShape(cXmlElement apShapeElem, iPhysicsWorld *apPhysicsWorld, const cVector3f &avScale)
 {
     eCollideShapeType type = ToCollideShape(apShapeElem->GetAttributeString("ShapeType"));
     cVector3f vSize = apShapeElem->GetAttributeVector3f("Scale") * avScale;
@@ -192,7 +192,7 @@ static ePhysicsJointType ToJointType(const tString& asType)
 }
 
 static iPhysicsJoint *CreateJoint(    const tString& asEntityName,
-                                      cXmlElement *apJointElem, iPhysicsWorld *apPhysicsWorld,
+                                      cXmlElement apJointElem, iPhysicsWorld *apPhysicsWorld,
                                       tLoaderPhysicsBodyMap &a_setBodies,
                                       const cMatrixf& a_mtxTransform,
                                       const cVector3f& avScale)
@@ -311,7 +311,7 @@ eAnimationEventType ToAnimEventType(const tString& asType)
 //-----------------------------------------------------------------------
 
 
-iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool abActive, cXmlElement *apRootElem,
+iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool abActive, cXmlElement apRootElem,
         const cMatrixf &a_mtxTransform, const cVector3f &avScale,
         cWorld *apWorld, const tString &asFileName, const tWString &asFullPath, cResourceVarsObject *apInstanceVars)
 {
@@ -344,7 +344,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
 
     ////////////////////////////////////////
     // Load ModelData
-    cXmlElement* pModelDataElem = apRootElem->GetFirstElement("ModelData");
+    cXmlElement pModelDataElem = apRootElem->GetFirstElement("ModelData");
     if(pModelDataElem == NULL)
     {
         Error("Couldn't load element ModelData");
@@ -361,7 +361,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
 
     ////////////////////////////////////////
     // Load Mesh and create entity
-    cXmlElement *pMeshElem = NULL;
+    cXmlElement pMeshElem;
     {
         pMeshElem  = pModelDataElem->GetFirstElement("Mesh");
         if(pMeshElem == NULL)
@@ -407,7 +407,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
         cXmlNodeListIterator submeshIt = pMeshElem->GetChildIterator();
         while(submeshIt.HasNext())
         {
-            cXmlElement *pSubMeshElem = submeshIt.Next()->ToElement();
+            cXmlElement pSubMeshElem = submeshIt.Next();
 
             //////////////////////////
             // Load the sub entity
@@ -466,13 +466,13 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
 
     ////////////////////////////////////////
     // Animations
-    cXmlElement *pAnimationsElem  = pModelDataElem->GetFirstElement("Animations");
+    cXmlElement pAnimationsElem  = pModelDataElem->GetFirstElement("Animations");
     if(mbLoadAnimations && mpEntity && pAnimationsElem)
     {
         cXmlNodeListIterator animElemIt = pAnimationsElem->GetChildIterator();
         while(animElemIt.HasNext())
         {
-            cXmlElement *pAnimElem = animElemIt.Next()->ToElement();
+            cXmlElement pAnimElem = animElemIt.Next();
 
             tString sFile = pAnimElem->GetAttributeString("File");
             tString sName = pAnimElem->GetAttributeString("Name");
@@ -496,7 +496,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
                 cXmlNodeListIterator eventElemIt = pAnimElem->GetChildIterator();
                 while(eventElemIt.HasNext())
                 {
-                    cXmlElement *pEventElem = eventElemIt.Next()->ToElement();
+                    cXmlElement pEventElem = eventElemIt.Next();
 
                     cAnimationEvent *pEvent = pState->CreateEvent();
                     pEvent->mfTime = pEventElem->GetAttributeFloat("Time");
@@ -515,7 +515,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
         //List that contain light and billboard connections
         tEFL_LightBillboardConnectionList lstLightBillboardListConnections;
 
-        cXmlElement *pEntitiesElem  = pModelDataElem->GetFirstElement("Entities");
+        cXmlElement pEntitiesElem  = pModelDataElem->GetFirstElement("Entities");
         if(pEntitiesElem)
         {
             ////////////////////////
@@ -523,7 +523,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
             cXmlNodeListIterator entityIt = pEntitiesElem->GetChildIterator();
             while(entityIt.HasNext())
             {
-                cXmlElement *pEntityElem = entityIt.Next()->ToElement();
+                cXmlElement pEntityElem = entityIt.Next();
                 const tString& sEntityType = pEntityElem->GetValue();
                 iEntity3D *pEntity = NULL;
 
@@ -639,7 +639,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
     tNodeStateMap mapBoneStates;
     if(mpMesh->GetSkeleton())
     {
-        cXmlElement *pBonesElem  = pModelDataElem->GetFirstElement("Bones");
+        cXmlElement pBonesElem  = pModelDataElem->GetFirstElement("Bones");
         if(pBonesElem)
         {
             //////////////////////////
@@ -647,7 +647,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
             cXmlNodeListIterator boneIt = pBonesElem->GetChildIterator();
             while(boneIt.HasNext())
             {
-                cXmlElement *pBoneElem = boneIt.Next()->ToElement();
+                cXmlElement pBoneElem = boneIt.Next();
 
                 int lID = pBoneElem->GetAttributeInt("ID");
                 tString sName = pBoneElem->GetAttributeString("Name");
@@ -678,13 +678,13 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
 
     if(pPhysicsWorld)
     {
-        cXmlElement *pShapesElem  = pModelDataElem->GetFirstElement("Shapes");
+        cXmlElement pShapesElem  = pModelDataElem->GetFirstElement("Shapes");
         if(pShapesElem)
         {
             cXmlNodeListIterator shapeIt = pShapesElem->GetChildIterator();
             while(shapeIt.HasNext())
             {
-                cXmlElement *pBodyShapeElem = shapeIt.Next()->ToElement();
+                cXmlElement pBodyShapeElem = shapeIt.Next();
 
                 iCollideShape *pCollideShape = CreateCollideShape(pBodyShapeElem, pPhysicsWorld, mvScale);
                 if(pCollideShape == NULL)
@@ -707,7 +707,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
     {
         ////////////////////////
         //Iterate the bodies elements
-        cXmlElement *pBodiesElem  = pModelDataElem->GetFirstElement("Bodies");
+        cXmlElement pBodiesElem  = pModelDataElem->GetFirstElement("Bodies");
         if(pBodiesElem)
         {
             cXmlNodeListIterator bodyIt = pBodiesElem->GetChildIterator();
@@ -715,7 +715,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
             {
                 /////////////////////
                 // Init
-                cXmlElement *pBodyElem = bodyIt.Next()->ToElement();
+                cXmlElement pBodyElem = bodyIt.Next();
                 int lID = pBodyElem->GetAttributeInt("ID");
                 tString sBodyName = pBodyElem->GetAttributeString("Name");
 
@@ -765,7 +765,7 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
                 Error("Loading entity %s: Skeletons in mesh file (%ls) and .ent file (%ls) differ! Probably caused by .ent not being up to date with mesh\n",
                       asName.c_str(),
                       mpMesh->GetFullPath().c_str(),
-                      static_cast<iXmlDocument *>(apRootElem)->GetPath().c_str());
+                      asFullPath.c_str());
             }
             else
             {
@@ -843,13 +843,13 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
         ////////////////////////////////////////
         // Load Joints
     {
-        cXmlElement *JointsElem  = pModelDataElem->GetFirstElement("Joints");
+        cXmlElement JointsElem  = pModelDataElem->GetFirstElement("Joints");
         if(JointsElem)
         {
             cXmlNodeListIterator jointIt = JointsElem->GetChildIterator();
             while(jointIt.HasNext())
             {
-                cXmlElement *pJointElem = jointIt.Next()->ToElement();
+                cXmlElement pJointElem = jointIt.Next();
 
 
                 iPhysicsJoint *pJoint = CreateJoint(asName, pJointElem, pPhysicsWorld, setBodies, a_mtxTransform, mvScale);
@@ -963,11 +963,11 @@ void cEntityLoader_Object::AttachBoneToBody(iPhysicsBody *apParentBody, const cM
 
 //-----------------------------------------------------------------------
 
-void cEntityLoader_Object::LoadAndAttachChildren(    cXmlElement *apMainElem, iEntity3D *apEntityParent, cBoneState *apBoneStateParent,
+void cEntityLoader_Object::LoadAndAttachChildren(    cXmlElement apMainElem, iEntity3D *apEntityParent, cBoneState *apBoneStateParent,
         tEntity3DList& a_lstChildList, tNodeStateMap &a_mapBoneStates,
         bool abRemoveAttachedChild, bool abIsBody)
 {
-    cXmlElement *pChildrenElem  = apMainElem->GetFirstElement("Children");
+    cXmlElement pChildrenElem  = apMainElem->GetFirstElement("Children");
     if(pChildrenElem == NULL)
     {
         return;
@@ -988,7 +988,7 @@ void cEntityLoader_Object::LoadAndAttachChildren(    cXmlElement *apMainElem, iE
     cXmlNodeListIterator childIt = pChildrenElem->GetChildIterator();
     while(childIt.HasNext())
     {
-        cXmlElement *pChildElem = childIt.Next()->ToElement();
+        cXmlElement pChildElem = childIt.Next();
 
         int lID = pChildElem->GetAttributeInt("ID");
 
@@ -1094,7 +1094,7 @@ iLight *cEntityLoader_Object::GetLightFromName(const tString& asName)
 
 //-----------------------------------------------------------------------
 
-void cEntityLoader_Object::SetBodyProperties(iPhysicsBody *apBody, cXmlElement *apElem)
+void cEntityLoader_Object::SetBodyProperties(iPhysicsBody *apBody, cXmlElement apElem)
 {
     apBody->SetMatrix(GetMatrixFromVectors(    apElem->GetAttributeVector3f("WorldPos") * mvScale,
                       apElem->GetAttributeVector3f("Rotation"),
@@ -1132,7 +1132,7 @@ void cEntityLoader_Object::SetBodyProperties(iPhysicsBody *apBody, cXmlElement *
 
 //-----------------------------------------------------------------------
 
-void cEntityLoader_Object::SetJointProperties(iPhysicsJoint *pJoint, cXmlElement *apJointElem, cWorld *apWorld)
+void cEntityLoader_Object::SetJointProperties(iPhysicsJoint *pJoint, cXmlElement apJointElem, cWorld *apWorld)
 {
     tString t = apJointElem->GetAttributeString("MoveSound", "");
     pJoint->SetMoveSound(t);
@@ -1325,7 +1325,7 @@ static ePhysicsControllerEnd GetControllerEnd(const char* apString)
 
 
 void cEntityLoader_Object::LoadController(iPhysicsJoint* apJoint, iPhysicsWorld *apPhysicsWorld,
-        cXmlElement *apElem)
+        cXmlElement apElem)
 {
     //////////////////////////////
     // Get the properties
@@ -1411,9 +1411,9 @@ eAnimationEventType cEntityLoader_Object::GetAnimationEventType(const char* apSt
 
 //-----------------------------------------------------------------------
 
-void cEntityLoader_Object::LoadUserVariables(cXmlElement *apRootElem)
+void cEntityLoader_Object::LoadUserVariables(cXmlElement apRootElem)
 {
-    cXmlElement *pVarRootElem = apRootElem->GetFirstElement("UserDefinedVariables");
+    cXmlElement pVarRootElem = apRootElem->GetFirstElement("UserDefinedVariables");
     if(pVarRootElem == NULL)
     {
         Warning("Can not find a use variable root element!\n");

@@ -84,7 +84,7 @@ bool cParticleSystemData::LoadFromFile(const tWString &asFile)
         return false;
     }
 
-    bool bRet = LoadFromElement(pXmlDoc);
+    bool bRet = LoadFromElement(*pXmlDoc);
 
     hplDelete(pXmlDoc);
     return bRet;
@@ -114,7 +114,7 @@ bool cParticleSystemData::LoadFromFile(const tWString &asFile)
 
 //-----------------------------------------------------------------------
 
-bool cParticleSystemData::LoadFromElement(cXmlElement* apElement)
+bool cParticleSystemData::LoadFromElement(cXmlElement apElement)
 {
     if(apElement->GetValue() != "ParticleSystem")
     {
@@ -124,7 +124,7 @@ bool cParticleSystemData::LoadFromElement(cXmlElement* apElement)
     cXmlNodeListIterator it = apElement->GetChildIterator();
     while(it.HasNext())
     {
-        cXmlElement* pElem = it.Next()->ToElement();
+        cXmlElement pElem = it.Next();
         if(pElem->GetValue() != "ParticleEmitter")
         {
             continue;
@@ -136,7 +136,7 @@ bool cParticleSystemData::LoadFromElement(cXmlElement* apElement)
         mvEmitterData.push_back(pPE);
     }
 
-    /*cXmlElement *pEmitterElem = apElement->GetFirstElement("ParticleEmitter");
+    /*cXmlElement pEmitterElem = apElement->GetFirstElement("ParticleEmitter");
     for(; pEmitterElem != NULL; pEmitterElem = pEmitterElem->NextSiblingElement("ParticleEmitter"))
     {
         cParticleEmitterData_UserData *pPE = hplNew( cParticleEmitterData_UserData,("",

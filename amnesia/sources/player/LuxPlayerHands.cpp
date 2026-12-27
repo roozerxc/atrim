@@ -65,14 +65,14 @@ cLuxPlayerHandsLoader::cLuxPlayerHandsLoader(const tString& asName, cLuxPlayerHa
 
 //-----------------------------------------------------------------------
 
-void cLuxPlayerHandsLoader::BeforeLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars)
+void cLuxPlayerHandsLoader::BeforeLoad(cXmlElement apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars)
 {
 
 }
 
 //-----------------------------------------------------------------------
 
-void cLuxPlayerHandsLoader::AfterLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars)
+void cLuxPlayerHandsLoader::AfterLoad(cXmlElement apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars)
 {
     mpPlayerHands->mpHandsEntity = mpEntity;
     if(mpEntity)
@@ -643,7 +643,7 @@ iLuxHandObject *cLuxPlayerHands::LoadHandObject(const tString& asName)
     }
 
     // Main element
-    cXmlElement *pMainElem = pDoc->GetFirstElement("Main");
+    cXmlElement pMainElem = pDoc->GetFirstElement("Main");
     if(pMainElem == NULL)
     {
         Error("No main element found in hand object file '%s'\n", sFile.c_str());
@@ -652,7 +652,7 @@ iLuxHandObject *cLuxPlayerHands::LoadHandObject(const tString& asName)
     }
 
     // Settings element
-    cXmlElement *pSettingsElem = pDoc->GetFirstElement("Settings");
+    cXmlElement pSettingsElem = pDoc->GetFirstElement("Settings");
     if(pSettingsElem == NULL)
     {
         Error("No settings element found in hand object file '%s'\n", sFile.c_str());

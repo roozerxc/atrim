@@ -61,7 +61,7 @@ public:
 
     iParticleEmitter *Create(tString asName, cVector3f avSize);
 
-    void LoadFromElement(cXmlElement *apElement);
+    void LoadFromElement(cXmlElement apElement);
 
     bool CheckCollision(const cVector3f& avStart, const cVector3f &avEnd,
                         iPhysicsWorld *apPhysicsWorld,

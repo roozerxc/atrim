@@ -33,7 +33,7 @@ public:
 
     /////////////////////////////////////////////////
     // This method is a hack, just so everyone knows
-    cParticleSystem *CreatePS(const tString& asName, const tString& asDataName, cXmlElement* apElement, cVector3f avSize);
+    cParticleSystem *CreatePS(const tString& asName, const tString& asDataName, cXmlElement apElement, cVector3f avSize);
 
     void AddData(cParticleSystemData *apData);
 

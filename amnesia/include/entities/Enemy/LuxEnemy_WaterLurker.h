@@ -108,7 +108,7 @@ public:
     virtual ~cLuxEnemyLoader_WaterLurker() {}
 
     iLuxEnemy *CreateEnemy(const tString& asName, int alID, cLuxMap *apMap);
-    void LoadVariables(iLuxEnemy *apEnemy, cXmlElement *apRootElem);
+    void LoadVariables(iLuxEnemy *apEnemy, cXmlElement apRootElem);
     void LoadInstanceVariables(iLuxEnemy *apEnemy, cResourceVarsObject *apInstanceVars);
 };
 

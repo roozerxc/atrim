@@ -1251,7 +1251,7 @@ void cLuxPlayerFlashback::LoadAndPlayFlashbackFile(const tString& asFlashbackFil
         return;
     }
 
-    cXmlElement *pVoicesElem = pXmlDoc->GetFirstElement("Voices");
+    cXmlElement pVoicesElem = pXmlDoc->GetFirstElement("Voices");
     if(pVoicesElem == NULL)
     {
         Error("Could not find voice element in flashback file '%s'\n", sFile.c_str());
@@ -1262,7 +1262,7 @@ void cLuxPlayerFlashback::LoadAndPlayFlashbackFile(const tString& asFlashbackFil
     cXmlNodeListIterator it = pVoicesElem->GetChildIterator();
     while(it.HasNext())
     {
-        cXmlElement *pChildElem = it.Next()->ToElement();
+        cXmlElement pChildElem = it.Next();
 
         tString sVoiceFile = pChildElem->GetAttributeString("VoiceSound", "");
         tString sEffectFile = pChildElem->GetAttributeString("EffectSound", "");

@@ -61,7 +61,7 @@ cLuxHandObject_LightSource::~cLuxHandObject_LightSource()
 
 //-----------------------------------------------------------------------
 
-void cLuxHandObject_LightSource::LoadImplementedVars(cXmlElement *apVarsElem)
+void cLuxHandObject_LightSource::LoadImplementedVars(cXmlElement apVarsElem)
 {
     float fFadeInTime = apVarsElem->GetAttributeFloat("FadeInTime", 0);
     float fFadeOutTime = apVarsElem->GetAttributeFloat("FadeOutTime", 0);

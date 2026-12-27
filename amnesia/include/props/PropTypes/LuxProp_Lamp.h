@@ -175,7 +175,7 @@ public:
     virtual ~cLuxPropLoader_Lamp() {}
 
     iLuxProp *CreateProp(const tString& asName, int alID, cLuxMap *apMap);
-    void LoadVariables(iLuxProp *apProp, cXmlElement *apRootElem);
+    void LoadVariables(iLuxProp *apProp, cXmlElement apRootElem);
     void LoadInstanceVariables(iLuxProp *apProp, cResourceVarsObject *apInstanceVars);
 
 private:

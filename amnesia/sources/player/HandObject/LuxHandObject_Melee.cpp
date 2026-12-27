@@ -52,7 +52,7 @@ void cLuxHandObject_Melee::RenderTrans(cRendererCallbackFunctions* apFunctions)
 
 //-----------------------------------------------------------------------
 
-void cLuxHandObject_Melee::LoadImplementedVars(cXmlElement *apVarsElem)
+void cLuxHandObject_Melee::LoadImplementedVars(cXmlElement apVarsElem)
 {
     msHandsAnim_Swing = apVarsElem->GetAttributeString("HandsAnim_Swing", "");
     msHandsAnim_SwingCharge = apVarsElem->GetAttributeString("HandsAnim_SwingCharge", "");

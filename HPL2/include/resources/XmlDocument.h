@@ -5,96 +5,65 @@
 #include "graphics/GraphicsTypes.h"
 #include "math/MathTypes.h"
 
+#include "impl/pugixml/pugixml.hpp"
+
 namespace hpl
 {
 
 //-------------------------------------
 
-enum eXmlNodeType
-{
-    eXmlNodeType_Element,
+class cXmlNodeListIterator;
 
-    eXmlNodeType_LastEnum
-};
-
-//-------------------------------------
-
-class iXmlNode;
-class cXmlElement;
-
-typedef std::list<iXmlNode *> tXmlNodeList;
-typedef tXmlNodeList::iterator tXmlNodeListIt;
-
-typedef cSTLIterator<iXmlNode *, tXmlNodeList, tXmlNodeListIt> cXmlNodeListIterator;
-
-class iXmlNode
+/**
+ * Handle to an element in a parsed document. It reads and writes the pugixml tree
+ * directly, nothing is copied out of it, so pass it by value.
+ * Only valid as long as the iXmlDocument it came from.
+ *
+ * It is used like a pointer: "->" calls a method and an element that was not found
+ * tests as false / == NULL. Calling a getter on such an element gives the default.
+ */
+class cXmlElement
 {
 public:
-    iXmlNode(eXmlNodeType aType, iXmlNode *apParent, const tString& asValue);
-    virtual ~iXmlNode();
+    typedef void (*tUnspecifiedBool)(cXmlElement ***);
 
-    const tString &GetValue()
+    cXmlElement() {}
+    explicit cXmlElement(const pugi::xml_node& aNode) : mNode(aNode) {}
+
+    cXmlElement *operator->()
     {
-        return msValue;
+        return this;
+    }
+
+    //Not a plain bool, so an element can not be used as a number by mistake.
+    operator tUnspecifiedBool() const;
+
+    //By value: comparing a const char* with a string literal would compare pointers.
+    tString GetValue() const
+    {
+        return mNode.name();
     }
     void SetValue(const tString& asValue)
     {
-        msValue = asValue;
+        mNode.set_name(asValue.c_str());
     }
 
-    eXmlNodeType GetType()
-    {
-        return mType;
-    }
+    cXmlElement GetFirstElement() const;
+    cXmlElement GetFirstElement(const tString& asName) const;
+    cXmlElement CreateChildElement(const tString& asName = "");
 
-    iXmlNode *GetParent()
-    {
-        return mpParent;
-    }
+    cXmlNodeListIterator GetChildIterator() const;
 
-    cXmlElement *ToElement();
-    cXmlElement *GetFirstElement();
-    cXmlElement *GetFirstElement(const tString& asName);
-    cXmlElement *CreateChildElement(const tString& asName = "");
+    //NULL if the attribute does not exist
+    const char *GetAttribute(const tString& asName) const;
 
-    void AddChild(iXmlNode* apNode);
-    void DestroyChild(iXmlNode* apNode);
-
-    iXmlNode *GetFirstOfType(eXmlNodeType aType);
-    iXmlNode *GetFirstOfType(eXmlNodeType aType, const tString& asName);
-
-    cXmlNodeListIterator GetChildIterator();
-
-    void DestroyChildren();
-private:
-    eXmlNodeType mType;
-    tString msValue;
-
-    iXmlNode *mpParent;
-
-    tXmlNodeList mlstChildren;
-};
-
-//-------------------------------------
-
-typedef std::map<tString, tString> tAttributeMap;
-typedef tAttributeMap::iterator tAttributeMapIt;
-
-class cXmlElement : public iXmlNode
-{
-public:
-    cXmlElement(const tString& asName, iXmlNode* apParent);
-    virtual ~cXmlElement();
-
-    const char *GetAttribute(const tString& asName);
-
-    tString GetAttributeString(const tString& asName, const tString& asDefault = "");
-    float GetAttributeFloat(const tString& asName, float afDefault = 0);
-    int GetAttributeInt(const tString& asName, int alDefault = 0);
-    bool GetAttributeBool(const tString& asName, bool abDefault = false);
-    cVector2f GetAttributeVector2f(const tString& asName, const cVector2f& avDefault = 0);
-    cVector3f GetAttributeVector3f(const tString& asName, const cVector3f& avDefault = 0);
-    cColor GetAttributeColor(const tString& asName, const cColor& aDefault = cColor(0, 0));
+    tString GetAttributeString(const tString& asName, const tString& asDefault = "") const;
+    float GetAttributeFloat(const tString& asName, float afDefault = 0) const;
+    int GetAttributeInt(const tString& asName, int alDefault = 0) const;
+    bool GetAttributeBool(const tString& asName, bool abDefault = false) const;
+    cVector2f GetAttributeVector2f(const tString& asName, const cVector2f& avDefault = 0) const;
+    cVector3f GetAttributeVector3f(const tString& asName, const cVector3f& avDefault = 0) const;
+    cColor GetAttributeColor(const tString& asName, const cColor& aDefault = cColor(0, 0)) const;
 
     void SetAttribute(const tString& asName, const char* asVal);
 
@@ -106,22 +75,42 @@ public:
     void SetAttributeVector3f(const tString& asName, const cVector3f& avVal);
     void SetAttributeColor(const tString& asName, const cColor& aVal);
 
-
-    tAttributeMap *GetAttributeMap()
-    {
-        return &m_mapAttributes;
-    }
+protected:
+    pugi::xml_node mNode;
 
 private:
-    tAttributeMap m_mapAttributes;
+    pugi::xml_attribute FindAttribute(const tString& asName) const;
+
+    //Not implemented: would otherwise compile and compare the bool conversions.
+    bool operator==(const cXmlElement&) const;
+    bool operator!=(const cXmlElement&) const;
 };
 
 //-------------------------------------
 
+//Goes through the child elements, text is skipped.
+class cXmlNodeListIterator
+{
+public:
+    explicit cXmlNodeListIterator(const pugi::xml_node& aParent);
+
+    bool HasNext() const
+    {
+        return !mNext.empty();
+    }
+    cXmlElement Next();
+
+private:
+    pugi::xml_node mNext;
+};
+
+//-------------------------------------
+
+//The document is also the handle to its root element.
 class iXmlDocument : public cXmlElement
 {
 public:
-    iXmlDocument(const tString& asName);
+    iXmlDocument();
     virtual ~iXmlDocument();
 
     void SetPath(const tWString& asPath)
@@ -164,6 +153,10 @@ protected:
 private:
     virtual bool LoadDataFromFile(const tWString& asPath) = 0;
     virtual bool SaveDataToFile(const tWString& asPath) = 0;
+
+    //A copy would point into the tree of the original
+    iXmlDocument(const iXmlDocument&);
+    iXmlDocument& operator=(const iXmlDocument&);
 
     tWString msFile;
 

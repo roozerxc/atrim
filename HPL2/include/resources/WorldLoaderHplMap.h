@@ -115,22 +115,22 @@ public:
 private:
     static void ReportProgress(float afProgress);
     static void ReportProgressRange(float afStart, float afEnd, int alIndex, int alCount);
-    static int CountChildren(cXmlElement *apElement);
+    static int CountChildren(cXmlElement apElement);
 
     void LoadCacheFile(const tWString& asFile);
     void SaveCacheFile(const tWString& asFile);
 
-    void LoadFileIndicies(cXmlElement* apXmlContents);
+    void LoadFileIndicies(cXmlElement apXmlContents);
 
-    void LoadStaticObjects(cXmlElement* apXmlContents);
+    void LoadStaticObjects(cXmlElement apXmlContents);
     void BuildCombinedStaticMeshes(cRenderableContainer_BoxTree *apContainer);
-    void CreateStaticObjectEntity(    cXmlElement* apElement, tMeshEntityList& alstMeshEntities,
+    void CreateStaticObjectEntity(    cXmlElement apElement, tMeshEntityList& alstMeshEntities,
                                       cRenderableContainer_BoxTree *apContainer);
-    void CreatePrimitive(cXmlElement* apElement, tMeshEntityList& alstMeshEntities,
+    void CreatePrimitive(cXmlElement apElement, tMeshEntityList& alstMeshEntities,
                          cRenderableContainer_BoxTree *apContainer);
-    void CreateDecal(    cXmlElement* apElement, tMeshEntityList& alstMeshEntities,
+    void CreateDecal(    cXmlElement apElement, tMeshEntityList& alstMeshEntities,
                          cRenderableContainer_BoxTree *apDecalContainer);
-    void CreateStaticObjectCombo(cXmlElement* apElement, tMeshEntityList& alstMeshEntities,
+    void CreateStaticObjectCombo(cXmlElement apElement, tMeshEntityList& alstMeshEntities,
                                  cRenderableContainer_BoxTree *apDecalContainer);
 
     void IterateLeafNodesAndBuildMeshes(iRenderableContainerNode *apNode);
@@ -138,13 +138,13 @@ private:
     void CombineObjectsAndCreateMeshEntity(tRenderableVec &avObjects, int alFirstIdx, int alLastIdx);
     void CombineObjectsAndCreatePhysics(std::vector<cHplMapPhysicsObject> &avObjects, int alFirstIdx, int alLastIdx);
 
-    void LoadEntities(cXmlElement* apXmlContents);
-    void CreateLoadedEntity(cXmlElement* apElement, tEFL_LightBillboardConnectionList *apLightBillboardList);
+    void LoadEntities(cXmlElement apXmlContents);
+    void CreateLoadedEntity(cXmlElement apElement, tEFL_LightBillboardConnectionList *apLightBillboardList);
     void CreateSubMeshShapeBodies(cSubMeshEntity *apSubEnt, const cMatrixf &a_mtxTransform, const cVector3f& avScale);
     void CreateShapeBody(cHplMapShapeBody* apShapeBody);
 
-    void LoadEntity(const tString& asName, int alID, bool abActive, const cVector3f& avPos, const cVector3f& avRot, const cVector3f& avScale, cXmlElement* apElement);
-    void LoadArea(const tString& asName, int alID, bool abActive, const cVector3f& avPos, const cVector3f& avRot, const cVector3f& avScale, cXmlElement* apElement);
+    void LoadEntity(const tString& asName, int alID, bool abActive, const cVector3f& avPos, const cVector3f& avRot, const cVector3f& avScale, cXmlElement apElement);
+    void LoadArea(const tString& asName, int alID, bool abActive, const cVector3f& avPos, const cVector3f& avRot, const cVector3f& avScale, cXmlElement apElement);
 
     bool CheckTransformValidity(const tString& asName, const cVector3f& avPos, const cVector3f& avRot, const cVector3f& avScale);
 

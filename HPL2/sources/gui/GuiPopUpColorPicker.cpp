@@ -738,7 +738,7 @@ void cGuiPopUpColorPicker::SetUpdateColorCallback(void *apCallbackObject, tGuiCa
 
 //-------------------------------------------------------------------------------
 
-void cGuiPopUpColorPicker::LoadRecentColorList(cXmlElement* apElem)
+void cGuiPopUpColorPicker::LoadRecentColorList(cXmlElement apElem)
 {
     mlstRecentColors.clear();
     for(int i = 1; i <= 10; ++i)
@@ -748,7 +748,7 @@ void cGuiPopUpColorPicker::LoadRecentColorList(cXmlElement* apElem)
     }
 }
 
-void cGuiPopUpColorPicker::SaveRecentColorList(cXmlElement* apElem)
+void cGuiPopUpColorPicker::SaveRecentColorList(cXmlElement apElem)
 {
     int i = 1;
     tColorListIt it = mlstRecentColors.begin();

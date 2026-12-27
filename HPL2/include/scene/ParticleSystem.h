@@ -32,7 +32,7 @@ public:
     cParticleSystem *Create(tString asName, cVector3f avSize);
 
     bool LoadFromFile(const tWString &asFile);
-    bool LoadFromElement(cXmlElement* apElement);
+    bool LoadFromElement(cXmlElement apElement);
 
     void AddEmitterData(iParticleEmitterData *apData);
 

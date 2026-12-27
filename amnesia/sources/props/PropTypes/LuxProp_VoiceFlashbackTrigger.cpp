@@ -29,7 +29,7 @@ iLuxProp *cLuxPropLoader_VoiceFlashbackTrigger::CreateProp(const tString& asName
 
 //-----------------------------------------------------------------------
 
-void cLuxPropLoader_VoiceFlashbackTrigger::LoadVariables(iLuxProp *apProp, cXmlElement *apRootElem)
+void cLuxPropLoader_VoiceFlashbackTrigger::LoadVariables(iLuxProp *apProp, cXmlElement apRootElem)
 {
 }
 
