@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <shlwapi.h>
 #include <shlobj.h>
+#include <psapi.h>
 
 #include <stdio.h>
 #include <stdarg.h>
@@ -432,6 +433,68 @@ tWString cPlatform::GetFullFilePath(const tWString& asFilePath)
     int x = GetFullPathNameW(asFilePath.c_str(), 2048, sOutFilePath, NULL);
 
     return sOutFilePath;
+}
+
+//-----------------------------------------------------------------------
+
+bool cPlatform::GetMemoryUse(int &alUsedMB, int &alPeakMB, int &alLargestFreeMB)
+{
+    //Not in Windows 9x, so it can not be linked to
+    HMODULE hPsapi = LoadSystemLibrary(L"psapi.dll");
+    if(hPsapi == NULL)
+    {
+        return false;
+    }
+
+    typedef BOOL (WINAPI * GetProcessMemoryInfoFunc)(HANDLE, PPROCESS_MEMORY_COUNTERS, DWORD);
+    GetProcessMemoryInfoFunc pGetInfo = (GetProcessMemoryInfoFunc)GetProcAddress(hPsapi, "GetProcessMemoryInfo");
+
+    PROCESS_MEMORY_COUNTERS info;
+    memset(&info, 0, sizeof(info));
+    info.cb = sizeof(info);
+    bool bRet = pGetInfo && pGetInfo(GetCurrentProcess(), &info, sizeof(info));
+    FreeLibrary(hPsapi);
+    if(bRet == false)
+    {
+        return false;
+    }
+
+    //Go through the address space, a 32 bit program can lack a large block long before memory is full
+    SIZE_T lLargestFree = 0;
+    MEMORY_BASIC_INFORMATION region;
+    const char *pAddress = NULL;
+    while(VirtualQuery(pAddress, &region, sizeof(region)) == sizeof(region))
+    {
+        if(region.State == MEM_FREE && region.RegionSize > lLargestFree)
+        {
+            lLargestFree = region.RegionSize;
+        }
+
+        const char *pNext = (const char*)region.BaseAddress + region.RegionSize;
+        if(pNext <= pAddress)
+        {
+            break;
+        }
+        pAddress = pNext;
+    }
+
+    const SIZE_T lMB = 1024 * 1024;
+    alUsedMB = (int)(info.PagefileUsage / lMB);
+    alPeakMB = (int)(info.PeakPagefileUsage / lMB);
+    alLargestFreeMB = (int)(lLargestFree / lMB);
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+int cPlatform::GetPhysicalMemory()
+{
+    //The Ex version is not in Windows 9x
+    MEMORYSTATUS status;
+    memset(&status, 0, sizeof(status));
+    status.dwLength = sizeof(status);
+    GlobalMemoryStatus(&status);
+    return (int)(status.dwTotalPhys / (1024 * 1024));
 }
 
 //-----------------------------------------------------------------------

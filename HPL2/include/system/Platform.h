@@ -100,6 +100,18 @@ public:
      */
     static bool GetSecureRandomBytes(unsigned char *apData, size_t alSize);
 
+    /**
+     * Memory the game has reserved now and at most so far, and the largest block that could still be
+     * allocated, in MB. False if the system can not tell.
+     */
+    static bool GetMemoryUse(int &alUsedMB, int &alPeakMB, int &alLargestFreeMB);
+
+    /**
+     * Memory installed in the machine in MB, 0 if the system can not tell. A 32 bit game can get a lower
+     * number than there is when it is more than 2 GB.
+     */
+    static int GetPhysicalMemory();
+
 
     //////////////////////////////////////////////////////
     ////////// APPLICATION ///////////////////////////////

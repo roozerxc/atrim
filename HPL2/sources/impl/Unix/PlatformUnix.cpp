@@ -169,6 +169,28 @@ tWString cPlatform::GetFullFilePath(const tWString& asFilePath)
 
 //-----------------------------------------------------------------------
 
+bool cPlatform::GetMemoryUse(int &alUsedMB, int &alPeakMB, int &alLargestFreeMB)
+{
+    return false;
+}
+
+//-----------------------------------------------------------------------
+
+int cPlatform::GetPhysicalMemory()
+{
+#ifdef _SC_PHYS_PAGES
+    long lPages = sysconf(_SC_PHYS_PAGES);
+    long lPageSize = sysconf(_SC_PAGESIZE);
+    if(lPages > 0 && lPageSize > 0)
+    {
+        return (int)((double)lPages * (double)lPageSize / (1024.0 * 1024.0));
+    }
+#endif
+    return 0;
+}
+
+//-----------------------------------------------------------------------
+
 FILE *cPlatform::OpenFile(const tWString& asFileName, const tWString asMode)
 {
     return fopen(cString::To8Char(asFileName).c_str(), cString::To8Char(asMode).c_str());
