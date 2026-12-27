@@ -101,6 +101,25 @@ public:
     virtual int GetArraySize(eVertexBufferElement aElement) = 0;
 
     /**
+     * Frees the vertices and indices in system memory if the graphics card has its own copy of them.
+     * The buffer can be drawn as before and keeps its vertex and index count, but the arrays are gone
+     * (NULL) and it can not be changed or copied. Only for static buffers that nothing reads anymore.
+     * \return number of bytes that were freed
+     */
+    virtual size_t ReleaseSystemData()
+    {
+        return 0;
+    }
+    /**
+     * Gets the positions and indices back from the graphics card after ReleaseSystemData. Slow, for debugging.
+     * \return true if positions and indices are in system memory
+     */
+    virtual bool RestoreSystemPositions()
+    {
+        return true;
+    }
+
+    /**
      * Set the number of of elements to draw.
      * \param alNum If < 0, draw all indices.
      */

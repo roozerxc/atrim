@@ -496,6 +496,25 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     ReportProgress(0.99f);
 
     //////////////////////////////
+    // Free the geometry of the static objects in system memory, only the cache above needed it.
+    // The graphics card has its own copy and physics has separate shapes. Can be over 100 MB.
+    size_t lFreedBytes = 0;
+    for(tMeshEntityListIt it = mlstStaticMeshEntities.begin(); it != mlstStaticMeshEntities.end(); ++it)
+    {
+        cMesh *pMesh = (*it)->GetMesh();
+        for(int i = 0; i < pMesh->GetSubMeshNum(); ++i)
+        {
+            iVertexBuffer *pVtxBuffer = pMesh->GetSubMesh(i)->GetVertexBuffer();
+            if(pVtxBuffer)
+            {
+                lFreedBytes += pVtxBuffer->ReleaseSystemData();
+            }
+        }
+    }
+    //Not used after loading, and the world can delete the entities
+    mlstStaticMeshEntities.clear();
+
+    //////////////////////////////
     // Final clean up
     STLDeleteAll(mlstStaticShapeBodies);
 
@@ -514,6 +533,17 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     if(gbLogTiming)
     {
         Log("  Bodies created: %d\n", mlStaticMeshBodiesCreated);
+    }
+    if(gbLogTiming)
+    {
+        Log("  Map geometry freed from system memory: %d MB\n", (int)(lFreedBytes / (1024 * 1024)));
+
+        int lUsedMB, lPeakMB, lLargestFreeMB;
+        if(cPlatform::GetMemoryUse(lUsedMB, lPeakMB, lLargestFreeMB))
+        {
+            Log("  Memory: %d MB used, %d MB at most so far, largest free block %d MB, textures %d MB\n", lUsedMB, lPeakMB,
+                lLargestFreeMB, mpResources->GetTextureManager()->GetMemoryUsage() / (1024 * 1024));
+        }
     }
 
     cResources::EndMissingFileTracking(cString::To8Char(cString::GetFileNameW(asFile)));
@@ -1026,6 +1056,8 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
         cMeshEntity *pMeshEntity = mpCurrentWorld->CreateMeshEntity(sName, pMesh, true);
         pMeshEntity->SetRenderFlagBit(eRenderableFlag_ShadowCaster, bCastShadows);
         pMeshEntity->SetIsOccluder(bIOccluder);
+
+        mlstStaticMeshEntities.push_back(pMeshEntity);
     }
 
 

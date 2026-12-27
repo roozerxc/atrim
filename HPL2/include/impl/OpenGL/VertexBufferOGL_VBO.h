@@ -24,6 +24,9 @@ public:
     void Bind();
     void UnBind();
 
+    size_t ReleaseSystemData();
+    bool RestoreSystemPositions();
+
     static void InvalidateClientStateCache();
     void VerifyState();
 

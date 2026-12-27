@@ -24,6 +24,7 @@ public:
 
     void Reserve(size_t alSize);
     void Resize(size_t alSize);
+    void Free();
     void PushBack(const void *apData);
     size_t Size();
 
@@ -115,6 +116,10 @@ protected:
     tUIntVec mvIndexArray;
 
     bool mbHasShadowDouble;
+
+    //Size of the buffer when its data in system memory is released, else -1
+    int mlReleasedVtxNum;
+    int mlReleasedIdxNum;
 };
 
 };

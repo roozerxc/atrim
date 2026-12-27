@@ -2777,6 +2777,11 @@ bool cMath::CheckLineTriVertexBufferIntersection( const cVector3f& avLineStart, 
         const cMatrixf& a_mtxInvMeshMtx, iVertexBuffer *apVtxBuffer,
         cVector3f *apIntersectionPos, float *apT, int *apTriIndex, bool abSkipBackfacing)
 {
+    if(apVtxBuffer->RestoreSystemPositions() == false)
+    {
+        return false;
+    }
+
     return CheckLineTriMeshIntersection(avLineStart, avLineEnd,
                                         a_mtxInvMeshMtx,
                                         apVtxBuffer->GetIndices(), apVtxBuffer->GetIndexNum(),

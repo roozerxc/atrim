@@ -258,6 +258,12 @@ cVertexBufferOGL_VBO::~cVertexBufferOGL_VBO()
 
 void cVertexBufferOGL_VBO::UpdateData(tVertexElementFlag aTypes, bool abIndices)
 {
+    //There is nothing to upload anymore, keep what the graphics card has
+    if(mlReleasedVtxNum >= 0)
+    {
+        return;
+    }
+
     GLenum usageType = GL_STATIC_DRAW_ARB;
 
     if(mUsageType == eVertexBufferUsageType_Dynamic)
@@ -352,6 +358,96 @@ void cVertexBufferOGL_VBO::UpdateData(tVertexElementFlag aTypes, bool abIndices)
 
         BindElementBuffer(0);
     }
+}
+
+//-----------------------------------------------------------------------
+
+size_t cVertexBufferOGL_VBO::ReleaseSystemData()
+{
+    const int lVtxNum = GetVertexNum();
+    const int lIdxNum = GetIndexNum();
+    if(mUsageType != eVertexBufferUsageType_Static || mlReleasedVtxNum >= 0 || mbHasShadowDouble ||
+       mlInterleavedHandle == 0 || mlElementHandle == 0 || lVtxNum <= 0 || lIdxNum <= 0)
+    {
+        return 0;
+    }
+
+    size_t lBytes = mvIndexArray.size() * sizeof(unsigned int) + mvInterleavedShadow.size();
+    for(size_t i = 0; i < mvElementArrays.size(); ++i)
+    {
+        cVtxBufferGLElementArray *pElement = mvElementArrays[i];
+        lBytes += pElement->Size() * GetVertexFormatByteSize(pElement->mFormat);
+        pElement->Free();
+    }
+    tUIntVec().swap(mvIndexArray);
+    std::vector<char>().swap(mvInterleavedShadow);
+
+    mlReleasedVtxNum = lVtxNum;
+    mlReleasedIdxNum = lIdxNum;
+
+    return lBytes;
+}
+
+//-----------------------------------------------------------------------
+
+bool cVertexBufferOGL_VBO::RestoreSystemPositions()
+{
+    if(mlReleasedVtxNum < 0 || mvIndexArray.empty() == false)
+    {
+        return true;
+    }
+
+    const int lElement = mvElementArrayIndex[eVertexBufferElement_Position];
+    if(lElement < 0 || mvElementArrays[lElement]->mFormat != eVertexBufferElementFormat_Float)
+    {
+        return false;
+    }
+
+    //////////////////////////////////
+    //Positions
+    cVtxBufferGLElementArray *pElement = mvElementArrays[lElement];
+    const bool bNoW = mvElementPack[lElement] == eVertexPack_Float4To3;
+    const size_t lSrcBytes = GetVertexPackBytes(mvElementPack[lElement], pElement->mlElementNum * sizeof(float));
+
+    std::vector<char> vData((size_t)mlReleasedVtxNum * mlInterleavedStride);
+    glBindBufferARB(GL_ARRAY_BUFFER_ARB, mlInterleavedHandle);
+    glGetBufferSubDataARB(GL_ARRAY_BUFFER_ARB, 0, (GLsizeiptr)vData.size(), &vData[0]);
+    glBindBufferARB(GL_ARRAY_BUFFER_ARB, 0);
+
+    pElement->Resize((size_t)mlReleasedVtxNum * pElement->mlElementNum);
+    const char *pSrc = &vData[0] + mvElementOffsets[lElement];
+    float *pDst = (float*)pElement->GetArrayPtr();
+    for(int i = 0; i < mlReleasedVtxNum; ++i)
+    {
+        memcpy(pDst, pSrc, lSrcBytes);
+        if(bNoW)
+        {
+            pDst[3] = 1.0f;
+        }
+        pSrc += mlInterleavedStride;
+        pDst += pElement->mlElementNum;
+    }
+
+    //////////////////////////////////
+    //Indices
+    mvIndexArray.resize(mlReleasedIdxNum);
+    BindElementBuffer(mlElementHandle);
+    if(mbUse16BitIndices)
+    {
+        std::vector<unsigned short> vShortIndices(mlReleasedIdxNum);
+        glGetBufferSubDataARB(GL_ELEMENT_ARRAY_BUFFER_ARB, 0, (GLsizeiptr)(vShortIndices.size() * sizeof(unsigned short)), &vShortIndices[0]);
+        for(size_t i = 0; i < vShortIndices.size(); ++i)
+        {
+            mvIndexArray[i] = vShortIndices[i];
+        }
+    }
+    else
+    {
+        glGetBufferSubDataARB(GL_ELEMENT_ARRAY_BUFFER_ARB, 0, (GLsizeiptr)(mvIndexArray.size() * sizeof(unsigned int)), &mvIndexArray[0]);
+    }
+    BindElementBuffer(0);
+
+    return true;
 }
 
 //-----------------------------------------------------------------------
@@ -663,6 +759,11 @@ void cVertexBufferOGL_VBO::PackAllElements(std::vector<char> &avDst)
 
 void cVertexBufferOGL_VBO::CompileSpecific()
 {
+    if(mlReleasedVtxNum >= 0)
+    {
+        return;
+    }
+
     GLenum usageType = GL_STATIC_DRAW_ARB;
 
     if(mUsageType == eVertexBufferUsageType_Dynamic)

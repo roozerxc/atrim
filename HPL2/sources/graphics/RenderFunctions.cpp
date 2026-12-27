@@ -1102,6 +1102,11 @@ void iRenderFunctions::DrawCurrent(eVertexBufferDrawType aDrawType)
 
 void iRenderFunctions::DrawWireFrame(iVertexBuffer *apVtxBuffer, const cColor &aColor)
 {
+    if(apVtxBuffer->RestoreSystemPositions() == false)
+    {
+        return;
+    }
+
     ///////////////////////////////////////
     //Set up variables
     int lIndexNum = apVtxBuffer->GetElementNum();

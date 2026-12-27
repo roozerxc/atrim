@@ -182,6 +182,22 @@ void cVtxBufferGLElementArray::Resize(size_t alSize)
         break;
     }
 }
+void cVtxBufferGLElementArray::Free()
+{
+    //clear() keeps the memory, swapping with an empty vector does not
+    switch(mFormat)
+    {
+    case eVertexBufferElementFormat_Float:
+        tFloatVec().swap(*mpFloatArray);
+        break;
+    case eVertexBufferElementFormat_Int:
+        tIntVec().swap(*mpIntArray);
+        break;
+    case eVertexBufferElementFormat_Byte:
+        tByteVec().swap(*mpByteArray);
+        break;
+    }
+}
 void cVtxBufferGLElementArray::PushBack(const void *apData)
 {
     switch(mFormat)
@@ -246,6 +262,8 @@ iVertexBufferOpenGL::iVertexBufferOpenGL(    iLowLevelGraphics* apLowLevelGraphi
     }
 
     mbHasShadowDouble = false;
+    mlReleasedVtxNum = -1;
+    mlReleasedIdxNum = -1;
 
     mpLowLevelGraphics = apLowLevelGraphics;
 
@@ -741,6 +759,10 @@ iVertexBuffer *iVertexBufferOpenGL::CreateCopy(    eVertexBufferType aType, eVer
     {
         alVtxToCopy = mVertexFlags;
     }
+    if(mlReleasedVtxNum >= 0)
+    {
+        Error("Vertex buffer %d is copied after its data in system memory was released, the copy is empty!\n", this);
+    }
 
     iVertexBufferOpenGL *pVtxBuff;
     if(mpLowLevelGraphics->GetCaps(eGraphicCaps_VertexBufferObject) && aType == eVertexBufferType_Hardware)
@@ -776,14 +798,14 @@ iVertexBuffer *iVertexBufferOpenGL::CreateCopy(    eVertexBufferType aType, eVer
     }
 
     //Copy indices to the new buffer
-    pVtxBuff->ResizeIndices(GetIndexNum());
-    if(GetIndexNum() > 0)
+    pVtxBuff->ResizeIndices((int)mvIndexArray.size());
+    if(mvIndexArray.empty() == false)
     {
         unsigned int *pSrcIdx = GetIndices();
         unsigned int *pDstIdx = pVtxBuff->GetIndices();
         if(pSrcIdx && pDstIdx)
         {
-            memcpy(pDstIdx, pSrcIdx, GetIndexNum() * sizeof(unsigned int));
+            memcpy(pDstIdx, pSrcIdx, mvIndexArray.size() * sizeof(unsigned int));
         }
     }
 
@@ -799,6 +821,11 @@ iVertexBuffer *iVertexBufferOpenGL::CreateCopy(    eVertexBufferType aType, eVer
 
 int iVertexBufferOpenGL::GetVertexNum()
 {
+    if(mlReleasedVtxNum >= 0)
+    {
+        return mlReleasedVtxNum;
+    }
+
     cVtxBufferGLElementArray *pPosElement = GetElementArray(eVertexBufferElement_Position);
     if(pPosElement == NULL || pPosElement->mlElementNum <= 0)
     {
@@ -822,6 +849,11 @@ int iVertexBufferOpenGL::GetVertexNum()
 
 int iVertexBufferOpenGL::GetIndexNum()
 {
+    if(mlReleasedIdxNum >= 0)
+    {
+        return mlReleasedIdxNum;
+    }
+
     return (int)mvIndexArray.size();
 }
 
