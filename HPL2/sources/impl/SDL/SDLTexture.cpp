@@ -830,7 +830,27 @@ bool cSDLTexture::CreateTexture(    int alTextureHandle,
     // cannot do with compressed textures unless they have custom mipmaps
     unsigned char *pResizeData = NULL;
     int lResizeDataSize = 0;
-    if(    mlSizeDownScaleLevel > 0 && abCheckForResize &&
+    int lDownScaleLevel = (int)mlSizeDownScaleLevel;
+
+    //Older cards can not load the largest textures (over 2048 on a Radeon 9550), use a smaller size then
+    GLint lMaxSize = 0;
+    if(mType == eTextureType_2D)
+    {
+        glGetIntegerv(GL_MAX_TEXTURE_SIZE, &lMaxSize);
+    }
+    else if(mType == eTextureType_CubeMap)
+    {
+        glGetIntegerv(GL_MAX_CUBE_MAP_TEXTURE_SIZE_ARB, &lMaxSize);
+    }
+    if(lMaxSize > 0)
+    {
+        while((avSize.x >> lDownScaleLevel) > lMaxSize || (avSize.y >> lDownScaleLevel) > lMaxSize)
+        {
+            ++lDownScaleLevel;
+        }
+    }
+
+    if(    lDownScaleLevel > 0 && abCheckForResize &&
             (mbIsCompressed == false || alNumOfMipMaps > 1) &&
             PixelFormatIsDepth(aPixelFormat) == false)
     {
@@ -838,13 +858,13 @@ bool cSDLTexture::CreateTexture(    int alTextureHandle,
         //Resize by using a higher level mipmap as start
         if(alNumOfMipMaps > 1)
         {
-            if(alNumOfMipMaps - 1 < (int)mlSizeDownScaleLevel)
+            if(alNumOfMipMaps - 1 < lDownScaleLevel)
             {
                 lStartMipMapLevel = alNumOfMipMaps - 1;
             }
             else
             {
-                lStartMipMapLevel = (int)mlSizeDownScaleLevel;
+                lStartMipMapLevel = lDownScaleLevel;
             }
 
             //Change the size
@@ -872,7 +892,7 @@ bool cSDLTexture::CreateTexture(    int alTextureHandle,
         {
             //Shrink the size as much as possible until minimum is reached
             cVector3l vNewSize = mvSize;
-            for(int i = 0; i < (int)mlSizeDownScaleLevel; ++i)
+            for(int i = 0; i < lDownScaleLevel; ++i)
             {
                 vNewSize.x >>= 1;
                 vNewSize.y >>= 1;
@@ -980,7 +1000,12 @@ bool cSDLTexture::CreateTexture(    int alTextureHandle,
     if(bRet == false)
     {
         glDisable(GLTarget);
-        Error("Could not create GL texture %s\n", msName.c_str());
+        if(pResizeData)
+        {
+            hplDeleteArray(pResizeData);
+        }
+        Error("Could not create GL texture %s (size %dx%d, the graphics card allows up to %d)\n",
+              msName.c_str(), mvSize.x, mvSize.y, (int)lMaxSize);
         return false;
     }
 

@@ -616,6 +616,9 @@ void cLowLevelGraphicsSDL::SetupGL()
     Log("  Vendor: %s\n", glGetString(GL_VENDOR));
     Log("  Renderer: %s\n", glGetString(GL_RENDERER));
     Log("  Version: %s\n", glGetString(GL_VERSION));
+    GLint lMaxTextureSize = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &lMaxTextureSize);
+    Log("  Max texture size: %d\n", (int)lMaxTextureSize);
     Log("  Max texture image units: %d\n", GetCaps(eGraphicCaps_MaxTextureImageUnits));
     Log("  Max texture coord units: %d\n", GetCaps(eGraphicCaps_MaxTextureCoordUnits));
     Log("  Max user clip planes: %d\n", GetCaps(eGraphicCaps_MaxUserClipPlanes));
