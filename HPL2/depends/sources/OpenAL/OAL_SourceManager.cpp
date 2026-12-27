@@ -5,6 +5,7 @@
 
 #include "system/MemoryManager.h"
 #include "system/LowLevelSystem.h"
+#include "system/String.h"
 #include "system/Platform.h"
 #include "system/FrameProfiler.h"
 
@@ -423,87 +424,77 @@ void cOAL_SourceManager::UpdateStreaming()
 
 cOAL_Source* cOAL_SourceManager::GetAvailableSource ( unsigned int alPriority, int alNumOfVoices )
 {
-	cOAL_Source* pSource;
-	int lSourceHandle = -1;
-	int lLowestPrioSource = -1;
-	unsigned int lLowestPrio = alPriority;
-	unsigned int lPriority;
-	
-	bool bFreeSourceFound = false;
-	eOAL_SourceStatus status;
-
 	///////////////////////
 	// Debug stuff:
 	if(!mbManageVoices)
 		alNumOfVoices = 1;
-	
-	////////////////////
-	//If number of available voices, are less than the number wanted voices, 
-	//then need to try and get voices from already active ones.
-	//Loop through and inactivate voices until the number wanted is available.
-	while(mlAvailableVoices < alNumOfVoices)
-	{
-		lLowestPrioSource = -1;
 
-		//////////////////////
-		// Find the voice with the lowest priority
+	////////////////////
+	// If there are fewer voices available than wanted, sounds with a lower priority have to be stopped.
+	// First check that this gives enough voices, so that no sound is stopped for nothing.
+	if(mlAvailableVoices < alNumOfVoices)
+	{
+		int lVoices = mlAvailableVoices;
 		for(int i=0; i<(int)mvSources.size(); ++i )
 		{
-			pSource = mvSources[i];
+			cOAL_Source* pSource = mvSources[i];
 			pSource->Lock();
-				lPriority = pSource->GetPriority();
+				// Sources without data use no voices
+				if(pSource->GetAudioData() && pSource->GetPriority() < alPriority)
+					lVoices += mbManageVoices ? pSource->GetAudioData()->GetChannels() : 1;
 			pSource->Unlock();
-			
-			if(lPriority < lLowestPrio)
+		}
+		if(lVoices < alNumOfVoices)
+			return NULL;
+	}
+
+	////////////////////
+	// Stop the sound with the lowest priority until the number of voices wanted is available.
+	while(mlAvailableVoices < alNumOfVoices)
+	{
+		cOAL_Source* pLowestPrioSource = NULL;
+		unsigned int lLowestPrio = alPriority;
+		for(int i=0; i<(int)mvSources.size(); ++i )
+		{
+			cOAL_Source* pSource = mvSources[i];
+			pSource->Lock();
+				if(pSource->GetAudioData() && pSource->GetPriority() < lLowestPrio)
+				{
+					lLowestPrio = pSource->GetPriority();
+					pLowestPrioSource = pSource;
+				}
+			pSource->Unlock();
+		}
+		if(pLowestPrioSource == NULL)
+			return NULL;
+
+		pLowestPrioSource->Lock();
+			// Silent sounds (out of range) are not missed, so only tell about the others
+			if(pLowestPrioSource->GetGain() > 0.01f && pLowestPrioSource->GetSourceStatus() != eOAL_SourceStatus_Free)
 			{
-				lLowestPrio = lPriority;
-				lLowestPrioSource = i;
+				hpl::Warning("Stopped sound '%s' (priority %u), all voices of the sound card are used!\n",
+							 hpl::cString::To8Char(pLowestPrioSource->GetAudioData()->GetFilename()).c_str(), lLowestPrio);
 			}
-		}
-		//////////////////////
-		// Found a source, stop it.
-		if(lLowestPrioSource != -1)
-		{
-			pSource = mvSources[lLowestPrioSource];
-			pSource->Lock();
-				pSource->Stop();
-				pSource->IncRefCount(); //Do this to make sure the source is invalidated!
-			pSource->Unlock();
-		}
-		//////////////////////
-		// No source found, leave loop
-		else
-		{
-			break;
-		}
+			pLowestPrioSource->Stop();
+			pLowestPrioSource->IncRefCount(); //Do this to make sure the source is invalidated!
+		pLowestPrioSource->Unlock();
 	}
 
 	//////////////////////
-	// If there are voices available, get one to use
-	if(mlAvailableVoices >= alNumOfVoices)
+	// There are voices available, get a source to use
+	for(int i=0; i<(int)mvSources.size(); ++i )
 	{
-		for(int i=0; i<(int)mvSources.size(); ++i )
-		{
-			pSource = mvSources[i];
-			
-			pSource->Lock();
-				status = pSource->GetSourceStatus();
-			pSource->Unlock();
+		cOAL_Source* pSource = mvSources[i];
 
-			if(status == eOAL_SourceStatus_Free) 
-			{
-				lSourceHandle = i;
-				break;
-			}
-		}
+		pSource->Lock();
+			eOAL_SourceStatus status = pSource->GetSourceStatus();
+		pSource->Unlock();
+
+		if(status == eOAL_SourceStatus_Free)
+			return pSource;
 	}
 
-	////////////////////////////
-	// Return source
-	if(lSourceHandle != -1)
-		return mvSources[lSourceHandle];
-	else
-		return NULL;
+	return NULL;
 }
 
 //-----------------------------------------------------------------------------------

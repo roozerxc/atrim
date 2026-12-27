@@ -21,6 +21,12 @@
 namespace hpl
 {
 
+//When all voices of the sound card are used, a new sound takes the voice of a sound with a lower priority.
+//Close to the player. Sounds that are not placed in the world count as close too.
+static const int kSoundPriority_Close = 100;
+//Voices and other streams for the player, never stopped for a sound effect.
+static const int kSoundPriority_Highest = 255;
+
 //////////////////////////////////////////////////////////////////////////
 // RAY CALLBACK
 //////////////////////////////////////////////////////////////////////////
@@ -352,7 +358,7 @@ void cSoundEntry::Update3DSpecifics(double adFixedDelta)
     if(fSqrDist < mpSound->GetMinDistance() * mpSound->GetMinDistance())
     {
         //Set high priority
-        mpSound->SetPriority(100);
+        mpSound->SetPriority(kSoundPriority_Close);
         fDistVolumeMul = 1.0f;
     }
     else
@@ -576,7 +582,9 @@ cSoundEntry *cSoundHandler::Play(    const tString& asName, bool abLoop, float a
 
     /////////////////////////////////
     //Calculate priority
-    int lDistPrio = 0;
+    //A sound that follows the listener gets the close priority in the first update of the entry, but it needs it
+    //already here or it is refused when all voices are used.
+    int lDistPrio = (ab3D && abRelative) ? kSoundPriority_Close : 0;
     if(ab3D && abRelative == false)
     {
         float fDist = cMath::Vector3Dist(avPos, mpLowLevelSound->GetListenerPosition());
@@ -590,7 +598,7 @@ cSoundEntry *cSoundHandler::Play(    const tString& asName, bool abLoop, float a
         }
         else
         {
-            lDistPrio = 100;
+            lDistPrio = kSoundPriority_Close;
         }
     }
 
@@ -627,7 +635,7 @@ cSoundEntry *cSoundHandler::Play(    const tString& asName, bool abLoop, float a
     pSound->SetMinDistance(afMinDist);
     pSound->SetMaxDistance(afMaxDist);
     pSound->Set3D(ab3D);
-    if(ab3D && abRelative == false)
+    if(ab3D)
     {
         pSound->SetPriority(lDistPrio);
         pSound->SetPriorityModifier(alPriorityModifier);
@@ -718,14 +726,14 @@ cSoundEntry *cSoundHandler::Play3D(    const tString& asName, bool abLoop, float
 
 cSoundEntry *cSoundHandler::PlayGui(const tString& asName, bool abLoop, float afVolume, const cVector3f& avPos, eSoundEntryType aEntryType, bool *apNotEnoughChannels)
 {
-    return Play(asName, abLoop, afVolume, avPos, 1.0f, 1000.0f, aEntryType, true, false, 0, false, apNotEnoughChannels);
+    return Play(asName, abLoop, afVolume, avPos, 1.0f, 1000.0f, aEntryType, true, false, kSoundPriority_Close, false, apNotEnoughChannels);
 }
 
 //-----------------------------------------------------------------------
 
 cSoundEntry *cSoundHandler::PlayGuiStream(const tString& asFileName, bool abLoop, float afVolume, const cVector3f& avPos, eSoundEntryType aEntryType, bool *apNotEnoughChannels)
 {
-    return Play(asFileName, abLoop, afVolume, avPos, 1.0f, 1000.0f, aEntryType, true, false, 0, true, apNotEnoughChannels);
+    return Play(asFileName, abLoop, afVolume, avPos, 1.0f, 1000.0f, aEntryType, true, false, kSoundPriority_Highest, true, apNotEnoughChannels);
 }
 
 
@@ -1127,7 +1135,13 @@ iSoundChannel *cSoundHandler::CreateChannel(const tString& asName, int alPriorit
     iSoundChannel* pSound = NULL;
     {
         HPL_PROFILE_SCOPE("SoundChannel");
-        pSound = pData->CreateChannel(alPriority);
+        //Limited as in iSoundChannel::SetPriority, a sound effect must not stop the music (priority 256)
+        int lPriority = alPriority < 0 ? 0 : alPriority;
+        if(lPriority > kSoundPriority_Highest)
+        {
+            lPriority = kSoundPriority_Highest;
+        }
+        pSound = pData->CreateChannel(lPriority);
     }
     if(pSound == NULL)
     {
