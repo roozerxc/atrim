@@ -745,11 +745,11 @@ iVertexBuffer *iVertexBufferOpenGL::CreateCopy(    eVertexBufferType aType, eVer
     iVertexBufferOpenGL *pVtxBuff;
     if(mpLowLevelGraphics->GetCaps(eGraphicCaps_VertexBufferObject) && aType == eVertexBufferType_Hardware)
     {
-        pVtxBuff = hplNew( cVertexBufferOGL_VBO, (mpLowLevelGraphics, mDrawType, aUsageType, GetIndexNum(), GetVertexNum()) );
+        pVtxBuff = hplNew( cVertexBufferOGL_VBO, (mpLowLevelGraphics, mDrawType, aUsageType, GetVertexNum(), GetIndexNum()) );
     }
     else
     {
-        pVtxBuff = hplNew( cVertexBufferOGL_Array, (mpLowLevelGraphics, mDrawType, aUsageType, GetIndexNum(), GetVertexNum()) );
+        pVtxBuff = hplNew( cVertexBufferOGL_Array, (mpLowLevelGraphics, mDrawType, aUsageType, GetVertexNum(), GetIndexNum()) );
     }
 
     //Copy the vertices to the new buffer.
