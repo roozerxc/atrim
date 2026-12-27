@@ -294,7 +294,7 @@ private:
 typedef std::map<tString, cSerializeSavedClass> tSerializeSavedClassMap;
 typedef tSerializeSavedClassMap::iterator tSerializeSavedClassMapIt;
 
-typedef std::list<cSerializeSavedClass *> tSerializeSavedClassList;
+typedef std::vector<cSerializeSavedClass *> tSerializeSavedClassList;
 typedef tSerializeSavedClassList::iterator tSerializeSavedClassListIt;
 
 class cSerializeClass

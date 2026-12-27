@@ -71,9 +71,9 @@ void iPhysicsWorld::Update(double adFixedDelta)
     ////////////////////////////////////
     //Update character bodies
     START_TIMING(PhysicsCharacters)
-    for(tCharacterBodyListIt CharIt = mlstCharBodies.begin(); CharIt != mlstCharBodies.end(); ++CharIt)
+    for(size_t i = 0; i < mlstCharBodies.size(); ++i)
     {
-        iCharacterBody *pBody = *CharIt;
+        iCharacterBody *pBody = mlstCharBodies[i];
 
         pBody->Update(adFixedDelta);
     }
@@ -116,24 +116,25 @@ void iPhysicsWorld::Update(double adFixedDelta)
 
     ////////////////////////////////////
     //Update the joints after simulation.
-    for(tPhysicsJointListIt JointIt = mlstJoints.begin(); JointIt != mlstJoints.end(); )
+    //Index, since the joint callbacks may add to the list.
+    for(size_t i = 0; i < mlstJoints.size(); )
     {
-        iPhysicsJoint *pJoint = *JointIt;
+        iPhysicsJoint *pJoint = mlstJoints[i];
 
         if(pJoint->OnPhysicsUpdate() == false)
         {
-            ++JointIt;
+            ++i;
             continue;
         }
 
         if(pJoint->CheckBreakage())
         {
-            JointIt = mlstJoints.erase(JointIt);
+            STLFindAndRemove(mlstJoints, pJoint);
             hplDelete(pJoint);
         }
         else
         {
-            ++JointIt;
+            ++i;
         }
     }
     ////////////////////////////////////
@@ -185,7 +186,8 @@ void iPhysicsWorld::DestroyBody(iPhysicsBody* apBody)
         {
             pBody->Destroy();
             hplDelete(pBody);
-            mlstBodies.erase(it);
+            //The iterator may no longer be valid
+            STLFindAndRemove(mlstBodies, apBody);
             return;
         }
     }
@@ -361,7 +363,13 @@ void iPhysicsWorld::DestroyAll()
 
     STLDeleteAll(mlstRopes);
 
-    STLDeleteAll(mlstShapes);
+    //A compound shape removes its sub shapes from the list when deleted.
+    while(mlstShapes.empty() == false)
+    {
+        iCollideShape *pShape = mlstShapes.back();
+        mlstShapes.pop_back();
+        hplDelete(pShape);
+    }
     STLDeleteAll(mlstJoints);
     STLDeleteAll(mlstControllers);
     STLMapDeleteAll(m_mapMaterials);

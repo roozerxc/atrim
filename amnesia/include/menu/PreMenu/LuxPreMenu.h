@@ -41,7 +41,7 @@ public:
 
 //----------------------------------------------
 
-typedef std::list<cLuxPreMenuTextElement *>    tPreMenuTextList;
+typedef std::vector<cLuxPreMenuTextElement *>    tPreMenuTextList;
 typedef tPreMenuTextList::iterator            tPreMenuTextListIt;
 
 //----------------------------------------------

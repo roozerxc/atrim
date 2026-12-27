@@ -149,10 +149,10 @@ void iLuxCollideCallbackContainer::CheckCollisionCallback(const tString& asName,
     mbUpdatingCollideCallbacks = true;
 
     /////////////////////
-    //Iterate the collide callbacks
-    for(tLuxCollideCallbackListIt it = mlstCollideCallbacks.begin(); it != mlstCollideCallbacks.end(); ++it)
+    //Iterate the collide callbacks (by index, since the script may add callbacks)
+    for(size_t i = 0; i < mlstCollideCallbacks.size(); ++i)
     {
-        cLuxCollideCallback *pCallback = *it;
+        cLuxCollideCallback *pCallback = mlstCollideCallbacks[i];
         iLuxEntity *pEntity = pCallback->mpCollideEntity;
         bool bCollide = false;
 

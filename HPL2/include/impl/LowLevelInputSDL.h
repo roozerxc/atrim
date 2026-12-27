@@ -45,7 +45,7 @@ public:
     bool isQuitMessagePosted();
     void resetQuitMessagePosted();
 public:
-    std::list<SDL_Event> mlstEvents;
+    std::vector<SDL_Event> mlstEvents;
 #if USE_GAMEPAD
     int mlConnectedDevices;
     bool mbDirtyGamepads;

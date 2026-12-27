@@ -524,10 +524,9 @@ void cSoundEntity::UpdateLogic(double adFixedDelta)
                 mbPrioRemove = false;
 
                 //Call the callbacks that the sound has started.
-                tSoundEntityGlobalCallbackListIt it = mlstGobalCallbacks.begin();
-                for(; it != mlstGobalCallbacks.end(); ++it)
+                for(size_t i = 0; i < mlstGobalCallbacks.size(); ++i)
                 {
-                    iSoundEntityGlobalCallback *pCallback = *it;
+                    iSoundEntityGlobalCallback *pCallback = mlstGobalCallbacks[i];
                     pCallback->OnStart(this);
                 }
             }

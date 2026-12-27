@@ -33,12 +33,12 @@ private:
     void ClearKeyList();
     eKey AsciiToKey(int alChar);
 
-    void AddKeyToList(int alSDLMod, eKey aKey, int alUnicode, std::list<cKeyPress> &alstKeys);
+    void AddKeyToList(int alSDLMod, eKey aKey, int alUnicode, std::vector<cKeyPress> &alstKeys);
 
     std::vector<bool> mvKeyArray;
     std::vector<eKey> mvWorldKeyMap;
-    std::list<cKeyPress> mlstKeysPressed;
-    std::list<cKeyPress> mlstKeysReleased;
+    std::vector<cKeyPress> mlstKeysPressed;
+    std::vector<cKeyPress> mlstKeysReleased;
 
     cLowLevelInputSDL *mpLowLevelInputSDL;
 };

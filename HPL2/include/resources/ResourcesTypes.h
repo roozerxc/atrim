@@ -45,17 +45,17 @@ public:
     int msBillboardID;
 };
 
-typedef std::list<cEFL_LightBillboardConnection> tEFL_LightBillboardConnectionList;
+typedef std::vector<cEFL_LightBillboardConnection> tEFL_LightBillboardConnectionList;
 typedef tEFL_LightBillboardConnectionList::iterator tEFL_LightBillboardConnectionListIt;
 
 //-------------------------------------------------------
 class iXmlDocument;
 class cBinaryBuffer;
 
-typedef std::list<iXmlDocument *> tXmlDocumentList;
+typedef std::vector<iXmlDocument *> tXmlDocumentList;
 typedef tXmlDocumentList::iterator tXmlDocumentListIt;
 
-typedef std::list<cBinaryBuffer *> tBinaryBufferList;
+typedef std::vector<cBinaryBuffer *> tBinaryBufferList;
 typedef tBinaryBufferList::iterator tBinaryBufferListIt;
 
 //-------------------------------------------------------

@@ -725,7 +725,7 @@ class iRenderable;
 typedef std::vector<iRenderable *> tRenderableVec;
 typedef tRenderableVec::iterator tRenderableVecIt;
 
-typedef std::list<iRenderable *> tRenderableList;
+typedef std::vector<iRenderable *> tRenderableList;
 typedef tRenderableList::iterator tRenderableListIt;
 
 typedef std::set<iRenderable *> tRenderableSet;
@@ -780,7 +780,7 @@ public:
     cColor col;
 };
 
-typedef std::list<cVertex> tVertexList;
+typedef std::vector<cVertex> tVertexList;
 typedef tVertexList::iterator tVertexListIt;
 
 typedef std::vector<cVertex> tVertexVec;
@@ -845,10 +845,10 @@ public:
 class iGpuShader;
 class iGpuProgram;
 
-typedef std::list<iGpuShader *> tGpuShaderList;
+typedef std::vector<iGpuShader *> tGpuShaderList;
 typedef tGpuShaderList::iterator tGpuShaderListIt;
 
-typedef std::list<iGpuProgram *> tGpuProgramList;
+typedef std::vector<iGpuProgram *> tGpuProgramList;
 typedef tGpuProgramList::iterator tGpuProgramListIt;
 
 //---------------------------------------
@@ -862,7 +862,7 @@ typedef tBoneStateVec::iterator tBoneStateVecIt;
 typedef std::vector<cBoneState *> tNodeStateVec;
 typedef tNodeStateVec::iterator tNodeStateVecIt;
 
-typedef std::list<cBoneState *> tNodeStateList;
+typedef std::vector<cBoneState *> tNodeStateList;
 typedef tNodeStateList::iterator tNodeStateListIt;
 
 typedef std::map<int, cBoneState *> tNodeStateMap;

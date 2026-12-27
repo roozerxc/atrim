@@ -87,7 +87,7 @@ cViewport *cScene::CreateViewport(cCamera *apCamera, cWorld *apWorld, bool abPus
 
     if (abPushFront)
     {
-        mlstViewports.push_front(pViewport);
+        mlstViewports.insert(mlstViewports.begin(), pViewport);
     }
     else
     {
@@ -180,10 +180,9 @@ void cScene::Render(double adFrameTime, tFlag alFlags)
 
     ///////////////////////////////////////////
     // Iterate all viewports and render
-    tViewportListIt viewIt = mlstViewports.begin();
-    for(; viewIt != mlstViewports.end(); ++viewIt)
+    for(size_t lViewport = 0; lViewport < mlstViewports.size(); ++lViewport)
     {
-        cViewport *pViewPort = *viewIt;
+        cViewport *pViewPort = mlstViewports[lViewport];
         if(pViewPort->IsVisible() == false)
         {
             continue;
@@ -273,10 +272,9 @@ void cScene::PostUpdate(double adFixedDelta)
 {
     //////////////////////////////////////
     //Update worlds
-    tWorldListIt it = mlstWorlds.begin();
-    for(; it != mlstWorlds.end(); ++it)
+    for(size_t i = 0; i < mlstWorlds.size(); ++i)
     {
-        cWorld *pWorld = *it;
+        cWorld *pWorld = mlstWorlds[i];
         if(pWorld->IsActive())
         {
             pWorld->Update(adFixedDelta);

@@ -163,10 +163,9 @@ void iWidget::Draw(double adFixedDelta, cGuiClipRegion *apClipRegion)
 
     /////////////////////////////////
     //Draw children
-    tWidgetListIt it = mlstChildren.begin();
-    for(; it != mlstChildren.end(); ++it)
+    for(size_t i = 0; i < mlstChildren.size(); ++i)
     {
-        iWidget *pChild = *it;
+        iWidget *pChild = mlstChildren[i];
 
         pChild->Draw(adFixedDelta, pChildRegion);
     }
@@ -957,10 +956,10 @@ bool iWidget::ProcessCallbacks(eGuiMessage aMessage, const cGuiMessageData& aDat
     }
 
     bool bRet = false;
-    tWidgetCallbackListIt it = lstCallbacks.begin();
-    for(; it != lstCallbacks.end(); ++it)
+    for(size_t i = 0; i < lstCallbacks.size(); ++i)
     {
-        cWidgetCallback &callback = *it;
+        //Copy, since the callback may add to the list
+        cWidgetCallback callback = lstCallbacks[i];
 
         bool bX = (callback.mpFunc)(callback.mpObject, this, aData);
         if(bX)

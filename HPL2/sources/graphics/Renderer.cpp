@@ -1388,7 +1388,9 @@ void iRenderer::CheckForVisibleObjectsAddToListAndRenderZ(    cVisibleRCNodeTrac
     pContainers[0] = mpCurrentWorld->GetRenderableContainer(eWorldContainerType_Static);
     pContainers[1] = mpCurrentWorld->GetRenderableContainer(eWorldContainerType_Dynamic);
 
+    //Used as a queue, lFirstOcclusionPair is the front.
     tNodeOcclusionPairList lstNodeOcclusionPairs;
+    size_t lFirstOcclusionPair = 0;
 
     // Set up output variables
     mpCurrentSettings->mlNumberOfOcclusionQueries = 0;
@@ -1441,7 +1443,7 @@ void iRenderer::CheckForVisibleObjectsAddToListAndRenderZ(    cVisibleRCNodeTrac
 
     ////////////////////////////
     //Iterate the nodes on the stack.
-    while(setNodeStack.empty() == false || lstNodeOcclusionPairs.empty() == false)
+    while(setNodeStack.empty() == false || lFirstOcclusionPair < lstNodeOcclusionPairs.size())
     {
         //if(mbLog) PrintNodeDebugContents(setNodeStack);
 
@@ -1539,9 +1541,9 @@ void iRenderer::CheckForVisibleObjectsAddToListAndRenderZ(    cVisibleRCNodeTrac
 
         ///////////////////////////
         //If node-query list is not empty, check if the first query is ready
-        if(lstNodeOcclusionPairs.empty() == false)
+        if(lFirstOcclusionPair < lstNodeOcclusionPairs.size())
         {
-            cNodeOcclusionPair& noPair = lstNodeOcclusionPairs.front();
+            cNodeOcclusionPair noPair = lstNodeOcclusionPairs[lFirstOcclusionPair];
 
 
             //////////////////////////////////////
@@ -1570,7 +1572,13 @@ void iRenderer::CheckForVisibleObjectsAddToListAndRenderZ(    cVisibleRCNodeTrac
                 int lSampleCount = noPair.mpQuery->GetSampleCount();
                 ReleaseOcclusionQuery(noPair.mpQuery);
 
-                lstNodeOcclusionPairs.pop_front(); //Makes noPair invalid
+                ++lFirstOcclusionPair;
+                if(lFirstOcclusionPair == lstNodeOcclusionPairs.size())
+                {
+                    //Queue is empty, reuse the memory
+                    lstNodeOcclusionPairs.clear();
+                    lFirstOcclusionPair = 0;
+                }
 
                 if(mbLog)
                 {

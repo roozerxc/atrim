@@ -53,7 +53,7 @@ public:
     void *mpExtraData;
 };
 
-typedef std::list<iLuxJournalWidgetData *> tLuxJournalWidgetData;
+typedef std::vector<iLuxJournalWidgetData *> tLuxJournalWidgetData;
 typedef tLuxJournalWidgetData::iterator tLuxJournalWidgetDataIt;
 
 //----------------------------------------

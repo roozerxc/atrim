@@ -66,7 +66,7 @@ private:
     //void ClearKeyList();
     //eKey AsciiToKey(int alChar);
 
-    //void AddKeyToList(int alSDLMod, eKey aKey, int alUnicode, std::list<cKeyPress>& alstKeys);
+    //void AddKeyToList(int alSDLMod, eKey aKey, int alUnicode, std::vector<cKeyPress>& alstKeys);
 
     tString msGamepadName;
 
@@ -77,14 +77,14 @@ private:
     std::vector<cVector2l>            mvBallAbsPosArray;
     std::vector<cVector2l>            mvBallRelPosArray;
 
-    std::list<cGamepadInputData> mlstInputUpdates;
+    std::vector<cGamepadInputData> mlstInputUpdates;
 
-    std::list<cGamepadInputData> mlstButtonsPressed;
-    std::list<cGamepadInputData> mlstButtonsReleased;
+    std::vector<cGamepadInputData> mlstButtonsPressed;
+    std::vector<cGamepadInputData> mlstButtonsReleased;
 
-    std::list<cGamepadInputData> mlstAxisChanges;
+    std::vector<cGamepadInputData> mlstAxisChanges;
 
-    std::list<cGamepadInputData> mlstHatStateChanges;
+    std::vector<cGamepadInputData> mlstHatStateChanges;
 
     SDL_Joystick        *mpHandle;
     cLowLevelInputSDL    *mpLowLevelInputSDL;

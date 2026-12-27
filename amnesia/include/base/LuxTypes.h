@@ -458,7 +458,7 @@ typedef tLuxEntityNameMap::iterator tLuxEntityNameMapIt;
 typedef std::multimap<int, iLuxEntity *> tLuxEntityIDMap;
 typedef tLuxEntityIDMap::iterator tLuxEntityIDMapIt;
 
-typedef std::list<iLuxEntity *> tLuxEntityList;
+typedef std::vector<iLuxEntity *> tLuxEntityList;
 typedef tLuxEntityList::iterator tLuxEntityListIt;
 
 typedef cSTLIterator<iLuxEntity *, tLuxEntityList, tLuxEntityListIt> cLuxEntityIterator;
@@ -467,7 +467,7 @@ typedef cSTLIterator<iLuxEntity *, tLuxEntityList, tLuxEntityListIt> cLuxEntityI
 
 class iLuxEnemy;
 
-typedef std::list<iLuxEnemy *> tLuxEnemyList;
+typedef std::vector<iLuxEnemy *> tLuxEnemyList;
 typedef tLuxEnemyList::iterator tLuxEnemyListIt;
 
 typedef std::set<iLuxEnemy *> tLuxEnemySet;
@@ -613,7 +613,7 @@ public:
     bool mbColliding;
 };
 
-typedef std::list<cLuxCollideCallback *> tLuxCollideCallbackList;
+typedef std::vector<cLuxCollideCallback *> tLuxCollideCallbackList;
 typedef tLuxCollideCallbackList::iterator tLuxCollideCallbackListIt;
 
 class iLuxCollideCallbackContainer
@@ -648,7 +648,7 @@ protected:
     bool mbUpdatingCollideCallbacks;
 };
 
-typedef std::list<iLuxCollideCallbackContainer *> tLuxCollideCallbackContainerList;
+typedef std::vector<iLuxCollideCallbackContainer *> tLuxCollideCallbackContainerList;
 typedef tLuxCollideCallbackContainerList::iterator tLuxCollideCallbackContainerListIt;
 
 //----------------------------------------------
@@ -695,7 +695,7 @@ public:
     bool mbDestroyMe;
 };
 
-typedef std::list<cLuxEventTimer *> tLuxEventTimerList;
+typedef std::vector<cLuxEventTimer *> tLuxEventTimerList;
 typedef tLuxEventTimerList::iterator tLuxEventTimerListIt;
 
 //----------------------------------------
@@ -711,7 +711,7 @@ public:
     bool mbAutoDestroy;
 };
 
-typedef std::list<cLuxCombineItemsCallback *> tLuxCombineItemsCallbackList;
+typedef std::vector<cLuxCombineItemsCallback *> tLuxCombineItemsCallbackList;
 typedef tLuxCombineItemsCallbackList::iterator tLuxCombineItemsCallbackListIt;
 
 //----------------------------------------------
@@ -727,7 +727,7 @@ public:
     bool mbAutoDestroy;
 };
 
-typedef std::list<cLuxUseItemCallback *> tLuxUseItemCallbackList;
+typedef std::vector<cLuxUseItemCallback *> tLuxUseItemCallbackList;
 typedef tLuxUseItemCallbackList::iterator tLuxUseItemCallbackListIt;
 
 //----------------------------------------------
@@ -868,7 +868,7 @@ public:
     iLuxProp *mpProp;
 };
 
-typedef std::list<cLuxProp_AttachedProp *> tLuxProp_AttachedPropList;
+typedef std::vector<cLuxProp_AttachedProp *> tLuxProp_AttachedPropList;
 typedef tLuxProp_AttachedPropList::iterator tLuxProp_AttachedPropListIt;
 
 //----------------------------------------

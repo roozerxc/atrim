@@ -13,7 +13,7 @@ namespace hpl
 class iUpdateable;
 class iLowLevelSystem;
 
-typedef std::list<iUpdateable *> tUpdateableList;
+typedef std::vector<iUpdateable *> tUpdateableList;
 typedef tUpdateableList::iterator tUpdateableListIt;
 
 typedef std::map<tString, tUpdateableList> tUpdateContainerMap;

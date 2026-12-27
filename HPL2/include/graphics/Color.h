@@ -44,7 +44,7 @@ public:
     void FromVec(float *apV);
 };
 
-typedef std::list<cColor> tColorList;
+typedef std::vector<cColor> tColorList;
 typedef tColorList::iterator tColorListIt;
 
 typedef std::vector<cColor> tColorVec;

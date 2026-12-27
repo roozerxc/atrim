@@ -18,7 +18,7 @@ typedef tAINodeSet::iterator tAINodeSetIt;
 
 //--------------------------------------
 
-typedef std::list<cAINode *> tAINodeList;
+typedef std::vector<cAINode *> tAINodeList;
 typedef tAINodeList::iterator tAINodeListIt;
 
 //--------------------------------------
@@ -53,7 +53,7 @@ public:
     bool operator()(cAStarNode* apNodeA, cAStarNode* apNodeB) const;
 };
 
-typedef std::list<cAStarNode *> tAStarNodeList;
+typedef std::vector<cAStarNode *> tAStarNodeList;
 typedef std::set<cAStarNode *, cAStarNodeCompare> tAStarNodeSet;
 typedef tAStarNodeSet::iterator tAStarNodeSetIt;
 

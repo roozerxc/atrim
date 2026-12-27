@@ -198,10 +198,9 @@ void iEntity3D::SetTransformUpdated(bool abUpdateCallbacks)
         return;
     }
 
-    tEntityCallbackListIt it = mlstCallbacks.begin();
-    for(; it != mlstCallbacks.end(); ++it)
+    for(size_t i = 0; i < mlstCallbacks.size(); ++i)
     {
-        iEntityCallback* pCallback = *it;
+        iEntityCallback* pCallback = mlstCallbacks[i];
         pCallback->OnTransformUpdate(this);
     }
 }
@@ -284,10 +283,9 @@ void iEntity3D::SetRenderWorldMatrix(const cMatrixf& a_mtxWorld)
     OnTransformUpdated();
 
     //Callbacks are engine side only (renderable containers, beams), safe while rendering.
-    tEntityCallbackListIt it = mlstCallbacks.begin();
-    for(; it != mlstCallbacks.end(); ++it)
+    for(size_t i = 0; i < mlstCallbacks.size(); ++i)
     {
-        iEntityCallback* pCallback = *it;
+        iEntityCallback* pCallback = mlstCallbacks[i];
         pCallback->OnTransformUpdate(this);
     }
 }

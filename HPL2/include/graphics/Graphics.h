@@ -41,19 +41,19 @@ public:
 
 //------------------------------------------------------
 
-typedef std::list<iFrameBuffer *> tFrameBufferList;
+typedef std::vector<iFrameBuffer *> tFrameBufferList;
 typedef tFrameBufferList::iterator tFrameBufferListIt;
 
-typedef std::list<iDepthStencilBuffer *> tDepthStencilBufferList;
+typedef std::vector<iDepthStencilBuffer *> tDepthStencilBufferList;
 typedef tDepthStencilBufferList::iterator tDepthStencilBufferListIt;
 
-typedef std::list<iTexture *> tTextureList;
+typedef std::vector<iTexture *> tTextureList;
 typedef tTextureList::iterator tTextureListIt;
 
-typedef std::list<cPostEffectComposite *> tPostEffectCompositeList;
+typedef std::vector<cPostEffectComposite *> tPostEffectCompositeList;
 typedef tPostEffectCompositeList::iterator tPostEffectCompositeListIt;
 
-typedef std::list<iPostEffect *> tPostEffectList;
+typedef std::vector<iPostEffect *> tPostEffectList;
 typedef tPostEffectList::iterator tPostEffectListIt;
 
 typedef std::map<tString, iMaterialType *> tMaterialTypeMap;

@@ -30,7 +30,7 @@ iPhysicsRope::iPhysicsRope(const tString &asName, iPhysicsWorld *apWorld, const 
     mlRenderInterpTick = -1;
 
     //Add start and end particles.
-    mlstParticles.push_front(    hplNew( cVerletParticle, (this, avStartPos, 0) ) );
+    mlstParticles.insert(mlstParticles.begin(),     hplNew( cVerletParticle, (this, avStartPos, 0) ) );
     mlstParticles.push_back(    hplNew( cVerletParticle, (this, avEndPos, 1) ) );
 
     for(int i = 0; i < 2; ++i)

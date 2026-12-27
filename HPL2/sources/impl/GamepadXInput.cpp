@@ -191,7 +191,7 @@ bool cGamepadXInput::HasInputUpdates()
 cGamepadInputData cGamepadXInput::GetInputUpdate()
 {
     cGamepadInputData input = mlstInputUpdates.front();
-    mlstInputUpdates.pop_front();
+    mlstInputUpdates.erase(mlstInputUpdates.begin());
 
     switch(input.mInputType)
     {
@@ -199,19 +199,19 @@ cGamepadInputData cGamepadXInput::GetInputUpdate()
     {
         if(input.mfInputValue == 0.0f)
         {
-            mlstButtonsReleased.remove(input);
+            STLRemoveValue(mlstButtonsReleased, input);
         }
         else
         {
-            mlstButtonsPressed.remove(input);
+            STLRemoveValue(mlstButtonsPressed, input);
         }
     }
     break;
     case eGamepadInputType_Hat:
-        mlstHatStateChanges.remove(input);
+        STLRemoveValue(mlstHatStateChanges, input);
         break;
     case eGamepadInputType_Axis:
-        mlstAxisChanges.remove(input);
+        STLRemoveValue(mlstAxisChanges, input);
         break;
     }
 
@@ -231,8 +231,8 @@ bool cGamepadXInput::ButtonIsDown(eGamepadButton aButton)
 cGamepadInputData cGamepadXInput::GetButton()
 {
     cGamepadInputData button = mlstButtonsPressed.front();
-    mlstButtonsPressed.pop_front();
-    mlstInputUpdates.remove(button);
+    mlstButtonsPressed.erase(mlstButtonsPressed.begin());
+    STLRemoveValue(mlstInputUpdates, button);
 
     return button;
 }
@@ -249,8 +249,8 @@ bool cGamepadXInput::ButtonIsPressed()
 cGamepadInputData cGamepadXInput::GetReleasedButton()
 {
     cGamepadInputData button = mlstButtonsReleased.front();
-    mlstButtonsReleased.pop_front();
-    mlstInputUpdates.remove(button);
+    mlstButtonsReleased.erase(mlstButtonsReleased.begin());
+    STLRemoveValue(mlstInputUpdates, button);
 
     return button;
 }
@@ -282,8 +282,8 @@ void cGamepadXInput::SetAxisDeadZoneRadiusValue(float afValue)
 cGamepadInputData cGamepadXInput::GetUpdatedAxis()
 {
     cGamepadInputData axis = mlstAxisChanges.front();
-    mlstAxisChanges.pop_front();
-    mlstInputUpdates.remove(axis);
+    mlstAxisChanges.erase(mlstAxisChanges.begin());
+    STLRemoveValue(mlstInputUpdates, axis);
 
     return axis;
 }
@@ -313,7 +313,7 @@ bool cGamepadXInput::HatsChanged()
 cGamepadInputData cGamepadXInput::GetHatState()
 {
     cGamepadInputData change = mlstHatStateChanges.front();
-    mlstHatStateChanges.pop_front();
+    mlstHatStateChanges.erase(mlstHatStateChanges.begin());
     return change;
 }
 

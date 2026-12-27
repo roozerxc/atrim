@@ -10,8 +10,8 @@ namespace hpl
 
 class cBoxTreeTempNode;
 
-typedef std::list<cBoxTreeTempNode *> tBoxTreeTempNodeList;
-typedef std::list<cBoxTreeTempNode *>::iterator tBoxTreeTempNodeListIt;
+typedef std::vector<cBoxTreeTempNode *> tBoxTreeTempNodeList;
+typedef std::vector<cBoxTreeTempNode *>::iterator tBoxTreeTempNodeListIt;
 
 class cBoxTreeTempNode
 {

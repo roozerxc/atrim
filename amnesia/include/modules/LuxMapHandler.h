@@ -11,7 +11,7 @@ class cLuxMap;
 class cLuxSavedGameMapCollection;
 class cLuxModelCache;
 
-typedef std::list<cLuxMap *> tLuxMapList;
+typedef std::vector<cLuxMap *> tLuxMapList;
 typedef tLuxMapList::iterator tLuxMapListIt;
 
 //----------------------------------------------

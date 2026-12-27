@@ -240,7 +240,7 @@ void cInput::RefreshGamepads()
     tGamepadListIt it = mlstGamepads.begin();
     for(; it != mlstGamepads.end(); ++it)
     {
-        mlstInputDevices.remove(*it);
+        STLRemoveValue(mlstInputDevices, *it);
     }
     STLDeleteAll(mlstGamepads);
 

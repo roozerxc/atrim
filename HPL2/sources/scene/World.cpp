@@ -1415,18 +1415,15 @@ void cWorld::RemoveRenderableFromContainer(iRenderable *apObject)
 
 void cWorld::UpdateParticles(double adFixedDelta)
 {
-    tParticleSystemListIt it = mlstParticleSystems.begin();
-
-    while(it != mlstParticleSystems.end())
+    for(size_t lPS = 0; lPS < mlstParticleSystems.size(); )
     {
-        cParticleSystem *pPS = *it;
-
+        cParticleSystem *pPS = mlstParticleSystems[lPS];
         pPS->UpdateLogic(adFixedDelta);
 
         //Check if the system is alive, else destroy
         if(pPS->GetRemoveWhenDead() && pPS->IsDead())
         {
-            it = mlstParticleSystems.erase(it);
+            STLFindAndRemove(mlstParticleSystems, pPS);
             for(int i = 0; i < pPS->GetEmitterNum(); ++i)
             {
                 RemoveRenderableFromContainer(pPS->GetEmitter(i));
@@ -1435,7 +1432,7 @@ void cWorld::UpdateParticles(double adFixedDelta)
         }
         else
         {
-            it++;
+            ++lPS;
         }
     }
 }
@@ -1448,12 +1445,10 @@ void cWorld::UpdateEntities(double adFixedDelta)
     //bool bRenderDebug = lLastSize != mlstDynamicMeshEntities.size() && mlstDynamicMeshEntities.size()>=2;
     //if(mlstDynamicMeshEntities.size()>=2) lLastSize = mlstDynamicMeshEntities.size();
 
-    tMeshEntityListIt MeshIt = mlstDynamicMeshEntities.begin();
-    tMeshEntityListIt endIt = mlstDynamicMeshEntities.end();
     //if(bRenderDebug)Log("----\n");
-    for(; MeshIt != endIt; MeshIt++)
+    for(size_t i = 0; i < mlstDynamicMeshEntities.size(); ++i)
     {
-        cMeshEntity *pEntity = *MeshIt;
+        cMeshEntity *pEntity = mlstDynamicMeshEntities[i];
 
         if(pEntity->IsActive())
         {
@@ -1471,18 +1466,13 @@ void cWorld::UpdateEntities(double adFixedDelta)
 
 void cWorld::UpdateLights(double adFixedDelta)
 {
-    tLightListIt it = mlstLights.begin();
-
-    while(it != mlstLights.end())
+    for(size_t i = 0; i < mlstLights.size(); ++i)
     {
-        iLight *pLight = *it;
-
+        iLight *pLight = mlstLights[i];
         if(pLight->IsActive())
         {
             pLight->UpdateLogic(adFixedDelta);
         }
-
-        ++it;
     }
 }
 
@@ -1490,12 +1480,9 @@ void cWorld::UpdateLights(double adFixedDelta)
 
 void cWorld::UpdateSoundEntities(double adFixedDelta)
 {
-    tSoundEntityListIt it = mlstSoundEntities.begin();
-
-    while(it != mlstSoundEntities.end())
+    for(size_t lSound = 0; lSound < mlstSoundEntities.size(); )
     {
-        cSoundEntity *pSound = *it;
-
+        cSoundEntity *pSound = mlstSoundEntities[lSound];
         if(pSound->IsActive())
         {
             pSound->UpdateLogic(adFixedDelta);
@@ -1504,13 +1491,13 @@ void cWorld::UpdateSoundEntities(double adFixedDelta)
         //Check if the system is stopped, else destroy
         if(pSound->IsStopped() && pSound->GetRemoveWhenOver())
         {
-            it =  mlstSoundEntities.erase(it);
+            STLFindAndRemove(mlstSoundEntities, pSound);
             //mlstSoundEntityPool.push_back(pSound);
             hplDelete(pSound);
         }
         else
         {
-            it++;
+            ++lSound;
         }
     }
 }

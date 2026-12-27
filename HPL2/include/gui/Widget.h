@@ -35,7 +35,7 @@ struct cWidgetCallback
     tGuiCallbackFunc mpFunc;
 };
 
-typedef std::list<cWidgetCallback> tWidgetCallbackList;
+typedef std::vector<cWidgetCallback> tWidgetCallbackList;
 typedef tWidgetCallbackList::iterator tWidgetCallbackListIt;
 
 //--------------------------------

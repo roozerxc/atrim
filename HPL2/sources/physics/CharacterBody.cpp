@@ -2267,7 +2267,7 @@ void iCharacterBody::UpdateEntity()
         mlstEntityYPositions.push_back(mvPosition.y);
         if((int)mlstEntityYPositions.size() > mlEntitySmoothYPosNum)
         {
-            mlstEntityYPositions.pop_front();
+            mlstEntityYPositions.erase(mlstEntityYPositions.begin());
         }
 
         //Iterate values and get average

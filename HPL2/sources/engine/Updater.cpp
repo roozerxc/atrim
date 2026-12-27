@@ -37,9 +37,9 @@ cUpdater::~cUpdater()
 
 void cUpdater::BroadcastMessageToAll(eUpdateableMessage aMessage, double adX)
 {
-    for(tUpdateableListIt it = mlstGlobalUpdateableList.begin(); it != mlstGlobalUpdateableList.end(); ++it)
+    for(size_t i = 0; i < mlstGlobalUpdateableList.size(); ++i)
     {
-        iUpdateable *pUpdateable = *it;
+        iUpdateable *pUpdateable = mlstGlobalUpdateableList[i];
         pUpdateable->RunMessage(aMessage, adX);
     }
 
@@ -48,9 +48,9 @@ void cUpdater::BroadcastMessageToAll(eUpdateableMessage aMessage, double adX)
     {
         tUpdateableList *pUpdateList = &contIt->second;
 
-        for(tUpdateableListIt it = pUpdateList->begin(); it != pUpdateList->end(); ++it)
+        for(size_t i = 0; i < pUpdateList->size(); ++i)
         {
-            iUpdateable *pUpdateable = *it;
+            iUpdateable *pUpdateable = (*pUpdateList)[i];
             pUpdateable->RunMessage(aMessage, adX);
         }
     }
@@ -62,18 +62,18 @@ void cUpdater::RunMessage(eUpdateableMessage aMessage, double adX)
 {
     if(aMessage != eUpdateableMessage_Update)
     {
-        for(tUpdateableListIt it = mlstGlobalUpdateableList.begin(); it != mlstGlobalUpdateableList.end(); ++it)
+        for(size_t i = 0; i < mlstGlobalUpdateableList.size(); ++i)
         {
-            iUpdateable *pUpdateable = *it;
+            iUpdateable *pUpdateable = mlstGlobalUpdateableList[i];
             pUpdateable->RunMessage(aMessage, adX);
         }
 
         if(mpCurrentUpdates)
         {
             tUpdateableList *pCurrentUpdateContainer = mpCurrentUpdates;
-            for(tUpdateableListIt it = mpCurrentUpdates->begin(); it != mpCurrentUpdates->end(); ++it)
+            for(size_t i = 0; i < pCurrentUpdateContainer->size(); ++i)
             {
-                iUpdateable *pUpdateable = *it;
+                iUpdateable *pUpdateable = (*pCurrentUpdateContainer)[i];
                 pUpdateable->RunMessage(aMessage, adX);
 
                 //In case the container is change, do not do any more updating.
@@ -86,9 +86,9 @@ void cUpdater::RunMessage(eUpdateableMessage aMessage, double adX)
     }
     else
     {
-        for(tUpdateableListIt it = mlstGlobalUpdateableList.begin(); it != mlstGlobalUpdateableList.end(); ++it)
+        for(size_t i = 0; i < mlstGlobalUpdateableList.size(); ++i)
         {
-            iUpdateable *pUpdateable = *it;
+            iUpdateable *pUpdateable = mlstGlobalUpdateableList[i];
             //Log("pUpdateable %d, ", pUpdateable);
             //Log("'%s'\n", pUpdateable->GetName().c_str());
 
@@ -100,9 +100,9 @@ void cUpdater::RunMessage(eUpdateableMessage aMessage, double adX)
         if(mpCurrentUpdates)
         {
             tUpdateableList *pCurrentUpdateContainer = mpCurrentUpdates;
-            for(tUpdateableListIt it = mpCurrentUpdates->begin(); it != mpCurrentUpdates->end(); ++it)
+            for(size_t i = 0; i < pCurrentUpdateContainer->size(); ++i)
             {
-                iUpdateable *pUpdateable = *it;
+                iUpdateable *pUpdateable = (*pCurrentUpdateContainer)[i];
                 //Log("pUpdateable %d, ", pUpdateable);
                 //Log("'%s'\n", pUpdateable->GetName().c_str());
 
@@ -155,9 +155,10 @@ bool cUpdater::SetContainer(tString asContainer)
     // If was a previous container, send leave message
     if(mpCurrentUpdates)
     {
-        for(tUpdateableListIt it = mpCurrentUpdates->begin(); it != mpCurrentUpdates->end(); ++it)
+        tUpdateableList *pCurrentUpdateContainer = mpCurrentUpdates;
+        for(size_t i = 0; i < pCurrentUpdateContainer->size(); ++i)
         {
-            iUpdateable *pUpdateable = *it;
+            iUpdateable *pUpdateable = (*pCurrentUpdateContainer)[i];
             pUpdateable->OnLeaveContainer(asContainer);
         }
     }
@@ -166,9 +167,10 @@ bool cUpdater::SetContainer(tString asContainer)
 
     /////////////////////////////////
     // Send enter message
-    for(tUpdateableListIt it = mpCurrentUpdates->begin(); it != mpCurrentUpdates->end(); ++it)
+    tUpdateableList *pCurrentUpdateContainer = mpCurrentUpdates;
+    for(size_t i = 0; i < pCurrentUpdateContainer->size(); ++i)
     {
-        iUpdateable *pUpdateable = *it;
+        iUpdateable *pUpdateable = (*pCurrentUpdateContainer)[i];
         pUpdateable->OnEnterContainer(sOldContainer);
     }
 

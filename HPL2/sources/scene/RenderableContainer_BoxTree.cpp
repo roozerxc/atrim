@@ -633,7 +633,8 @@ void cRenderableContainer_BoxTree::CompileTempNode(cBoxTreeTempNode *apNode, int
         {
             Log("%s moving high to intersected!\n", GetSpaces(alLevel));
         }
-        pIntersectChild->mlstObjects.splice(pIntersectChild->mlstObjects.end(), pHighChild->mlstObjects);
+        pIntersectChild->mlstObjects.insert(pIntersectChild->mlstObjects.end(), pHighChild->mlstObjects.begin(), pHighChild->mlstObjects.end());
+        pHighChild->mlstObjects.clear();
         STLFindAndDelete(apNode->mlstChildren, pHighChild);
         pHighChild = NULL;
         bMovedObjects = true;
@@ -645,7 +646,8 @@ void cRenderableContainer_BoxTree::CompileTempNode(cBoxTreeTempNode *apNode, int
         {
             Log("%s moving low to intersected!\n", GetSpaces(alLevel));
         }
-        pIntersectChild->mlstObjects.splice(pIntersectChild->mlstObjects.end(), pLowChild->mlstObjects);
+        pIntersectChild->mlstObjects.insert(pIntersectChild->mlstObjects.end(), pLowChild->mlstObjects.begin(), pLowChild->mlstObjects.end());
+        pLowChild->mlstObjects.clear();
         STLFindAndDelete(apNode->mlstChildren, pLowChild);
         pLowChild = NULL;
         bMovedObjects = true;

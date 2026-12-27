@@ -52,7 +52,7 @@ class cGuiPopUpUIKeyboard;
 
 //---------------------------------------------
 
-typedef std::list<iGuiPopUp *> tGuiPopUpList;
+typedef std::vector<iGuiPopUp *> tGuiPopUpList;
 typedef tGuiPopUpList::iterator tGuiPopUpListIt;
 
 //---------------------------------------------
@@ -87,7 +87,7 @@ typedef tGuiRenderObjectSet::iterator tGuiRenderObjectSetIt;
 
 //-----------------------------------------------
 
-typedef std::list<cGuiClipRegion *> tGuiClipRegionList;
+typedef std::vector<cGuiClipRegion *> tGuiClipRegionList;
 typedef tGuiClipRegionList::iterator tGuiClipRegionListIt;
 
 class cGuiClipRegion
@@ -143,7 +143,7 @@ protected:
 typedef std::vector<cGuiGlobalShortcut *> tShortcutVec;
 typedef tShortcutVec::iterator tShortcutVecIt;
 
-typedef std::list<cGuiGlobalShortcut *> tShortcutList;
+typedef std::vector<cGuiGlobalShortcut *> tShortcutList;
 typedef tShortcutList::iterator tShortcutListIt;
 
 //-----------------------------------------------
@@ -604,6 +604,8 @@ private:
     void RenderClipRegion();
 
     void AddWidget(iWidget *apWidget, iWidget *apParent);
+    bool WidgetWasDestroyed(iWidget *apWidget, int alDestroyCount);
+    void DeletePopUps();
 
     bool OnMouseMove(const cGuiMessageData &aData);
     bool OnMouseDown(const cGuiMessageData& aData);
@@ -660,6 +662,7 @@ private:
     tGuiRenderObjectSet m_setRenderObjects;
 
     int mlPopupCount;
+    int mlWidgetDestroyCount;
     float mfLastPopUpZ;
 
     float mfWindowZ;

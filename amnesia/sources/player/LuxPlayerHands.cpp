@@ -549,7 +549,7 @@ void cLuxPlayerHands::UpdatePlayerHandsPos(double adFixedDelta)
     mlstCamRotations.push_back(vRotation);
     if(mlstCamRotations.size() > mlMaxCamRotations)
     {
-        mlstCamRotations.pop_front();
+        mlstCamRotations.erase(mlstCamRotations.begin());
     }
 
     ////////////////////////////////////////

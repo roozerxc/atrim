@@ -33,7 +33,7 @@ public:
 
 //---------------------------------------------------------------
 
-typedef std::list<cUIKey>        tUIKeyList;
+typedef std::vector<cUIKey>        tUIKeyList;
 typedef tUIKeyList::iterator    tUIKeyListIt;
 
 //---------------------------------------------------------------

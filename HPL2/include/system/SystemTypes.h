@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <string>
+#include <algorithm>
 #include <list>
 #include <set>
 #include <vector>
@@ -68,7 +69,7 @@ typedef unsigned int tFlag;
 
 typedef std::string tString;
 
-typedef std::list<tString> tStringList;
+typedef std::vector<tString> tStringList;
 typedef tStringList::iterator tStringListIt;
 
 typedef std::vector<tString> tStringVec;
@@ -81,7 +82,7 @@ typedef tStringSet::iterator tStringSetIt;
 //--------------------------------------------------------
 
 typedef std::wstring tWString;
-typedef std::list<tWString> tWStringList;
+typedef std::vector<tWString> tWStringList;
 typedef tWStringList::iterator tWStringListIt;
 
 typedef std::vector<tWString> tWStringVec;
@@ -102,31 +103,31 @@ typedef tUIntVec::iterator tUIntVecIt;
 typedef std::vector<int> tIntVec;
 typedef tIntVec::iterator tIntVecIt;
 
-typedef std::list<int> tIntList;
+typedef std::vector<int> tIntList;
 typedef tIntList::iterator tIntListIt;
 
 typedef std::vector<float> tFloatVec;
 typedef tFloatVec::iterator tFloatVecIt;
 
-typedef std::list<float> tFloatList;
+typedef std::vector<float> tFloatList;
 typedef tFloatList::iterator tFloatListIt;
 
 typedef std::vector<double> tDoubleVec;
 typedef tDoubleVec::iterator tDoubleVecIt;
 
-typedef std::list<double> tDoubleList;
+typedef std::vector<double> tDoubleList;
 typedef tDoubleList::iterator tDoubleListIt;
 
 typedef std::vector<float *> tFloatPtrVec;
 typedef tFloatPtrVec::iterator tFloatPtrVecIt;
 
-typedef std::list<float *> tFloatPtrList;
+typedef std::vector<float *> tFloatPtrList;
 typedef tFloatPtrList::iterator tFloatPtrListIt;
 
-typedef std::list<unsigned int> tUIntList;
+typedef std::vector<unsigned int> tUIntList;
 typedef tUIntList::iterator tUIntListIt;
 
-typedef std::list<bool> tBoolList;
+typedef std::vector<bool> tBoolList;
 typedef tBoolList::iterator tBoolListIt;
 
 typedef std::vector<bool> tBoolVec;
@@ -468,6 +469,14 @@ void STLFindAndRemove(CONT &aCont, T* pObject)
             return;
         }
     }
+}
+
+//Removes every element equal to the value (like std::list::remove).
+//The value is a copy, since it may come from the container itself.
+template <class CONT>
+void STLRemoveValue(CONT &aCont, typename CONT::value_type aVal)
+{
+    aCont.erase(std::remove(aCont.begin(), aCont.end(), aVal), aCont.end());
 }
 
 template <class CONT, class T>

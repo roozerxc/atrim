@@ -60,7 +60,7 @@ void cRenderableContainer_List::Add(iRenderable *apRenderable)
 
 void cRenderableContainer_List::Remove(iRenderable *apRenderable)
 {
-    mRoot.mlstObjects.remove(apRenderable);
+    STLRemoveValue(mRoot.mlstObjects, apRenderable);
 }
 
 //-----------------------------------------------------------------------

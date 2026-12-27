@@ -707,7 +707,7 @@ void cLuxEffect_ShakeScreen::Update(double adFixedDelta)
 {
     float fLargest = 0;
 
-    std::list<cLuxEffect_ShakeScreen_Shake>::iterator it = mlstShakes.begin();
+    std::vector<cLuxEffect_ShakeScreen_Shake>::iterator it = mlstShakes.begin();
     for(; it != mlstShakes.end(); )
     {
         cLuxEffect_ShakeScreen_Shake &shake = *it;
@@ -1375,13 +1375,13 @@ void cLuxEffect_PlayVoice::AddMultiSubbedVoice(
             cLuxVoiceData resumeData = mCurrentVoiceData;
             resumeData.mfCurrentTime = fElapsed;
             resumeData.mfInterruptedAt = -1;
-            mlstVoices.push_front(resumeData);
+            mlstVoices.insert(mlstVoices.begin(), resumeData);
         }
         mbHasCurrentVoice = false;
 
         /////////////
         // New voice plays next (Update sorts by priority, list::sort is stable so FIFO is kept for equal priorities)
-        mlstVoices.push_front(voiceData);
+        mlstVoices.insert(mlstVoices.begin(), voiceData);
     }
     else
     {
@@ -1462,7 +1462,7 @@ void cLuxEffect_PlayVoice::Update(double adFixedDelta)
     {
         mvCurrentTextRows.clear();
         gpBase->mpDefaultFont->GetWordWrapRows(mfRowWidth,mvFontSize.y+2,mvFontSize, mvTextEntryQueue.front().msTextEntry, &mvCurrentTextRows);
-        mvTextEntryQueue.pop_front();
+        mvTextEntryQueue.erase(mvTextEntryQueue.begin());
     }
 
     if(mfVolumeMul < 1.0f)
@@ -1510,7 +1510,7 @@ void cLuxEffect_PlayVoice::Update(double adFixedDelta)
 
     ////////////
     // Sort the priorities
-    mlstVoices.sort(SortVoiceData);
+    std::stable_sort(mlstVoices.begin(), mlstVoices.end(), SortVoiceData);
 
     cLuxVoiceData& voiceData = mlstVoices.front();
 
@@ -1645,7 +1645,7 @@ void cLuxEffect_PlayVoice::Update(double adFixedDelta)
 
     //////////////////////
     //Pop!
-    mlstVoices.pop_front();
+    mlstVoices.erase(mlstVoices.begin());
 
     //////////////////////
     //Extra check in case the voices does not load.

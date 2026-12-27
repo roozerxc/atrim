@@ -32,28 +32,28 @@ class cBinaryBuffer;
 class cWorld;
 class cBoundingVolume;
 
-typedef std::list<iCollideShape *> tCollideShapeList;
+typedef std::vector<iCollideShape *> tCollideShapeList;
 typedef tCollideShapeList::iterator tCollideShapeListIt;
 
 typedef std::vector<iCollideShape *> tCollideShapeVec;
 typedef tCollideShapeVec::iterator tCollideShapeVecIt;
 
-typedef std::list<iPhysicsBody *> tPhysicsBodyList;
+typedef std::vector<iPhysicsBody *> tPhysicsBodyList;
 typedef tPhysicsBodyList::iterator tPhysicsBodyListIt;
 
 typedef std::set<iPhysicsBody *> tPhysicsBodySet;
 typedef tPhysicsBodySet::iterator tPhysicsBodySetIt;
 
-typedef std::list<iPhysicsJoint *> tPhysicsJointList;
+typedef std::vector<iPhysicsJoint *> tPhysicsJointList;
 typedef tPhysicsJointList::iterator tPhysicsJointListIt;
 
-typedef std::list<iPhysicsController *> tPhysicsControllerList;
+typedef std::vector<iPhysicsController *> tPhysicsControllerList;
 typedef tPhysicsControllerList::iterator tPhysicsControllerListIt;
 
-typedef std::list<iCharacterBody *> tCharacterBodyList;
+typedef std::vector<iCharacterBody *> tCharacterBodyList;
 typedef tCharacterBodyList::iterator tCharacterBodyListIt;
 
-typedef std::list<iPhysicsRope *> tPhysicsRopeList;
+typedef std::vector<iPhysicsRope *> tPhysicsRopeList;
 typedef tPhysicsRopeList::iterator tPhysicsRopeListIt;
 
 typedef std::map<tString, iPhysicsMaterial *> tPhysicsMaterialMap;

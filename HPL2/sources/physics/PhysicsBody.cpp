@@ -118,11 +118,12 @@ void iPhysicsBody::Destroy()
 
     ///////////////////////////
     //Remove connected characters
-    tCharacterBodyListIt it = mlstConnectedCharBodies.begin();
-    for(; it != mlstConnectedCharBodies.end(); ++it)
+    //DisconnectBody removes the character from the list
+    while(mlstConnectedCharBodies.empty() == false)
     {
-        iCharacterBody *pCharBody = *it;
+        iCharacterBody *pCharBody = mlstConnectedCharBodies.back();
         pCharBody->DisconnectBody();
+        STLFindAndRemove(mlstConnectedCharBodies, pCharBody);
     }
 
     ///////////////////////////
@@ -482,10 +483,9 @@ bool iPhysicsBody::OnAABBCollision(iPhysicsBody *apBody)
 
     bool bReturn = true;
 
-    tPhysicsBodyCallbackListIt it = mlstBodyCallbacks.begin();
-    for(; it != mlstBodyCallbacks.end(); ++it)
+    for(size_t i = 0; i < mlstBodyCallbacks.size(); ++i)
     {
-        iPhysicsBodyCallback *pCallback = *it;
+        iPhysicsBodyCallback *pCallback = mlstBodyCallbacks[i];
 
         if(pCallback->OnAABBCollide(this, apBody) == false)
         {
@@ -507,10 +507,9 @@ void iPhysicsBody::OnCollide(iPhysicsBody *apBody, cPhysicsContactData* apContac
         return;
     }
 
-    tPhysicsBodyCallbackListIt it = mlstBodyCallbacks.begin();
-    for(; it != mlstBodyCallbacks.end(); ++it)
+    for(size_t i = 0; i < mlstBodyCallbacks.size(); ++i)
     {
-        iPhysicsBodyCallback *pCallback = *it;
+        iPhysicsBodyCallback *pCallback = mlstBodyCallbacks[i];
 
         pCallback->OnBodyCollide(this, apBody, apContactData);
     }

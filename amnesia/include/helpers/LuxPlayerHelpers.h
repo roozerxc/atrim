@@ -278,7 +278,7 @@ public:
     tString msCallback;
 };
 
-typedef std::list<cLuxFlashbackData> tLuxFlashbackDataList;
+typedef std::vector<cLuxFlashbackData> tLuxFlashbackDataList;
 typedef tLuxFlashbackDataList::iterator tLuxFlashbackDataListIt;
 
 //----------------------------------------------
@@ -683,7 +683,7 @@ public:
     float mfAlphaMoveStart;
 };
 
-typedef std::list<cLuxPlayerHudEffect_Splash> cLuxPlayerHudEffect_SplashList;
+typedef std::vector<cLuxPlayerHudEffect_Splash> cLuxPlayerHudEffect_SplashList;
 typedef cLuxPlayerHudEffect_SplashList::iterator cLuxPlayerHudEffect_SplashListIt;
 
 class cLuxPlayerHudEffect : public iLuxPlayerHelper

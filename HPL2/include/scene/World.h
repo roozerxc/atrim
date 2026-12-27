@@ -58,7 +58,7 @@ class cDummyRenderable;
 
 //-------------------------------------------------------------------
 
-typedef std::list<cEntFile *> tEntFileList;
+typedef std::vector<cEntFile *> tEntFileList;
 typedef tEntFileList::iterator tEntFileListIt;
 
 //-------------------------------------------------------------------
@@ -75,8 +75,8 @@ public:
     ~cTempAiNode() {};
 };
 
-typedef std::list<cTempAiNode> tTempAiNodeList;
-typedef std::list<cTempAiNode>::iterator tTempAiNodeListIt;
+typedef std::vector<cTempAiNode> tTempAiNodeList;
+typedef std::vector<cTempAiNode>::iterator tTempAiNodeListIt;
 
 class cTempNodeContainer
 {
@@ -134,8 +134,8 @@ public:
     tString msName;
 };
 
-typedef std::list<cStartPosEntity *> tStartPosEntityList;
-typedef std::list<cStartPosEntity *>::iterator tStartPosEntityListIt;
+typedef std::vector<cStartPosEntity *> tStartPosEntityList;
+typedef std::vector<cStartPosEntity *>::iterator tStartPosEntityListIt;
 
 //-------------------------------------------------------------------
 
