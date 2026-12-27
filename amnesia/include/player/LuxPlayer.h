@@ -718,11 +718,11 @@ private:
     eLuxFocusIconStyle mFocusIconStyle;
     eLuxHandOrientation mHandOrientation;
 
-    std::list<float> mlstPrevSpeeds;
+    std::vector<float> mlstPrevSpeeds;
     int mlMaxPrevSpeeds;
     float mfAvgSpeed;
 
-    std::list<cVector3f> mlstPrevMoveDirs;
+    std::vector<cVector3f> mlstPrevMoveDirs;
     cVector3f mvAvgMoveDir2D;
     float mfAddMoveDirCount;
 

@@ -150,7 +150,7 @@ enum eSymbolProcess
 
 //---------------------------------------
 
-typedef std::list<iParserSymbol *> tParserSymbolList;
+typedef std::vector<iParserSymbol *> tParserSymbolList;
 typedef tParserSymbolList::iterator tParserSymbolListIt;
 
 //---------------------------------------

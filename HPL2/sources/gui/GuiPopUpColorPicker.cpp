@@ -943,10 +943,10 @@ bool cGuiPopUpColorPicker::RecentColor_OnMouseDown(iWidget* apWidget, const cGui
     cColor col;
 
     cWidgetFrame* pFrame = static_cast<cWidgetFrame *>(apWidget);
-    cColor* pColor = static_cast<cColor *>(apWidget->GetUserData());
-    if(pColor)
+    int lRecentColor = apWidget->GetUserValue(); //-1 for the previous color
+    if(lRecentColor >= 0 && lRecentColor < (int)mlstRecentColors.size())
     {
-        col = *pColor;
+        col = mlstRecentColors[lRecentColor];
     }
     else
     {
@@ -1365,7 +1365,7 @@ void cGuiPopUpColorPicker::Init()
     mpFPreviousColor->AddCallback(eGuiMessage_OnDraw, this, kGuiCallback(ColorFrame_OnDraw));
     mpFPreviousColor->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(RecentColor_OnMouseDown));
     mpFPreviousColor->SetBackGroundColor(mColor);
-    mpFPreviousColor->SetUserData(NULL);
+    mpFPreviousColor->SetUserValue(-1);
     mpFPreviousColor->SetDrawBackground(true);
     mpFPreviousColor->ChangeBackgroundForColorPicking();
     mpFPreviousColor->SetBackgroundZ(0.1f);
@@ -1382,7 +1382,7 @@ void cGuiPopUpColorPicker::Init()
         cWidgetFrame* pRecent = mpSet->CreateWidgetFrame(vPos, cVector2f(12, 12), true, mpWindow);
         pRecent->AddCallback(eGuiMessage_MouseDown, this, kGuiCallback(RecentColor_OnMouseDown));
         pRecent->SetBackGroundColor(color);
-        pRecent->SetUserData(&*itRecent);
+        pRecent->SetUserValue((int)(itRecent - mlstRecentColors.begin()));
 
         pRecent->SetDrawBackground(true);
         pRecent->SetBackgroundZ(0.1f);
@@ -1586,8 +1586,8 @@ void cGuiPopUpColorPicker::UpdateColorRGB(bool abForce)
 
 void cGuiPopUpColorPicker::AddRecentColor(const cColor& aX)
 {
-    mlstRecentColors.remove(aX);
-    mlstRecentColors.push_front(aX);
+    STLRemoveValue(mlstRecentColors, aX);
+    mlstRecentColors.insert(mlstRecentColors.begin(), aX);
 
     while(mlstRecentColors.size() > mlRecentColorNum)
     {

@@ -8,7 +8,7 @@ namespace hpl
 
 class iResourceLoader;
 
-typedef std::list<iResourceLoader *> tResourceLoaderList;
+typedef std::vector<iResourceLoader *> tResourceLoaderList;
 typedef tResourceLoaderList::iterator tResourceLoaderListIt;
 
 //------------------------------------

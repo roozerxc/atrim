@@ -533,7 +533,7 @@ typedef bool (*tGuiCallbackFunc)(void *, iWidget*, const cGuiMessageData &);
 
 //--------------------------------
 
-typedef std::list<iWidget *> tWidgetList;
+typedef std::vector<iWidget *> tWidgetList;
 typedef tWidgetList::iterator tWidgetListIt;
 
 //--------------------------------
@@ -546,10 +546,10 @@ typedef tWidgetVec::iterator    tWidgetVecIt;
 class cGuiGfxElement;
 class cGuiSet;
 
-typedef std::list<cGuiGfxElement *> tGuiGfxElementList;
+typedef std::vector<cGuiGfxElement *> tGuiGfxElementList;
 typedef tGuiGfxElementList::iterator tGuiGfxElementListIt;
 
-typedef std::list<cGuiSet *> tGuiSetList;
+typedef std::vector<cGuiSet *> tGuiSetList;
 typedef tGuiSetList::iterator tGuiSetListIt;
 
 typedef std::multimap<tString, cGuiSet *> tGuiSetMap;

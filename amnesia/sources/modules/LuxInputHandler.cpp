@@ -594,7 +594,7 @@ cVector2f cLuxInputHandler::GetFrameSmoothMouseDelta(const cVector2f& avDelta, f
     cFrameMouseSample sample;
     sample.mvVelocity = avDelta / fDt;
     sample.mfDuration = fDt;
-    mlstFrameMouseSamples.push_front(sample);
+    mlstFrameMouseSamples.insert(mlstFrameMouseSamples.begin(), sample);
 
     const float fWindow = (float)mlMaxSmoothMousePos * fTickTime;
 
@@ -602,7 +602,7 @@ cVector2f cLuxInputHandler::GetFrameSmoothMouseDelta(const cVector2f& avDelta, f
     float fWeightSum = 0;
     float fAge = 0;
 
-    std::list<cFrameMouseSample>::iterator it = mlstFrameMouseSamples.begin();
+    std::vector<cFrameMouseSample>::iterator it = mlstFrameMouseSamples.begin();
     for(; it != mlstFrameMouseSamples.end(); ++it)
     {
         if(fAge >= fWindow)
@@ -786,7 +786,7 @@ void cLuxInputHandler::ResetSmoothMousePos()
 
 cVector2f cLuxInputHandler::GetSmoothMousePos(const cVector2f& avRelPosMouse)
 {
-    mlstSmoothMousePos.push_front(avRelPosMouse);
+    mlstSmoothMousePos.insert(mlstSmoothMousePos.begin(), avRelPosMouse);
     if((int)mlstSmoothMousePos.size() > mlMaxSmoothMousePos)
     {
         mlstSmoothMousePos.pop_back();

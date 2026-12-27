@@ -49,7 +49,7 @@ typedef std::vector<tRectTreeNode *> tRectTreeNodeVec;
 typedef tRectTreeNodeVec::iterator tRectTreeNodeVecIt;
 typedef tRectTreeNodeVec::const_iterator tRectTreeNodeVecConstIt;
 
-typedef std::list<cFBitmapImage *> cFBitmapImageList;
+typedef std::vector<cFBitmapImage *> cFBitmapImageList;
 typedef cFBitmapImageList::iterator cFBitmapImageListIt;
 
 class cFrameBitmap : public iFrameBase

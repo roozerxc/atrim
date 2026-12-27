@@ -274,6 +274,7 @@ cGuiSet::cGuiSet(    const tString &asName, cGui *apGui, cGuiSkin *apSkin,
     mpAttentionWidget = NULL;
 
     mlPopupCount = 0;
+    mlWidgetDestroyCount = 0;
     mfLastPopUpZ = 20;
 
     mvDrawOffset = 0;
@@ -347,7 +348,7 @@ cGuiSet::~cGuiSet()
 {
     mbDestroyingSet = true;
     {
-        STLDeleteAll(mlstPopUps);
+        DeletePopUps();
         STLDeleteAll(mlstWidgets);
         hplDelete(mpWidgetRoot);
     }
@@ -370,15 +371,23 @@ void cGuiSet::Update(double adFixedDelta)
     // Popups
     if(mlstPopUps.empty() == false)
     {
-        STLDeleteAll(mlstPopUps);
+        DeletePopUps();
     }
 
     /////////////////////////////
     // Update widgets
-    tWidgetListIt it = mlstWidgets.begin();
-    for(; it != mlstWidgets.end(); ++it)
+    //Copy, since callbacks may create and destroy widgets
+    tWidgetList lstWidgets = mlstWidgets;
+    int lDestroyCount = mlWidgetDestroyCount;
+    tWidgetListIt it = lstWidgets.begin();
+    for(; it != lstWidgets.end(); ++it)
     {
         iWidget *pWidget = *it;
+        if(WidgetWasDestroyed(pWidget, lDestroyCount))
+        {
+            continue;
+        }
+
         pWidget->Update(adFixedDelta);
     }
 
@@ -413,7 +422,7 @@ bool cGuiSet::SendMessage(eGuiMessage aMessage, const cGuiMessageData& aData)
     if(mbSortWidgets)
     {
         mbSortWidgets = false;
-        mlstWidgets.sort(SortWidget_Z);
+        std::stable_sort(mlstWidgets.begin(), mlstWidgets.end(), SortWidget_Z);
     }
 
     switch(aMessage)
@@ -496,7 +505,8 @@ void cGuiSet::DestroyAllWidgets()
 {
     mbDestroyingSet = true;
 
-    STLDeleteAll(mlstPopUps);
+    DeletePopUps();
+    ++mlWidgetDestroyCount;
     STLDeleteAll(mlstWidgets);
     mpWidgetRoot->mlstChildren.clear();
 
@@ -1086,7 +1096,7 @@ void cGuiSet::DestroyWidget(iWidget *apWidget, bool abDestroyChildren)
     {
         mpFocusedWidget = NULL;
     }
-    mlstTabOrderWidgets.remove(apWidget);
+    STLRemoveValue(mlstTabOrderWidgets, apWidget);
     mpTabOrderWidget = NULL;
 
     if(apWidget == mpCurrentToolTipWidget)
@@ -1120,6 +1130,7 @@ void cGuiSet::DestroyWidget(iWidget *apWidget, bool abDestroyChildren)
         }
     }
 
+    ++mlWidgetDestroyCount;
     STLFindAndDelete(mlstWidgets, apWidget);
 
     if(mpTopMostDestroyingWidget == apWidget)
@@ -1140,6 +1151,14 @@ bool cGuiSet::IsValidWidget(iWidget* apWidget)
 
     tWidgetListIt it = find(mlstWidgets.begin(), mlstWidgets.end(), apWidget);
     return (it != mlstWidgets.end());
+}
+
+//-----------------------------------------------------------------------
+
+bool cGuiSet::WidgetWasDestroyed(iWidget *apWidget, int alDestroyCount)
+{
+    //Only need to search if anything has been destroyed since the count was taken
+    return mlWidgetDestroyCount != alDestroyCount && IsValidWidget(apWidget) == false;
 }
 
 //-----------------------------------------------------------------------
@@ -1221,7 +1240,21 @@ cGuiPopUpUIKeyboard *cGuiSet::CreatePopUpUIKeyboard(cWidgetTextBox* apTarget)
 void cGuiSet::DestroyPopUp(iGuiPopUp *apPopUp)
 {
     //mlstPopUps.push_back(apPopUp);
-    mlstPopUps.push_front(apPopUp);
+    mlstPopUps.insert(mlstPopUps.begin(), apPopUp);
+}
+
+//-----------------------------------------------------------------------
+
+void cGuiSet::DeletePopUps()
+{
+    while(mlstPopUps.empty() == false)
+    {
+        iGuiPopUp *pPopUp = mlstPopUps.front();
+        hplDelete(pPopUp);
+
+        //Remove after, since the destroy callback may add popups to the list
+        STLRemoveValue(mlstPopUps, pPopUp);
+    }
 }
 
 //-----------------------------------------------------------------------
@@ -1278,7 +1311,7 @@ void cGuiSet::ShowContextMenu( cWidgetContextMenu* apMenu, const cVector3f& avPo
 
 void cGuiSet::RemoveWindow(cWidgetWindow* apWin)
 {
-    mlstWindows.remove(apWin);
+    STLRemoveValue(mlstWindows, apWin);
 }
 
 void cGuiSet::SetLastWindowZ(float afX)
@@ -1884,7 +1917,7 @@ void cGuiSet::RenderClipRegion()
 
 void cGuiSet::AddWidget(iWidget *apWidget, iWidget *apParent)
 {
-    mlstWidgets.push_front(apWidget);
+    mlstWidgets.insert(mlstWidgets.begin(), apWidget);
 
     if(apParent)
     {
@@ -1947,10 +1980,18 @@ bool cGuiSet::OnMouseMove(const cGuiMessageData &aData)
 
     ///////////////////////////
     // Widgets should be sorted by z value, so the first check must be the widget that is right under the mouse
-    tWidgetListIt it = mlstWidgets.begin();
-    for(; it != mlstWidgets.end(); ++it)
+    //Copy, since callbacks may create and destroy widgets
+    tWidgetList lstWidgets = mlstWidgets;
+    int lDestroyCount = mlWidgetDestroyCount;
+    tWidgetListIt it = lstWidgets.begin();
+    for(; it != lstWidgets.end(); ++it)
     {
         iWidget *pWidget = *it;
+        if(WidgetWasDestroyed(pWidget, lDestroyCount))
+        {
+            continue;
+        }
+
         if(pWidget->IsVisible() == false)
         {
             continue;
@@ -2104,10 +2145,17 @@ bool cGuiSet::OnMouseDown(const cGuiMessageData& aData)
     //Call widgets
     bool bRet = false;
 
-    tWidgetListIt it = mlstWidgets.begin();
-    for(; it != mlstWidgets.end(); ++it)
+    //Copy, since callbacks may create and destroy widgets
+    tWidgetList lstWidgets = mlstWidgets;
+    int lDestroyCount = mlWidgetDestroyCount;
+    tWidgetListIt it = lstWidgets.begin();
+    for(; it != lstWidgets.end(); ++it)
     {
         iWidget *pWidget = *it;
+        if(WidgetWasDestroyed(pWidget, lDestroyCount))
+        {
+            continue;
+        }
 
         //If widget is not visible, skip it
         if(pWidget->IsVisible() == false)
@@ -2175,7 +2223,7 @@ bool cGuiSet::OnMouseUp(const cGuiMessageData& aData)
     cGuiMessageData tData = aData;
     tData.mvPos = mvMousePos;
 
-    //mlstWidgets.sort(SortWidget_Z);
+    //std::stable_sort(mlstWidgets.begin(), mlstWidgets.end(), SortWidget_Z);
 
     ///////////////////////////
     //Call widgets
@@ -2188,10 +2236,17 @@ bool cGuiSet::OnMouseUp(const cGuiMessageData& aData)
 
     if(bRet == false)
     {
-        tWidgetListIt it = mlstWidgets.begin();
-        for(; it != mlstWidgets.end(); ++it)
+        //Copy, since callbacks may create and destroy widgets
+        tWidgetList lstWidgets = mlstWidgets;
+        int lDestroyCount = mlWidgetDestroyCount;
+        tWidgetListIt it = lstWidgets.begin();
+        for(; it != lstWidgets.end(); ++it)
         {
             iWidget *pWidget = *it;
+            if(WidgetWasDestroyed(pWidget, lDestroyCount))
+            {
+                continue;
+            }
 
             //If these is an attention set, do send clicks to any other widgets
             if(mpAttentionWidget && pWidget->IsConnectedTo(mpAttentionWidget) == false)
@@ -2225,10 +2280,17 @@ bool cGuiSet::OnMouseDoubleClick(const cGuiMessageData& aData)
     ///////////////////////////
     //Call widgets
     bool bRet = false;
-    tWidgetListIt it = mlstWidgets.begin();
-    for(; it != mlstWidgets.end(); ++it)
+    //Copy, since callbacks may create and destroy widgets
+    tWidgetList lstWidgets = mlstWidgets;
+    int lDestroyCount = mlWidgetDestroyCount;
+    tWidgetListIt it = lstWidgets.begin();
+    for(; it != lstWidgets.end(); ++it)
     {
         iWidget *pWidget = *it;
+        if(WidgetWasDestroyed(pWidget, lDestroyCount))
+        {
+            continue;
+        }
 
         //If these is an attention set, do send clicks to any other widgets
         if(mpAttentionWidget && pWidget->IsConnectedTo(mpAttentionWidget) == false)
@@ -2353,10 +2415,17 @@ bool cGuiSet::OnKeyPress(const cGuiMessageData& aData)
 
     if(bRet == false)
     {
-        tWidgetListIt it = mlstWidgets.begin();
-        for(; it != mlstWidgets.end(); ++it)
+        //Copy, since callbacks may create and destroy widgets
+        tWidgetList lstWidgets = mlstWidgets;
+        int lDestroyCount = mlWidgetDestroyCount;
+        tWidgetListIt it = lstWidgets.begin();
+        for(; it != lstWidgets.end(); ++it)
         {
             iWidget *pWidget = *it;
+            if(WidgetWasDestroyed(pWidget, lDestroyCount))
+            {
+                continue;
+            }
 
             //If these is an attention set, do send clicks to any other widgets
             if(mpAttentionWidget && pWidget->IsConnectedTo(mpAttentionWidget) == false)
@@ -2408,10 +2477,17 @@ bool cGuiSet::OnKeyRelease(const cGuiMessageData& aData)
 
     if(bRet == false)
     {
-        tWidgetListIt it = mlstWidgets.begin();
-        for(; it != mlstWidgets.end(); ++it)
+        //Copy, since callbacks may create and destroy widgets
+        tWidgetList lstWidgets = mlstWidgets;
+        int lDestroyCount = mlWidgetDestroyCount;
+        tWidgetListIt it = lstWidgets.begin();
+        for(; it != lstWidgets.end(); ++it)
         {
             iWidget *pWidget = *it;
+            if(WidgetWasDestroyed(pWidget, lDestroyCount))
+            {
+                continue;
+            }
 
             //If these is an attention set, do send clicks to any other widgets
             if(mpAttentionWidget && pWidget->IsConnectedTo(mpAttentionWidget) == false)
@@ -2453,10 +2529,17 @@ bool cGuiSet::OnGamepadInput(const cGuiMessageData& aData)
 
     if(bRet == false)
     {
-        tWidgetListIt it = mlstWidgets.begin();
-        for(; it != mlstWidgets.end(); ++it)
+        //Copy, since callbacks may create and destroy widgets
+        tWidgetList lstWidgets = mlstWidgets;
+        int lDestroyCount = mlWidgetDestroyCount;
+        tWidgetListIt it = lstWidgets.begin();
+        for(; it != lstWidgets.end(); ++it)
         {
             iWidget *pWidget = *it;
+            if(WidgetWasDestroyed(pWidget, lDestroyCount))
+            {
+                continue;
+            }
 
             //If these is an attention set, do send clicks to any other widgets
             if(mpAttentionWidget && pWidget->IsConnectedTo(mpAttentionWidget) == false)
@@ -2538,10 +2621,17 @@ bool cGuiSet::OnUIArrowPress(const cGuiMessageData& aData)
     // If we still haven't consumed the input, check for global listeners
     if(bRet == false)
     {
-        tWidgetListIt it = mlstWidgets.begin();
-        for(; it != mlstWidgets.end(); ++it)
+        //Copy, since callbacks may create and destroy widgets
+        tWidgetList lstWidgets = mlstWidgets;
+        int lDestroyCount = mlWidgetDestroyCount;
+        tWidgetListIt it = lstWidgets.begin();
+        for(; it != lstWidgets.end(); ++it)
         {
             iWidget *pWidget = *it;
+            if(WidgetWasDestroyed(pWidget, lDestroyCount))
+            {
+                continue;
+            }
 
             // If widget is not eligible for input check, skip it (or if it's the focused one, we already checked that)
             if(pWidget->IsGlobalUIInputListener() == false || pWidget == mpFocusedWidget || pWidget->IsVisible() == false)
@@ -2595,10 +2685,17 @@ bool cGuiSet::OnUIButtonPress(const cGuiMessageData& aData)
 
     if(bRet == false)
     {
-        tWidgetListIt it = mlstWidgets.begin();
-        for(; it != mlstWidgets.end(); ++it)
+        //Copy, since callbacks may create and destroy widgets
+        tWidgetList lstWidgets = mlstWidgets;
+        int lDestroyCount = mlWidgetDestroyCount;
+        tWidgetListIt it = lstWidgets.begin();
+        for(; it != lstWidgets.end(); ++it)
         {
             iWidget *pWidget = *it;
+            if(WidgetWasDestroyed(pWidget, lDestroyCount))
+            {
+                continue;
+            }
 
             // If widget is not eligible for input check, skip it (or if it's the focused one, we already checked that)
             if(pWidget->IsGlobalUIInputListener() == false || pWidget == mpFocusedWidget || pWidget->IsVisible() == false)
@@ -2637,10 +2734,17 @@ bool cGuiSet::OnUIButtonRelease(const cGuiMessageData& aData)
 
     if(bRet == false)
     {
-        tWidgetListIt it = mlstWidgets.begin();
-        for(; it != mlstWidgets.end(); ++it)
+        //Copy, since callbacks may create and destroy widgets
+        tWidgetList lstWidgets = mlstWidgets;
+        int lDestroyCount = mlWidgetDestroyCount;
+        tWidgetListIt it = lstWidgets.begin();
+        for(; it != lstWidgets.end(); ++it)
         {
             iWidget *pWidget = *it;
+            if(WidgetWasDestroyed(pWidget, lDestroyCount))
+            {
+                continue;
+            }
 
             // If widget is not eligible for input check, skip it (or if it's the focused one, we already checked that)
             if(pWidget->IsGlobalUIInputListener() == false || pWidget == mpFocusedWidget || pWidget->IsVisible() == false)

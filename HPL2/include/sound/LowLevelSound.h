@@ -13,7 +13,7 @@ class iSoundData;
 class iSoundEnvironment;
 //class iSoundFilter;
 
-typedef std::list<iSoundEnvironment *> tSoundEnvList;
+typedef std::vector<iSoundEnvironment *> tSoundEnvList;
 typedef tSoundEnvList::iterator tSoundEnvListIt;
 
 //---------------------------------------

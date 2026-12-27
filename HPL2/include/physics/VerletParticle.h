@@ -18,7 +18,7 @@ class iVerletParticleContainer;
 
 //------------------------------------------
 
-typedef std::list<cVerletParticle *> tVerletParticleList;
+typedef std::vector<cVerletParticle *> tVerletParticleList;
 typedef tVerletParticleList::iterator tVerletParticleListIt;
 
 typedef cSTLIterator<cVerletParticle *, tVerletParticleList, tVerletParticleListIt> cVerletParticleIterator;

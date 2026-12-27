@@ -17,7 +17,7 @@ class cResources;
 
 //------------------------------------------------
 
-typedef std::list<iPhysicsWorld *> tPhysicsWorldList;
+typedef std::vector<iPhysicsWorld *> tPhysicsWorldList;
 typedef tPhysicsWorldList::iterator tPhysicsWorldListIt;
 
 typedef std::map<tString, cSurfaceData *> tSurfaceDataMap;
@@ -38,7 +38,7 @@ public:
     float mfCount;
 };
 
-typedef std::list<cPhysicsImpactCount> tPhysicsImpactCountList;
+typedef std::vector<cPhysicsImpactCount> tPhysicsImpactCountList;
 typedef tPhysicsImpactCountList::iterator tPhysicsImpactCountListIt;
 
 //------------------------------------------------

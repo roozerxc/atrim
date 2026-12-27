@@ -378,10 +378,10 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     mlstPathNodeDistances.push_back(fNodeDist);
     if((int)mlstPathNodeDistances.size() > 150)
     {
-        mlstPathNodeDistances.pop_front();
+        mlstPathNodeDistances.erase(mlstPathNodeDistances.begin());
         float fNodeDistAvg = 0;
 
-        std::list<float>::iterator it = mlstPathNodeDistances.begin();
+        std::vector<float>::iterator it = mlstPathNodeDistances.begin();
         float fPreviousDistance = *it;
         ++it;
         for(; it != mlstPathNodeDistances.end(); ++it)

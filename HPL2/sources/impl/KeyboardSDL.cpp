@@ -47,7 +47,7 @@ void cKeyboardSDL::Update()
 {
     mlstKeysPressed.clear();
     mlstKeysReleased.clear();
-    std::list<SDL_Event>::iterator it = mpLowLevelInputSDL->mlstEvents.begin();
+    std::vector<SDL_Event>::iterator it = mpLowLevelInputSDL->mlstEvents.begin();
     for(; it != mpLowLevelInputSDL->mlstEvents.end(); ++it)
     {
         SDL_Event *pEvent = &(*it);
@@ -85,7 +85,7 @@ bool cKeyboardSDL::KeyIsDown(eKey aKey)
 cKeyPress cKeyboardSDL::GetKey()
 {
     cKeyPress key = mlstKeysPressed.front();
-    mlstKeysPressed.pop_front();
+    mlstKeysPressed.erase(mlstKeysPressed.begin());
     return key;
 }
 
@@ -110,7 +110,7 @@ int cKeyboardSDL::GetModifier()
 cKeyPress cKeyboardSDL::GetReleasedKey()
 {
     cKeyPress key = mlstKeysReleased.front();
-    mlstKeysReleased.pop_front();
+    mlstKeysReleased.erase(mlstKeysReleased.begin());
     return key;
 }
 
@@ -605,7 +605,7 @@ void cKeyboardSDL::ClearKeyList()
 
 //-----------------------------------------------------------------------
 
-void cKeyboardSDL::AddKeyToList(int alSDLMod, eKey aKey, int alUnicode, std::list<cKeyPress> &alstKeys)
+void cKeyboardSDL::AddKeyToList(int alSDLMod, eKey aKey, int alUnicode, std::vector<cKeyPress> &alstKeys)
 {
     int mod = 0;
 
@@ -624,7 +624,7 @@ void cKeyboardSDL::AddKeyToList(int alSDLMod, eKey aKey, int alUnicode, std::lis
 
     alstKeys.push_back(cKeyPress(aKey, alUnicode, mod));
 
-    //if(mlstKeysPressed.size()>MAX_KEY_PRESSES) mlstKeysPressed.pop_front();
+    //if(mlstKeysPressed.size()>MAX_KEY_PRESSES) mlstKeysPressed.erase(mlstKeysPressed.begin());
 }
 
 //-----------------------------------------------------------------------

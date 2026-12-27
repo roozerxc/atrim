@@ -13,7 +13,7 @@ namespace hpl
 class cSkeleton;
 class cBone;
 
-typedef std::list<cBone *> tBoneList;
+typedef std::vector<cBone *> tBoneList;
 typedef tBoneList::iterator tBoneListIt;
 
 typedef cSTLIterator<cBone *, tBoneList, tBoneListIt> cBoneIterator;

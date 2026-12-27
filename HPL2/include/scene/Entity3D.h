@@ -22,7 +22,7 @@ public:
     virtual ~iRenderContainerData() {}
 };
 
-typedef std::list<iRenderContainerData *> tRenderContainerDataList;
+typedef std::vector<iRenderContainerData *> tRenderContainerDataList;
 typedef tRenderContainerDataList::iterator tRenderContainerDataListIt;
 
 //-----------------------------------------

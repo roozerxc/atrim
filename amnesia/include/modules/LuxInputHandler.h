@@ -201,7 +201,7 @@ private:
         cVector2f mvVelocity;
         float mfDuration;
     };
-    std::list<cFrameMouseSample> mlstFrameMouseSamples;
+    std::vector<cFrameMouseSample> mlstFrameMouseSamples;
     bool mbFrameLookWasActive;
 
     cVector2l mvLastFrameGuiMousePos;

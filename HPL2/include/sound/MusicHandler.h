@@ -43,7 +43,7 @@ public:
     bool mbLoop;
 };
 
-typedef std::list<cMusicEntry *> tMusicEntryList;
+typedef std::vector<cMusicEntry *> tMusicEntryList;
 typedef tMusicEntryList::iterator tMusicEntryListIt;
 
 ////////////////////////////////////////////////////
@@ -57,7 +57,7 @@ public:
     double mfCurrentPos;
 };
 
-typedef std::list<cMusicResumeEntry *> tMusicResumeEntryList;
+typedef std::vector<cMusicResumeEntry *> tMusicResumeEntryList;
 typedef tMusicResumeEntryList::iterator tMusicResumeEntryListIt;
 
 ////////////////////////////////////////////////////

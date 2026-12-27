@@ -86,7 +86,7 @@ private:
 typedef std::vector<cAINode *> tAINodeVec;
 typedef tAINodeVec::iterator tAINodeVecIt;
 
-typedef std::list<cAINode *> tAINodeList;
+typedef std::vector<cAINode *> tAINodeList;
 typedef tAINodeList::iterator tAINodeListIt;
 
 typedef std::map<tString, cAINode *> tAINodeNameMap;

@@ -77,6 +77,9 @@ void cGuiPopUpUIKeyboard::SetUpKey(iWidget* apKeyWidget, eKey aKey, int alUnicod
 {
     tGuiCallbackFunc pCallback;
 
+    //Index in mlstKeys, or -1 if not a character key
+    apKeyWidget->SetUserValue(-1);
+
     if(aKey == eKey_Return)
     {
         pCallback = kGuiCallback(Enter_OnPress);
@@ -90,7 +93,7 @@ void cGuiPopUpUIKeyboard::SetUpKey(iWidget* apKeyWidget, eKey aKey, int alUnicod
         pCallback = kGuiCallback(Key_OnPress);
 
         mlstKeys.push_back( cUIKey(aKey, alUnicode, abShift ? alUnicode + glUnicodeUpperCaseOffset : alUnicode));
-        apKeyWidget->SetUserData(&mlstKeys.back());
+        apKeyWidget->SetUserValue((int)mlstKeys.size() - 1);
     }
 
     apKeyWidget->AddCallback(eGuiMessage_ButtonPressed, this, pCallback);
@@ -102,7 +105,7 @@ void cGuiPopUpUIKeyboard::SetUpKey(iWidget* apKeyWidget, eKey aKey, int alUnicod
 
 bool cGuiPopUpUIKeyboard::Key_OnPress(iWidget* apWidget, const cGuiMessageData &aData)
 {
-    cUIKey* pKey = static_cast<cUIKey *>(apWidget->GetUserData());
+    cUIKey* pKey = &mlstKeys[apWidget->GetUserValue()];
 
     cKeyPress key(pKey->mKey, pKey->mvUnicode[mbShift], 0);
 
@@ -406,10 +409,10 @@ void cGuiPopUpUIKeyboard::SetShiftActive(bool abX)
     for(; it != mlstKeyWidgets.end(); ++it)
     {
         iWidget* pKeyWidget = *it;
-        cUIKey* pKey = static_cast<cUIKey *>(pKeyWidget->GetUserData());
-
-        if(pKey)
+        int lKey = pKeyWidget->GetUserValue();
+        if(lKey >= 0)
         {
+            cUIKey* pKey = &mlstKeys[lKey];
             pKeyWidget->SetText(tWString(1, pKey->mvUnicode[mbShift]));
         }
     }

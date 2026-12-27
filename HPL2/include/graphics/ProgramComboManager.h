@@ -34,7 +34,7 @@ public:
     int mlId;
 };
 
-typedef std::list<cProgramComboVariable> tProgramComboVariableList;
+typedef std::vector<cProgramComboVariable> tProgramComboVariableList;
 typedef tProgramComboVariableList::iterator tProgramComboVariableListIt;
 
 //---------------------------------------------------

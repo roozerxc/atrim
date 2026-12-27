@@ -50,7 +50,7 @@ public:
     bool mbVisible;
 };
 
-typedef std::list<cHplMapStaticUserData *> tHplMapStaticUserDataList;
+typedef std::vector<cHplMapStaticUserData *> tHplMapStaticUserDataList;
 typedef tHplMapStaticUserDataList::iterator tHplMapStaticUserDataListIt;
 
 
@@ -94,7 +94,7 @@ public:
     tHplMapShapeVec mvColliders;
 };
 
-typedef std::list<cHplMapShapeBody *> tHplMapShapeBodyList;
+typedef std::vector<cHplMapShapeBody *> tHplMapShapeBodyList;
 typedef tHplMapShapeBodyList::iterator tHplMapShapeBodyListIt;
 
 //----------------------------------------
@@ -164,7 +164,7 @@ private:
     cWorld *mpCurrentWorld;
     iPhysicsWorld *mpCurrentPhysicsWorld;
 
-    std::list<iPhysicsBody *> mlstStaticMeshBodies;
+    std::vector<iPhysicsBody *> mlstStaticMeshBodies;
     tHplMapShapeBodyList mlstStaticShapeBodies;
     tMeshEntityList mlstStaticMeshEntities;
 

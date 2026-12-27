@@ -231,7 +231,7 @@ void cLuxDebugHandler::Update(double adFixedDelta)
         cache.Create();
 
         tString sMap = m_lstBatchMaps.front();
-        m_lstBatchMaps.pop_front();
+        m_lstBatchMaps.erase(m_lstBatchMaps.begin());
 
         gpBase->Reset();
         gpBase->StartGame(sMap, "", "");
@@ -694,7 +694,7 @@ void cLuxDebugHandler::AddErrorOrWarningMessage(const tWString& asText)
     cLuxDebugMessage debugMessage;
     debugMessage.mfCount = 4;
     debugMessage.msText = asText;
-    mlstMessages.push_front(debugMessage);
+    mlstMessages.insert(mlstMessages.begin(), debugMessage);
 
     if(mlstMessages.size() > 100)
     {
@@ -730,7 +730,7 @@ void cLuxDebugHandler::AddMessage(const tWString& asText, bool abCheckForDuplica
     cLuxDebugMessage debugMessage;
     debugMessage.mfCount = 4;
     debugMessage.msText = asText;
-    mlstMessages.push_front(debugMessage);
+    mlstMessages.insert(mlstMessages.begin(), debugMessage);
 
     if(mlstMessages.size() > 100)
     {

@@ -16,7 +16,7 @@ class cBitmap;
 class cBitmapLoaderHandler;
 class iTexture;
 
-typedef std::list<cFrameBitmap *> tFrameBitmapList;
+typedef std::vector<cFrameBitmap *> tFrameBitmapList;
 typedef tFrameBitmapList::iterator tFrameBitmapListIt;
 
 typedef std::map<int, cFrameTexture *> tFrameTextureMap;

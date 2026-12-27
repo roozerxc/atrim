@@ -581,7 +581,7 @@ void cLuxPlayerCamDirEffects::UpdateSway(double adFixedDelta)
 
     if((int)mlstPrevAdd.size() > mlMaxPositions)
     {
-        mlstPrevAdd.pop_front();
+        mlstPrevAdd.erase(mlstPrevAdd.begin());
     }
 
     ////////////////////////////
@@ -1151,7 +1151,7 @@ void cLuxPlayerFlashback::Update(double adFixedDelta)
             if(mfFlashbackStartCount < 0)
             {
                 cLuxFlashbackData data = mlstFlashbackQueue.front();
-                mlstFlashbackQueue.pop_front();
+                mlstFlashbackQueue.erase(mlstFlashbackQueue.begin());
 
                 Start(data.msFile, data.msCallback);
             }

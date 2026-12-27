@@ -137,7 +137,7 @@ public:
         mlstValues.push_back(aNewVal);
         if(mlstValues.size() > mlMaxValues)
         {
-            mlstValues.pop_front();
+            mlstValues.erase(mlstValues.begin());
         }
     }
 
@@ -149,7 +149,7 @@ public:
     T GetOutput()
     {
         T totalValue(0);
-        for(typename std::list<T>::iterator it = mlstValues.begin(); it != mlstValues.end(); ++it)
+        for(typename std::vector<T>::iterator it = mlstValues.begin(); it != mlstValues.end(); ++it)
         {
             totalValue += *it;
         }
@@ -158,7 +158,7 @@ public:
 
 private:
     size_t mlMaxValues;
-    std::list<T> mlstValues;
+    std::vector<T> mlstValues;
 
 };
 
@@ -362,7 +362,7 @@ public:
 
 typedef cRect2<float> cRect2f;
 typedef cRect2<int> cRect2l;
-typedef std::list<cRect2f> tRect2lList;
+typedef std::vector<cRect2f> tRect2lList;
 typedef tRect2lList tRect2lListIt;
 
 //-------------------------------------------
@@ -387,16 +387,16 @@ typedef cMatrix<float> cMatrixf;
 typedef std::vector<cMatrixf> tMatrixfVec;
 typedef tMatrixfVec::iterator tMatrixfVecIt;
 
-typedef std::list<cMatrixf> tMatrixfList;
+typedef std::vector<cMatrixf> tMatrixfList;
 typedef tMatrixfList::iterator tMatrixfListIt;
 
-typedef std::list<cVector2f> tVector2fList;
+typedef std::vector<cVector2f> tVector2fList;
 typedef tVector2fList::iterator tVector2fListIt;
 
 typedef cVector3<float> cVector3f;
 typedef cVector3<int> cVector3l;
 
-typedef std::list<cVector3f> tVector3fList;
+typedef std::vector<cVector3f> tVector3fList;
 typedef tVector3fList::iterator tVector3fListIt;
 
 typedef std::vector<cVector2f> tVector2fVec;

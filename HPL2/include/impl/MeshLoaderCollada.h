@@ -156,7 +156,7 @@ public:
     }
 };
 
-typedef std::list<cColladaExtraVtx> tColladaExtraVtxList;
+typedef std::vector<cColladaExtraVtx> tColladaExtraVtxList;
 typedef tColladaExtraVtxList::iterator tColladaExtraVtxListIt;
 
 typedef std::vector<tColladaExtraVtxList> tColladaExtraVtxListVec;
@@ -225,7 +225,7 @@ public:
     int mlWeight;
 };
 
-typedef std::list<cColladaJointPair> tColladaJointPairList;
+typedef std::vector<cColladaJointPair> tColladaJointPairList;
 typedef tColladaJointPairList::iterator tColladaJointPairListIt;
 
 typedef std::vector<tColladaJointPairList> tColladaJointPairListVec;
@@ -325,12 +325,12 @@ public:
     tFloatVec mvValues;
 };
 
-typedef std::list<cColladaTransform> tColladaTransformList;
+typedef std::vector<cColladaTransform> tColladaTransformList;
 typedef tColladaTransformList::iterator tColladaTransformListIt;
 
 
 class cColladaNode;
-typedef std::list<cColladaNode *> tColladaNodeList;
+typedef std::vector<cColladaNode *> tColladaNodeList;
 typedef tColladaNodeList::iterator tColladaNodeListIt;
 
 class cColladaNode

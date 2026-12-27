@@ -76,17 +76,17 @@ void cLuxModelCache::Create()
 
 void cLuxModelCache::Destroy()
 {
-    for(std::list<cMesh * >::iterator it = mlstMeshCache.begin(); it != mlstMeshCache.end(); ++it)
+    for(std::vector<cMesh * >::iterator it = mlstMeshCache.begin(); it != mlstMeshCache.end(); ++it)
     {
         gpBase->mpEngine->GetResources()->GetMeshManager()->Destroy(*it);
     }
 
-    for(std::list<cAnimation * >::iterator it = mlstAnimationCache.begin(); it != mlstAnimationCache.end(); ++it)
+    for(std::vector<cAnimation * >::iterator it = mlstAnimationCache.begin(); it != mlstAnimationCache.end(); ++it)
     {
         gpBase->mpEngine->GetResources()->GetAnimationManager()->Destroy(*it);
     }
 
-    for(std::list<iTexture * >::iterator it = mlstTextureCache.begin(); it != mlstTextureCache.end(); ++it)
+    for(std::vector<iTexture * >::iterator it = mlstTextureCache.begin(); it != mlstTextureCache.end(); ++it)
     {
         gpBase->mpEngine->GetResources()->GetTextureManager()->Destroy(*it);
     }

@@ -102,7 +102,7 @@ public:
     virtual void OnTransformUpdate(iEntity3D * apEntity) = 0;
 };
 
-typedef std::list<iEntityCallback *> tEntityCallbackList;
+typedef std::vector<iEntityCallback *> tEntityCallbackList;
 typedef tEntityCallbackList::iterator tEntityCallbackListIt;
 
 //------------------------------------------
@@ -137,10 +137,10 @@ public:
 
 //------------------------------------------
 
-typedef std::list<iViewportCallback *> tViewportCallbackList;
+typedef std::vector<iViewportCallback *> tViewportCallbackList;
 typedef tViewportCallbackList::iterator tViewportCallbackListIt;
 
-typedef std::list<iRendererCallback *> tRendererCallbackList;
+typedef std::vector<iRendererCallback *> tRendererCallbackList;
 typedef tRendererCallbackList::iterator tRendererCallbackListIt;
 
 //------------------------------------------
@@ -150,14 +150,14 @@ class iRenderableContainerNode;
 typedef std::set<iRenderableContainerNode *> tRenderableContainerNodeSet;
 typedef tRenderableContainerNodeSet::iterator tRenderableContainerNodeSetIt;
 
-typedef std::list<iRenderableContainerNode *> tRenderableContainerNodeList;
+typedef std::vector<iRenderableContainerNode *> tRenderableContainerNodeList;
 typedef tRenderableContainerNodeList::iterator tRenderableContainerNodeListIt;
 
 //------------------------------------------
 
 class iEntity3D;
 
-typedef std::list<iEntity3D *> tEntity3DList;
+typedef std::vector<iEntity3D *> tEntity3DList;
 typedef tEntity3DList::iterator tEntity3DListIt;
 
 typedef cSTLIterator<iEntity3D *, tEntity3DList, tEntity3DListIt> cEntity3DIterator;
@@ -166,7 +166,7 @@ typedef cSTLIterator<iEntity3D *, tEntity3DList, tEntity3DListIt> cEntity3DItera
 
 class cNode3D;
 
-typedef std::list<cNode3D *> tNode3DList;
+typedef std::vector<cNode3D *> tNode3DList;
 typedef tNode3DList::iterator tNode3DListIt;
 
 typedef cSTLIterator<cNode3D *, tNode3DList, tNode3DListIt> cNode3DIterator;
@@ -191,44 +191,44 @@ class cDummyRenderable;
 
 //------------------------------------------
 
-typedef std::list<iLight *> tLightList;
-typedef std::list<iLight *>::iterator tLightListIt;
+typedef std::vector<iLight *> tLightList;
+typedef std::vector<iLight *>::iterator tLightListIt;
 
-typedef std::list<cMeshEntity *> tMeshEntityList;
-typedef std::list<cMeshEntity *>::iterator tMeshEntityListIt;
+typedef std::vector<cMeshEntity *> tMeshEntityList;
+typedef std::vector<cMeshEntity *>::iterator tMeshEntityListIt;
 
-typedef std::list<cSubMeshEntity *> tSubMeshEntityList;
-typedef std::list<cSubMeshEntity *>::iterator tSubMeshEntityListIt;
+typedef std::vector<cSubMeshEntity *> tSubMeshEntityList;
+typedef std::vector<cSubMeshEntity *>::iterator tSubMeshEntityListIt;
 
-typedef std::list<cBillboard *> tBillboardList;
-typedef std::list<cBillboard *>::iterator tBillboardListIt;
+typedef std::vector<cBillboard *> tBillboardList;
+typedef std::vector<cBillboard *>::iterator tBillboardListIt;
 
-typedef std::list<cBeam *> tBeamList;
-typedef std::list<cBeam *>::iterator tBeamListIt;
+typedef std::vector<cBeam *> tBeamList;
+typedef std::vector<cBeam *>::iterator tBeamListIt;
 
-typedef std::list<cParticleSystem *> tParticleSystemList;
+typedef std::vector<cParticleSystem *> tParticleSystemList;
 typedef tParticleSystemList::iterator tParticleSystemListIt;
 
-typedef std::list<cSoundEntity *> tSoundEntityList;
-typedef std::list<cSoundEntity *>::iterator tSoundEntityListIt;
+typedef std::vector<cSoundEntity *> tSoundEntityList;
+typedef std::vector<cSoundEntity *>::iterator tSoundEntityListIt;
 
-typedef std::list<cGuiSetEntity *> tGuiSetEntityList;
-typedef std::list<cGuiSetEntity *>::iterator tGuiSetEntityListIt;
+typedef std::vector<cGuiSetEntity *> tGuiSetEntityList;
+typedef std::vector<cGuiSetEntity *>::iterator tGuiSetEntityListIt;
 
-typedef std::list<cRopeEntity *> tRopeEntityList;
-typedef std::list<cRopeEntity *>::iterator tRopeEntityListIt;
+typedef std::vector<cRopeEntity *> tRopeEntityList;
+typedef std::vector<cRopeEntity *>::iterator tRopeEntityListIt;
 
-typedef std::list<cFogArea *> tFogAreaList;
-typedef std::list<cFogArea *>::iterator tFogAreaListIt;
+typedef std::vector<cFogArea *> tFogAreaList;
+typedef std::vector<cFogArea *>::iterator tFogAreaListIt;
 
-typedef std::list<cDummyRenderable *> tDummyRenderableList;
+typedef std::vector<cDummyRenderable *> tDummyRenderableList;
 typedef tDummyRenderableList::iterator tDummyRenderableListIt;
 
-typedef std::list<cAINodeContainer *> tAINodeContainerList;
-typedef std::list<cAINodeContainer *>::iterator tAINodeContainerListIt;
+typedef std::vector<cAINodeContainer *> tAINodeContainerList;
+typedef std::vector<cAINodeContainer *>::iterator tAINodeContainerListIt;
 
-typedef std::list<cAStarHandler *> tAStarHandlerList;
-typedef std::list<cAStarHandler *>::iterator tAStarHandlerIt;
+typedef std::vector<cAStarHandler *> tAStarHandlerList;
+typedef std::vector<cAStarHandler *>::iterator tAStarHandlerIt;
 
 typedef std::vector<cAnimationState *> tAnimationStateVec;
 typedef tAnimationStateVec::iterator tAnimationStateVecIt;

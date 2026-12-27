@@ -1622,15 +1622,15 @@ void iLuxEnemy::UpdateStateMachine(double adFixedDelta)
 
     //////////////////
     // Check messages
-    for(tLuxStateMessageListIt it = mlstMessages.begin(); it != mlstMessages.end(); )
+    for(size_t i = 0; i < mlstMessages.size(); )
     {
-        cLuxStateMessage& message = *it;
+        cLuxStateMessage& message = mlstMessages[i];
 
         ////////////////////////////
         //Check if the scope is right else remove
         if(message.mState != eLuxEnemyState_LastEnum && message.mState != mCurrentState)
         {
-            it = mlstMessages.erase(it);
+            mlstMessages.erase(mlstMessages.begin() + i);
             continue;
         }
 
@@ -1639,14 +1639,16 @@ void iLuxEnemy::UpdateStateMachine(double adFixedDelta)
         message.mfCount -= (float)adFixedDelta;
         if(message.mfCount <= 0)
         {
-            StateEvent(mCurrentState, eLuxEnemyStateEvent_Message, &message);
-            it = mlstMessages.erase(it);
+            //Copy, since the event may add messages
+            cLuxStateMessage currentMessage = message;
+            StateEvent(mCurrentState, eLuxEnemyStateEvent_Message, &currentMessage);
+            mlstMessages.erase(mlstMessages.begin() + i);
             continue;
         }
 
         ////////////////////////////
-        //Inc iterator
-        ++it;
+        //Next message
+        ++i;
     }
 
     CheckStateChange();
@@ -2301,7 +2303,7 @@ void iLuxEnemy::UpdateAlignEntityWithGroundRay(double adFixedDelta)
     mlstGroundCheckDists.push_back(fDist);
     if((int)mlstGroundCheckDists.size() > mlMaxGroundCheckDists)
     {
-        mlstGroundCheckDists.pop_front();
+        mlstGroundCheckDists.erase(mlstGroundCheckDists.begin());
     }
 
     ///////////////////////////////////

@@ -27,11 +27,11 @@ typedef tActionMap::iterator tActionMapIt;
 typedef std::multimap<int, cAction *> tActionIdMap;
 typedef tActionIdMap::iterator tActionIdMapIt;
 
-typedef std::list<iInputDevice *> tInputDeviceList;
+typedef std::vector<iInputDevice *> tInputDeviceList;
 typedef tInputDeviceList::iterator tInputDeviceListIt;
 
 #if USE_GAMEPAD
-typedef std::list<iGamepad *> tGamepadList;
+typedef std::vector<iGamepad *> tGamepadList;
 typedef tGamepadList::iterator tGamepadListIt;
 #endif
 

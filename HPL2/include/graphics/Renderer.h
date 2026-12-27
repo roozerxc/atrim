@@ -40,7 +40,7 @@ public:
     bool mbObjectsRendered;
 };
 
-typedef std::list<cNodeOcclusionPair> tNodeOcclusionPairList;
+typedef std::vector<cNodeOcclusionPair> tNodeOcclusionPairList;
 typedef tNodeOcclusionPairList::iterator tNodeOcclusionPairListIt;
 
 //---------------------------------------------

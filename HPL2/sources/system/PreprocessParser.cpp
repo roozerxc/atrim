@@ -171,7 +171,7 @@ bool cPreprocessParser::Parse(const tString* apInput, tString *apOutput, cParser
     {
         Error("Parser failed: No symbols to parse!\n");
     }
-    mpCurrentSymbol = *mSymbolIt;
+    mpCurrentSymbol = EndOfSymbols() ? NULL : *mSymbolIt;
 
     while(EndOfSymbols() == false)
     {

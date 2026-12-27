@@ -306,7 +306,7 @@ public:
     eLuxEnemyState mState;
 };
 
-typedef std::list<cLuxStateMessage>        tLuxStateMessageList;
+typedef std::vector<cLuxStateMessage>        tLuxStateMessageList;
 typedef tLuxStateMessageList::iterator    tLuxStateMessageListIt;
 
 //----------------------------------------------

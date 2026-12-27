@@ -175,7 +175,7 @@ private:
 
 //----------------------------------------
 
-typedef std::list<cSoundEntry *> tSoundEntryList;
+typedef std::vector<cSoundEntry *> tSoundEntryList;
 typedef tSoundEntryList::iterator tSoundEntryListIt;
 typedef cSTLIterator<cSoundEntry, tSoundEntryList, tSoundEntryListIt> tSoundEntryIterator;
 

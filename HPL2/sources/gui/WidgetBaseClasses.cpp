@@ -411,7 +411,7 @@ void iFileBrowser::GetFilesAndFoldersInCurrentPath(int alCategoryIndex, tWString
     {
         cPlatform::FindFilesInDir(lstFiles, sCurrentFullPath, pCat->mvFilters[i], mbAddHiddenFiles);
     }
-    lstFiles.sort();
+    std::stable_sort(lstFiles.begin(), lstFiles.end());
 
     alstDestination.insert(alstDestination.end(), lstFolders.begin(), lstFolders.end());
     alstDestination.insert(alstDestination.end(), lstFiles.begin(), lstFiles.end());

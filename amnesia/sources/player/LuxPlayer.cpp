@@ -1716,11 +1716,11 @@ void cLuxPlayer::UpdateAvgSpeed(double adFixedDelta)
     int lMaxPrevSpeeds = mlMaxPrevSpeeds > 0 ? mlMaxPrevSpeeds : 1;
     while((int)mlstPrevSpeeds.size() > lMaxPrevSpeeds)
     {
-        mlstPrevSpeeds.pop_front();
+        mlstPrevSpeeds.erase(mlstPrevSpeeds.begin());
     }
 
     mfAvgSpeed = 0;
-    std::list<float>::iterator it = mlstPrevSpeeds.begin();
+    std::vector<float>::iterator it = mlstPrevSpeeds.begin();
     for(; it != mlstPrevSpeeds.end(); ++it)
     {
         mfAvgSpeed += *it;
@@ -1744,7 +1744,7 @@ void cLuxPlayer::UpdateAvgMoveDir(double adFixedDelta)
     mlstPrevMoveDirs.push_back(mpCharBody->GetForward());
     if(mlstPrevMoveDirs.size()>12)
     {
-        mlstPrevMoveDirs.pop_front();
+        mlstPrevMoveDirs.erase(mlstPrevMoveDirs.begin());
     }
 
     ////////////////////////////////////

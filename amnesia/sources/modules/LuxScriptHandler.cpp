@@ -281,7 +281,7 @@ bool cLuxScriptHandler::GetEntities(const tString& asName, tLuxEntityList &alstE
 
 //-----------------------------------------------------------------------
 
-bool cLuxScriptHandler::GetParticleSystems(const tString& asName,std::list<cParticleSystem*> &alstParticleSystems)
+bool cLuxScriptHandler::GetParticleSystems(const tString& asName,std::vector<cParticleSystem*> &alstParticleSystems)
 {
     cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
     if(pMap==NULL)
@@ -426,9 +426,9 @@ iPhysicsBody *cLuxScriptHandler::GetBodyInEntity(iLuxEntity* apEntity, const tSt
 #define END_SET_PROPERTY }
 
 #define BEGIN_ITERATE_PARTICLESYSTEM()\
-	std::list<cParticleSystem *> lstParticleSystems;\
+	std::vector<cParticleSystem *> lstParticleSystems;\
 	if(GetParticleSystems(asName, lstParticleSystems)==false) return;\
-	for(std::list<cParticleSystem *>::iterator it = lstParticleSystems.begin(); it != lstParticleSystems.end(); ++it)\
+	for(std::vector<cParticleSystem *>::iterator it = lstParticleSystems.begin(); it != lstParticleSystems.end(); ++it)\
 	{\
 	cParticleSystem * pParticleSystem = *it;
 

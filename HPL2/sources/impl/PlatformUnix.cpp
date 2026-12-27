@@ -277,7 +277,7 @@ void cPlatform::FindFilesInDir(tWStringList &alstStrings, const tWString& asDir,
         alstStrings.push_back(fileentry);
     }
     closedir(dirhandle);
-    alstStrings.sort();
+    std::stable_sort(alstStrings.begin(), alstStrings.end());
 }
 
 //-----------------------------------------------------------------------
@@ -340,7 +340,7 @@ void cPlatform::FindFoldersInDir(tWStringList &alstStrings, const tWString& asDi
         alstStrings.push_back(fileentry);
     }
     closedir(dirhandle);
-    alstStrings.sort();
+    std::stable_sort(alstStrings.begin(), alstStrings.end());
 }
 
 //-----------------------------------------------------------------------

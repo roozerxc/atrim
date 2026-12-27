@@ -27,7 +27,7 @@ enum eBVCollision
     eBVCollision_LastEnum
 };
 
-typedef std::list<cBVTempArray> tBVTempArrayList;
+typedef std::vector<cBVTempArray> tBVTempArrayList;
 typedef tBVTempArrayList::iterator tBVTempArrayListIt;
 
 class cShadowVolumeBV
