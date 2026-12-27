@@ -82,7 +82,7 @@ cGuiGfxElement *cLuxPreMenuSection::CreateBackground(cGui* apGui, cTextureManage
 
 //-----------------------------------------------------------------------
 
-bool cLuxPreMenuSection::Load(cXmlElement* apElement, const cVector2f& avGuiSetSize)
+bool cLuxPreMenuSection::Load(cXmlElement apElement, const cVector2f& avGuiSetSize)
 {
     if(apElement == NULL)
     {
@@ -106,7 +106,7 @@ bool cLuxPreMenuSection::Load(cXmlElement* apElement, const cVector2f& avGuiSetS
     cXmlNodeListIterator itText = apElement->GetChildIterator();
     while(itText.HasNext())
     {
-        cXmlElement* pTextElement = itText.Next()->ToElement();
+        cXmlElement pTextElement = itText.Next();
 
         // Create and set up text element
         cLuxPreMenuTextElement* pText = hplNew(cLuxPreMenuTextElement, ());
@@ -125,7 +125,7 @@ bool cLuxPreMenuSection::Load(cXmlElement* apElement, const cVector2f& avGuiSetS
 
 //-----------------------------------------------------------------------
 
-bool cLuxPreMenuTextElement::Load(cXmlElement* apElement, const cVector2f& avGuiSetSize)
+bool cLuxPreMenuTextElement::Load(cXmlElement apElement, const cVector2f& avGuiSetSize)
 {
     if(apElement == NULL)
     {
@@ -806,7 +806,7 @@ void cLuxPreMenu::LoadPreMenuSections()
         cXmlNodeListIterator it = pDoc->GetChildIterator();
         while(it.HasNext())
         {
-            cXmlElement* pSectionElement = it.Next()->ToElement();
+            cXmlElement pSectionElement = it.Next();
 
             cLuxPreMenuSection* pSection = hplNew(cLuxPreMenuSection, ());
             if(pSection->Load(pSectionElement, mvGuiSetCenterSize))

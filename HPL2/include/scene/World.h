@@ -360,7 +360,7 @@ public:
     ///// PARTICLE METHODS ////////////////////
 
     cParticleSystem *CreateParticleSystem(    const tString& asName, const tString& asType, const cVector3f& avSize, bool abRemoveWhenDead = true);
-    cParticleSystem *CreateParticleSystem(    const tString& asName, const tString& asDataName, cXmlElement* apElement, const cVector3f& avSize);
+    cParticleSystem *CreateParticleSystem(    const tString& asName, const tString& asDataName, cXmlElement apElement, const cVector3f& avSize);
     void DestroyParticleSystem(cParticleSystem* apPS);
     cParticleSystem *GetParticleSystem(const tString& asName);
     cParticleSystem *GetParticleSystemFromUniqueID(int alID);

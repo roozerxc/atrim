@@ -20,14 +20,14 @@ cLuxAnimatedPropLoader::cLuxAnimatedPropLoader(const tString& asName) : cEntityL
 
 //-----------------------------------------------------------------------
 
-void cLuxAnimatedPropLoader::BeforeLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTransform,cWorld *apWorld, cResourceVarsObject *apInstanceVars)
+void cLuxAnimatedPropLoader::BeforeLoad(cXmlElement apRootElem, const cMatrixf &a_mtxTransform,cWorld *apWorld, cResourceVarsObject *apInstanceVars)
 {
 
 }
 
 //-----------------------------------------------------------------------
 
-void cLuxAnimatedPropLoader::AfterLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTransform,cWorld *apWorld, cResourceVarsObject *apInstanceVars)
+void cLuxAnimatedPropLoader::AfterLoad(cXmlElement apRootElem, const cMatrixf &a_mtxTransform,cWorld *apWorld, cResourceVarsObject *apInstanceVars)
 {
     cLuxMap *pMap = gpBase->mpCurrentMapLoading;
     if(pMap==NULL)

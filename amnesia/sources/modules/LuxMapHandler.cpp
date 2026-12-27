@@ -37,7 +37,7 @@ cMapHandlerSoundCallback::cMapHandlerSoundCallback()
     cXmlNodeListIterator it = pXmlDoc->GetChildIterator();
     while(it.HasNext())
     {
-        cXmlElement *pChildElem = it.Next()->ToElement();
+        cXmlElement pChildElem = it.Next();
 
         tString sName = pChildElem->GetAttributeString("name");
         mvEnemyHearableSounds.push_back(sName);

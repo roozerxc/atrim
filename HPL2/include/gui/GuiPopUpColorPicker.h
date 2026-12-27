@@ -174,8 +174,8 @@ public:
 
     const cColor &GetOldColor();
 
-    static void LoadRecentColorList(cXmlElement* apElem);
-    static void SaveRecentColorList(cXmlElement* apElem);
+    static void LoadRecentColorList(cXmlElement apElem);
+    static void SaveRecentColorList(cXmlElement apElem);
 
     static void SetRecentColorNum(int alX);
     static size_t GetRecentColorNum()

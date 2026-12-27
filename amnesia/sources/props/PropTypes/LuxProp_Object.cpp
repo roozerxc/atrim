@@ -30,7 +30,7 @@ iLuxProp *cLuxPropLoader_Object::CreateProp(const tString& asName, int alID, cLu
 
 //-----------------------------------------------------------------------
 
-void cLuxPropLoader_Object::LoadVariables(iLuxProp *apProp, cXmlElement *apRootElem)
+void cLuxPropLoader_Object::LoadVariables(iLuxProp *apProp, cXmlElement apRootElem)
 {
     cLuxProp_Object  *pObject = static_cast<cLuxProp_Object *>(apProp);
 

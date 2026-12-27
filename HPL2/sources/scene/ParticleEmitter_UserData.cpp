@@ -246,7 +246,7 @@ static ePEPartSpinType GetPartSpinType(const char *apString)
 
 /////////////////////////
 
-void cParticleEmitterData_UserData::LoadFromElement(cXmlElement *apElement)
+void cParticleEmitterData_UserData::LoadFromElement(cXmlElement apElement)
 {
     ///////// GENERAL /////////////
     msName =  cString::ToString(apElement->GetAttribute("Name"), "");

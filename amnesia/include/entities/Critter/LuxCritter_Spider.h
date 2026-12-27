@@ -96,7 +96,7 @@ public:
     virtual ~cLuxPropLoader_Critter_Spider() {}
 
     iLuxProp *CreateProp(const tString& asName, int alID, cLuxMap *apMap);
-    void LoadCritterVariables(iLuxProp *apProp, cXmlElement *apRootElem);
+    void LoadCritterVariables(iLuxProp *apProp, cXmlElement apRootElem);
     void LoadCritterInstanceVariables(iLuxProp *apProp, cResourceVarsObject *apInstanceVars);
 
 private:

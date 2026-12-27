@@ -23,8 +23,8 @@ public:
         mpHandObject = apHandObject;
     }
 
-    void BeforeLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars);
-    void AfterLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars);
+    void BeforeLoad(cXmlElement apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars);
+    void AfterLoad(cXmlElement apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars);
 
 private:
     iLuxHandObject *mpHandObject;
@@ -43,8 +43,8 @@ public:
     //General
     virtual void Update(double adFixedDelta) = 0;
 
-    bool LoadMainData(cXmlElement *apMainElem);
-    void LoadSettings(cXmlElement *apVarsElem);
+    bool LoadMainData(cXmlElement apMainElem);
+    void LoadSettings(cXmlElement apVarsElem);
 
     void CreateEntity(cLuxMap *apMap);
     void DestroyEntity(cLuxMap *apMap);
@@ -97,7 +97,7 @@ public:
     }
 
 protected:
-    virtual void LoadImplementedVars(cXmlElement *apVarsElem) = 0;
+    virtual void LoadImplementedVars(cXmlElement apVarsElem) = 0;
 
     virtual void ImplementedCreateEntity(cLuxMap *apMap) = 0;
     virtual void ImplementedDestroyEntity(cLuxMap *apMap) = 0;

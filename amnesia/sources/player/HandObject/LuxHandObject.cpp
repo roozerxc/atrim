@@ -42,12 +42,12 @@ cLuxHandObjectLoader::cLuxHandObjectLoader(const tString& asName) : cEntityLoade
 
 //-----------------------------------------------------------------------
 
-void cLuxHandObjectLoader::BeforeLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars)
+void cLuxHandObjectLoader::BeforeLoad(cXmlElement apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars)
 {
 
 }
 
-void cLuxHandObjectLoader::AfterLoad(cXmlElement *apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars)
+void cLuxHandObjectLoader::AfterLoad(cXmlElement apRootElem, const cMatrixf &a_mtxTransform, cWorld *apWorld, cResourceVarsObject *apInstanceVars)
 {
     ///////////////////////////////
     // Load mesh
@@ -101,7 +101,7 @@ void cLuxHandObjectLoader::AfterLoad(cXmlElement *apRootElem, const cMatrixf &a_
 
 //-----------------------------------------------------------------------
 
-bool iLuxHandObject::LoadMainData(cXmlElement *apMainElem)
+bool iLuxHandObject::LoadMainData(cXmlElement apMainElem)
 {
     msModelFile = apMainElem->GetAttributeString("Model");
 
@@ -110,7 +110,7 @@ bool iLuxHandObject::LoadMainData(cXmlElement *apMainElem)
 
 //-----------------------------------------------------------------------
 
-void iLuxHandObject::LoadSettings(cXmlElement *apVarsElem)
+void iLuxHandObject::LoadSettings(cXmlElement apVarsElem)
 {
     /////////////////////////////
     //Load base settings

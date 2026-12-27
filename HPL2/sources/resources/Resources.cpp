@@ -110,7 +110,7 @@ cResources::~cResources()
 //-----------------------------------------------------------------------
 
 
-void cResourceVarsObject::LoadVariables(cXmlElement *apRootElem)
+void cResourceVarsObject::LoadVariables(cXmlElement apRootElem)
 {
     //////////////////////
     //Clear any existing variables
@@ -121,7 +121,7 @@ void cResourceVarsObject::LoadVariables(cXmlElement *apRootElem)
     cXmlNodeListIterator varIt = apRootElem->GetChildIterator();
     while(varIt.HasNext())
     {
-        cXmlElement *pVarElem = varIt.Next()->ToElement();
+        cXmlElement pVarElem = varIt.Next();
 
         tString sName = pVarElem->GetAttributeString("Name");
         tString sValue = pVarElem->GetAttributeString("Value");
@@ -458,7 +458,7 @@ bool cResources::LoadResourceDirsFile(const tString &asFile, const tWString &asA
     cXmlNodeListIterator it = pDoc->GetChildIterator();
     while(it.HasNext())
     {
-        cXmlElement *pChildElem = it.Next()->ToElement();
+        cXmlElement pChildElem = it.Next();
 
         tString sPath = pChildElem->GetAttributeString("Path");
         if(sPath == "")
