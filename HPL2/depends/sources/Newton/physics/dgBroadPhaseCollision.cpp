@@ -48,6 +48,7 @@ void dgSortArray::Add (dgBody* const body)
 	dgListNode* const node = Append ();
 	node->GetInfo().m_key = val;
 	node->GetInfo().m_body = body;
+	node->GetInfo().m_awake = 0;
 	body->m_collisionCell.m_axisArrayNode[dgInt32(m_index)] = node;
 }
 
@@ -175,6 +176,7 @@ dgBroadPhaseCell::~dgBroadPhaseCell()
 void dgBroadPhaseCell::Init (dgInt32 layer, dgMemoryAllocator* allocator)
 {
 	m_count = 0;
+	m_awakeCount = 0;
 	m_active = 0;
 	m_layerIndex = dgInt8 (layer);
 	m_sort[0].m_index = 0;
@@ -208,6 +210,10 @@ void dgBroadPhaseCell::Remove (dgBody* const body)
 
 	_ASSERTE (m_count >= 0);
 	_ASSERTE (body->m_collisionCell.m_cell);
+
+	if (((dgSortArray::dgListNode*) body->m_collisionCell.m_axisArrayNode[0])->GetInfo().m_awake) {
+		m_awakeCount --;
+	}
 
 	m_sort[0].Remove(body);
 	m_sort[1].Remove(body);
@@ -252,12 +258,23 @@ void dgBroadPhaseCell::UpdateAutoPair(dgWorld * const world, dgInt32 threadIndex
 	dgInt32 indexX = lastSort->m_index;
 	dgCollidingPairCollector& contactPair = *world;
 
-	for (dgSortArray::dgListNode* outerNode = lastSort->GetFirst(); outerNode; outerNode = outerNode->GetNext() ) {
+	// Two sleeping bodies make no pair. When body0 sleeps only the awake bodies after it matter,
+	// and the flag in the list tells them apart without reading the memory of each body.
+	dgInt32 awakeLeft = m_awakeCount;
+	for (dgSortArray::dgListNode* outerNode = lastSort->GetFirst(); outerNode && awakeLeft; outerNode = outerNode->GetNext() ) {
+		const dgInt32 onlyAwake = !outerNode->GetInfo().m_awake;
+		if (!onlyAwake) {
+			awakeLeft --;
+		}
+
 		dgBody *const body0 = outerNode->GetInfo().m_body;
 		if (!body0->m_collision->IsType (dgCollision::dgCollisionNull_RTTI)) {
 			dgFloat32 maxVal = body0->m_maxAABB[indexX];
 
 			for (dgSortArray::dgListNode* innerNode = outerNode->GetNext(); innerNode && innerNode->GetInfo().m_key <= maxVal; innerNode = innerNode->GetNext() ) {
+				if (onlyAwake && !innerNode->GetInfo().m_awake) {
+					continue;
+				}
 				dgBody * const body1 = innerNode->GetInfo().m_body;
 				if (!body1->m_collision->IsType (dgCollision::dgCollisionNull_RTTI)) {
 					_ASSERTE (body0 != body1);
@@ -480,7 +497,63 @@ void dgBroadPhaseCollision::Remove (dgBody* const body)
 }
 
 
-void dgBroadPhaseCollision::UpdatePairs (dgBody* const body0, dgSortArray::dgListNode* const srcnode, dgInt32 axisX, dgInt32 threadIndex) const
+// Flags the awake bodies in the sort lists, so that the pair search can skip pairs of sleeping bodies.
+// In a map with large static bodies those are nearly all pairs that the search comes across.
+void dgBroadPhaseCollision::MarkAwakeBodies ()
+{
+	dgWorld* const me = (dgWorld*) this;
+
+	// bodies with infinite mass always sleep, and all are at the start of the master list
+	dgBodyMasterList& masterList = *me;
+	for (dgBodyMasterList::dgListNode* node = masterList.GetLast(); node; node = node->GetPrev()) {
+		dgBody* const body = node->GetInfo().GetBody();
+		if (body->m_invMass.m_w == dgFloat32(0.0f)) {
+			break;
+		}
+
+		dgBroadPhaseCell* const cell = body->m_collisionCell.m_cell;
+		if (cell && !body->m_sleeping) {
+			for (dgInt32 i = 0; i < 3; i ++) {
+				((dgSortArray::dgListNode*) body->m_collisionCell.m_axisArrayNode[i])->GetInfo().m_awake = 1;
+			}
+			cell->m_awakeCount ++;
+		}
+	}
+
+	// The search used to do this for each pair of sleeping bodies. It keeps the contact alive
+	// if a callback wakes one of the bodies before UpdateContactsBroadPhaseEnd.
+	dgInt32 lru = dgInt32 (me->m_broadPhaseLru);
+	dgActiveContacts& contactList = *me;
+	for (dgActiveContacts::dgListNode* contactNode = contactList.GetFirst(); contactNode; contactNode = contactNode->GetNext()) {
+		dgContact* const contact = contactNode->GetInfo();
+		if (contact->m_body0->m_sleeping & contact->m_body1->m_sleeping) {
+			contact->m_broadphaseLru = lru;
+		}
+	}
+}
+
+
+void dgBroadPhaseCollision::UnmarkAwakeBodies ()
+{
+	dgBodyMasterList& masterList = *((dgWorld*) this);
+	for (dgBodyMasterList::dgListNode* node = masterList.GetLast(); node; node = node->GetPrev()) {
+		dgBody* const body = node->GetInfo().GetBody();
+		if (body->m_invMass.m_w == dgFloat32(0.0f)) {
+			break;
+		}
+
+		dgBroadPhaseCell* const cell = body->m_collisionCell.m_cell;
+		if (cell && ((dgSortArray::dgListNode*) body->m_collisionCell.m_axisArrayNode[0])->GetInfo().m_awake) {
+			for (dgInt32 i = 0; i < 3; i ++) {
+				((dgSortArray::dgListNode*) body->m_collisionCell.m_axisArrayNode[i])->GetInfo().m_awake = 0;
+			}
+			cell->m_awakeCount --;
+		}
+	}
+}
+
+
+void dgBroadPhaseCollision::UpdatePairs (dgBody* const body0, dgSortArray::dgListNode* const srcnode, dgInt32 axisX, dgInt32 onlyAwake, dgInt32 threadIndex) const
 {
 //	dgFloat32 val;
 //	dgBody* body1;
@@ -489,6 +562,9 @@ void dgBroadPhaseCollision::UpdatePairs (dgBody* const body0, dgSortArray::dgLis
 		dgFloat32 val = body0->m_maxAABB[axisX];
 		dgCollidingPairCollector& contactPair = *((dgWorld*)this);
 		for (dgSortArray::dgListNode* node = srcnode; node && (node->GetInfo().m_key < val); node = node->GetNext() ) {
+			if (onlyAwake && !node->GetInfo().m_awake) {
+				continue;
+			}
 			dgBody* const body1 = node->GetInfo().m_body;
 			if (!body1->m_collision->IsType (dgCollision::dgCollisionNull_RTTI)) {
 				_ASSERTE (body0 != body1);
@@ -508,12 +584,24 @@ void dgBroadPhaseCollision::UpdatePairs (dgBroadPhaseCell& cellA, dgBroadPhaseCe
 
 	dgSortArray::dgListNode* nodeA = listA->GetFirst();
 	dgSortArray::dgListNode* nodeB = listB->GetFirst();
-	while(nodeA && nodeB) {
+
+	// awake bodies from nodeA and nodeB to the end of each list
+	dgInt32 awakeLeftA = cellA.m_awakeCount;
+	dgInt32 awakeLeftB = cellB.m_awakeCount;
+	while(nodeA && nodeB && (awakeLeftA + awakeLeftB)) {
 		if (nodeA->GetInfo().m_key < nodeB->GetInfo().m_key) {
-			UpdatePairs (nodeA->GetInfo().m_body, nodeB, axisX, threadIndex);
+			const dgInt32 awake = nodeA->GetInfo().m_awake;
+			if (awake || awakeLeftB) {
+				UpdatePairs (nodeA->GetInfo().m_body, nodeB, axisX, !awake, threadIndex);
+			}
+			awakeLeftA -= awake;
 			nodeA = nodeA->GetNext();
 		} else {
-			UpdatePairs (nodeB->GetInfo().m_body, nodeA, axisX, threadIndex);
+			const dgInt32 awake = nodeB->GetInfo().m_awake;
+			if (awake || awakeLeftA) {
+				UpdatePairs (nodeB->GetInfo().m_body, nodeA, axisX, !awake, threadIndex);
+			}
+			awakeLeftB -= awake;
 			nodeB = nodeB->GetNext();
 		}
 	} 
@@ -1329,6 +1417,8 @@ dgUnsigned32 dgBroadPhaseCollision::UpdateContactsBroadPhaseBegin(dgFloat32 time
 	contactPair.Init ();
 	contactPair.SetCaches (pairCaches);
 
+	MarkAwakeBodies ();
+
 	dgInt32 cellsPairsCount = 0;
 	for (dgInt32 i = 0; i < DG_OCTREE_MAX_DEPTH; i ++) {
 		dgBroadPhaseLayer::Iterator iter (m_layerMap[i]);
@@ -1355,7 +1445,7 @@ dgUnsigned32 dgBroadPhaseCollision::UpdateContactsBroadPhaseBegin(dgFloat32 time
 				iz0 >>= 1;
 				dgBroadPhaseCell* const cell1 = m_layerMap[i].Find(ix0, iz0);
 				if (cell1) {
-					if (cell0->m_active | cell1->m_active) {
+					if ((cell0->m_active | cell1->m_active) && (cell0->m_awakeCount + cell1->m_awakeCount)) {
 						cellArray[cellsPairsCount].m_cell_A = cell1;
 						cellArray[cellsPairsCount].m_cell_B = cell0;
 						cellsPairsCount ++;
@@ -1393,7 +1483,7 @@ dgUnsigned32 dgBroadPhaseCollision::UpdateContactsBroadPhaseBegin(dgFloat32 time
 		for (iter.Begin(); iter; iter ++) {
 			dgBroadPhaseCell& cell = iter.GetNode()->GetInfo();
 			_ASSERTE (cell.m_count);
-			if (cell.m_active) {
+			if (cell.m_active && cell.m_awakeCount) {
 				cellArray[cellsPairsCount].m_cell_A = &cell;
 				cellArray[cellsPairsCount].m_cell_B = NULL;
 				cellsPairsCount ++;
@@ -1444,6 +1534,8 @@ dgUnsigned32 dgBroadPhaseCollision::UpdateContactsBroadPhaseBegin(dgFloat32 time
 		m_cellPairsWorkerThreads[0].m_world = me;
 		m_cellPairsWorkerThreads[0].ThreadExecute();
 	}
+
+	UnmarkAwakeBodies ();
 
 	for (dgInt32 i = 0; i < threadCounts; i ++) {
 		if (pairCaches[i].m_count) {

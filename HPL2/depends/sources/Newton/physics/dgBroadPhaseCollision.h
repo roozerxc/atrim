@@ -51,6 +51,7 @@ class dgSortArrayEntry
 	public:
 	dgBody* m_body;
 	dgFloat32 m_key;
+	dgInt32 m_awake;	// only set while the pairs are searched, see MarkAwakeBodies
 };
 
 
@@ -92,6 +93,7 @@ class dgBroadPhaseCell
 	dgSortArray* m_lastSortArray;
 
 	dgInt32 m_count;
+	dgInt32 m_awakeCount;
 	dgInt8	m_active;
 	dgInt8	m_layerIndex;
 
@@ -220,7 +222,10 @@ class dgBroadPhaseCollision
 	void UpdateBodyBroadphase(dgBody* const body, dgInt32 threadIndex);
 
 	void UpdatePairs (dgBroadPhaseCell& cellA, dgBroadPhaseCell& cellB, dgInt32 threadIndex) const;
-	void UpdatePairs (dgBody* const body0, dgSortArray::dgListNode* const listNode, dgInt32 axisX, dgInt32 threadIndex) const;
+	void UpdatePairs (dgBody* const body0, dgSortArray::dgListNode* const listNode, dgInt32 axisX, dgInt32 onlyAwake, dgInt32 threadIndex) const;
+
+	void MarkAwakeBodies ();
+	void UnmarkAwakeBodies ();
 
 	dgVector m_min;
 	dgVector m_max;
