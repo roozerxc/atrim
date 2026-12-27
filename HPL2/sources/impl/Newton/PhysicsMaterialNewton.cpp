@@ -287,6 +287,7 @@ int cPhysicsMaterialNewton::OnAABBOverlapCallback(    const NewtonMaterial* apMa
         return 0;
     }
 
+    cPhysicsWorldNewton::ProfileCheckedPair(pContactBody1, pContactBody2);
 
     return 1;
 }

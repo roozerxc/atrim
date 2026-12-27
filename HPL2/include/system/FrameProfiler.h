@@ -71,6 +71,9 @@ public:
     //A number shown in the spike line, the highest value of the frame is used.
     static void SetSpikeInfo(const char *apName, int alValue);
 
+    //Lines written below the spike line. If set several times in a frame, the text with the longest time is used.
+    static void SetSpikeText(const tString &asText, double adTime);
+
     //Something with a name (script function, loaded file...) that took time. The slowest are shown in the spike line.
     static void AddSlowPart(const char *apType, const tString &asName, double adTime);
     static double GetTime();

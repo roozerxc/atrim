@@ -41,6 +41,9 @@ public:
     void SaveToSerializedData(cBinaryBuffer* apBinBuffer);
     void CreateFromSerializedData(cBinaryBuffer* apBinBuffer);
 
+    //Triangles of a mesh shape, 0 for all other shapes. Slow the first time.
+    int GetTriangleNum();
+
     NewtonCollision *GetNewtonCollision()
     {
         return mpNewtonCollision;
@@ -49,6 +52,7 @@ public:
 private:
     NewtonCollision *mpNewtonCollision;
     NewtonWorld *mpNewtonWorld;
+    int mlTriangleNum;
 
     tCollideShapeVec mvSubShapes;
 };

@@ -16,13 +16,72 @@
 #include "scene/World.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/FrameProfiler.h"
+#include "system/Platform.h"
 #include "graphics/VertexBuffer.h"
 #include "graphics/LowLevelGraphics.h"
 #include "math/Math.h"
 #include "resources/BinaryBuffer.h"
 
+#include <algorithm>
+#include <cstdio>
+
 namespace hpl
 {
+
+//////////////////////////////////////////////////////////////////////////
+// PROFILING
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+struct cProfilePair
+{
+    iPhysicsBody *mpBodyA;
+    iPhysicsBody *mpBodyB;
+    int mlChecks;
+};
+
+struct cProfileBody
+{
+    iPhysicsBody *mpBody;
+    int mlPairs;
+    int mlChecks;
+};
+
+static bool gbProfilePairs = false;
+static std::vector<cProfilePair> gvProfilePairs;
+static const size_t kMaxProfilePairs = 512;
+static const size_t kMaxProfileNames = 8;
+//Updates faster than this are not described in the log
+static const double kMinProfileTime = 0.002;
+
+static unsigned int NewtonClock()
+{
+    return cPlatform::GetMicroSeconds();
+}
+
+static int GetProfileTriangles(const cProfilePair &aPair)
+{
+    return static_cast<cCollideShapeNewton*>(aPair.mpBodyA->GetShape())->GetTriangleNum() +
+           static_cast<cCollideShapeNewton*>(aPair.mpBodyB->GetShape())->GetTriangleNum();
+}
+
+static bool SortProfilePair(const cProfilePair &aA, const cProfilePair &aB)
+{
+    if(aA.mlChecks != aB.mlChecks)
+    {
+        return aA.mlChecks > aB.mlChecks;
+    }
+    return GetProfileTriangles(aA) > GetProfileTriangles(aB);
+}
+
+static bool SortProfileBody(const cProfileBody &aA, const cProfileBody &aB)
+{
+    return aA.mlChecks > aB.mlChecks;
+}
+
+//-----------------------------------------------------------------------
 
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
@@ -39,6 +98,10 @@ cPhysicsWorldNewton::cPhysicsWorldNewton()
     if(mpNewtonWorld == NULL)
     {
         Warning("Couldn't create newton world!\n");
+    }
+    else
+    {
+        NewtonSetPerformanceClock(mpNewtonWorld, NewtonClock);
     }
 
     /////////////////////////////////
@@ -91,10 +154,10 @@ void cPhysicsWorldNewton::Simulate(double adFixedDelta)
 
         while(adFixedDelta > dMaxTimeStep)
         {
-            NewtonUpdate(mpNewtonWorld, (float)dMaxTimeStep);
+            UpdateNewton((float)dMaxTimeStep);
             adFixedDelta -= dMaxTimeStep;
         }
-        NewtonUpdate(mpNewtonWorld, (float)adFixedDelta);
+        UpdateNewton((float)adFixedDelta);
     }
     //lUpdate++;
     //cPhysicsBodyNewton::SetUseCallback(true);
@@ -105,6 +168,132 @@ void cPhysicsWorldNewton::Simulate(double adFixedDelta)
         cPhysicsBodyNewton* pBody = static_cast<cPhysicsBodyNewton *>(*it);
         pBody->ClearForces();
     }
+}
+
+//-----------------------------------------------------------------------
+
+void cPhysicsWorldNewton::UpdateNewton(float afTimeStep)
+{
+    if(cFrameProfiler::IsActive() == false)
+    {
+        NewtonUpdate(mpNewtonWorld, afTimeStep);
+        return;
+    }
+
+    gvProfilePairs.clear();
+    gbProfilePairs = true;
+    double dStart = cFrameProfiler::GetTime();
+
+    NewtonUpdate(mpNewtonWorld, afTimeStep);
+
+    double dTime = cFrameProfiler::GetTime() - dStart;
+    gbProfilePairs = false;
+
+    if(dTime >= kMinProfileTime)
+    {
+        ProfileSlowUpdate(dTime);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cPhysicsWorldNewton::ProfileCheckedPair(iPhysicsBody *apBodyA, iPhysicsBody *apBodyB)
+{
+    if(gbProfilePairs == false)
+    {
+        return;
+    }
+
+    //A pair is found once per update. It is checked again for every extra step that Newton
+    //does for bodies that move far compared to their size (continuous collision).
+    for(size_t i = 0; i < gvProfilePairs.size(); ++i)
+    {
+        cProfilePair &pair = gvProfilePairs[i];
+        if((pair.mpBodyA == apBodyA && pair.mpBodyB == apBodyB) || (pair.mpBodyA == apBodyB && pair.mpBodyB == apBodyA))
+        {
+            ++pair.mlChecks;
+            return;
+        }
+    }
+
+    if(gvProfilePairs.size() < kMaxProfilePairs)
+    {
+        cProfilePair pair;
+        pair.mpBodyA = apBodyA;
+        pair.mpBodyB = apBodyB;
+        pair.mlChecks = 1;
+        gvProfilePairs.push_back(pair);
+    }
+}
+
+//-----------------------------------------------------------------------
+
+//Describes the update for the spike line of the frame profiler: which part of Newton took the time,
+//and the bodies it was spent on.
+void cPhysicsWorldNewton::ProfileSlowUpdate(double adTime)
+{
+    char vBuf[256];
+
+    ////////////////////////////
+    //Time of each part, Newton counts in microseconds (NewtonClock)
+    int lChecks = 0;
+    for(size_t i = 0; i < gvProfilePairs.size(); ++i)
+    {
+        lChecks += gvProfilePairs[i].mlChecks;
+    }
+
+    sprintf(vBuf, "  Slowest physics step: %.1f ms (forces %.1f, finding pairs %.1f, contacts %.1f, grouping %.1f, solving %.1f), %d pairs checked %d times",
+            adTime * 1000.0,
+            (float)NewtonReadPerformanceTicks(mpNewtonWorld, NEWTON_PROFILER_FORCE_CALLBACK_UPDATE) / 1000.0f,
+            (float)NewtonReadPerformanceTicks(mpNewtonWorld, NEWTON_PROFILER_COLLISION_UPDATE_BROAD_PHASE) / 1000.0f,
+            (float)NewtonReadPerformanceTicks(mpNewtonWorld, NEWTON_PROFILER_COLLISION_UPDATE_NARROW_PHASE) / 1000.0f,
+            (float)NewtonReadPerformanceTicks(mpNewtonWorld, NEWTON_PROFILER_DYNAMICS_CONSTRAINT_GRAPH) / 1000.0f,
+            (float)NewtonReadPerformanceTicks(mpNewtonWorld, NEWTON_PROFILER_DYNAMICS_SOLVE_CONSTRAINT_GRAPH) / 1000.0f,
+            (int)gvProfilePairs.size(), lChecks);
+    tString sText = vBuf;
+
+    ////////////////////////////
+    //Bodies that are awake, those with the most checks first
+    std::vector<cProfileBody> vBodies;
+    for(tPhysicsBodySetIt it = m_setUpdateBodies.begin(); it != m_setUpdateBodies.end(); ++it)
+    {
+        cProfileBody body;
+        body.mpBody = *it;
+        body.mlPairs = 0;
+        body.mlChecks = 0;
+        for(size_t i = 0; i < gvProfilePairs.size(); ++i)
+        {
+            if(gvProfilePairs[i].mpBodyA == body.mpBody || gvProfilePairs[i].mpBodyB == body.mpBody)
+            {
+                ++body.mlPairs;
+                body.mlChecks += gvProfilePairs[i].mlChecks;
+            }
+        }
+        vBodies.push_back(body);
+    }
+    std::sort(vBodies.begin(), vBodies.end(), SortProfileBody);
+
+    for(size_t i = 0; i < vBodies.size() && i < kMaxProfileNames; ++i)
+    {
+        iPhysicsBody *pBody = vBodies[i].mpBody;
+        sprintf(vBuf, "' (speed %.3f, spin %.3f, mass %.1f, %d pairs, %d checks)", pBody->GetLinearVelocity().Length(),
+                pBody->GetAngularVelocity().Length(), pBody->GetMass(), vBodies[i].mlPairs, vBodies[i].mlChecks);
+        sText += (i > 0 ? ", '" : "\n    Moving: '") + pBody->GetName().substr(0, 80) + vBuf;
+    }
+
+    ////////////////////////////
+    //Most checked pairs, then those with the largest meshes
+    std::sort(gvProfilePairs.begin(), gvProfilePairs.end(), SortProfilePair);
+
+    for(size_t i = 0; i < gvProfilePairs.size() && i < kMaxProfileNames; ++i)
+    {
+        const cProfilePair &pair = gvProfilePairs[i];
+        sprintf(vBuf, "' x%d (%d triangles)", pair.mlChecks, GetProfileTriangles(pair));
+        sText += (i > 0 ? ", '" : "\n    Pairs: '") + pair.mpBodyA->GetName().substr(0, 80) + "' + '" +
+                 pair.mpBodyB->GetName().substr(0, 80) + vBuf;
+    }
+
+    cFrameProfiler::SetSpikeText(sText, adTime);
 }
 
 //-----------------------------------------------------------------------

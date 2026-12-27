@@ -91,6 +91,8 @@ namespace
     bool gbSpikesOnly = false;
     double gdLastPlainAvg = 0;     //Of the window before, used until the new one has enough frames
     std::vector<std::pair<tString, int> > gvSpikeInfo;
+    tString gsSpikeText;
+    double gdSpikeTextTime = 0;
 
     struct cProfSlowPart
     {
@@ -154,6 +156,10 @@ namespace
 
         Log("Frame profiler spike: %.1f ms (window avg %.1f ms, frame %d):%s\n", adFrameTime * 1000.0, adAvg * 1000.0,
             alWindowFrame, sLine.c_str());
+        if(gsSpikeText != "")
+        {
+            Log("%s\n", gsSpikeText.c_str());
+        }
     }
 
     //-----------------------------------------------------------------------
@@ -981,6 +987,8 @@ void cFrameProfiler::BeginFrame()
     glItemDepth = 0;
     gpCurrentItem = NULL;
     gvSpikeInfo.clear();
+    gsSpikeText = "";
+    gdSpikeTextTime = 0;
     gvSlowParts.clear();
 
     if(gbCpuUsage && mlWindow == 0)
@@ -1260,6 +1268,19 @@ void cFrameProfiler::SetSpikeInfo(const char *apName, int alValue)
         }
     }
     gvSpikeInfo.push_back(std::pair<tString, int>(apName, alValue));
+}
+
+//-----------------------------------------------------------------------
+
+void cFrameProfiler::SetSpikeText(const tString &asText, double adTime)
+{
+    if(mbActive == false || gbInFrame == false || adTime <= gdSpikeTextTime)
+    {
+        return;
+    }
+
+    gsSpikeText = asText;
+    gdSpikeTextTime = adTime;
 }
 
 //-----------------------------------------------------------------------

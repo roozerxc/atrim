@@ -893,6 +893,28 @@ double cPlatform::GetApplicationTimeX()
 
 //-----------------------------------------------------------------------
 
+unsigned int cPlatform::GetMicroSeconds()
+{
+    static LONGLONG lFrequency = 0;
+    if(lFrequency == 0)
+    {
+        LARGE_INTEGER lTemp;
+        QueryPerformanceFrequency(&lTemp);
+        lFrequency = lTemp.QuadPart;
+    }
+
+    LARGE_INTEGER lCurrentTime;
+    QueryPerformanceCounter(&lCurrentTime);
+
+    //In two parts, the counter times a million can be too large for 64 bits
+    LONGLONG lSeconds = lCurrentTime.QuadPart / lFrequency;
+    LONGLONG lRest = lCurrentTime.QuadPart % lFrequency;
+
+    return (unsigned int)(lSeconds * 1000000 + lRest * 1000000 / lFrequency);
+}
+
+//-----------------------------------------------------------------------
+
 unsigned long cPlatform::GetApplicationTime()
 {
     return SDL_GetTicks();

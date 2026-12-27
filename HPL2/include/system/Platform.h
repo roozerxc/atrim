@@ -118,6 +118,9 @@ public:
     //////////////////////////////////////////////////////
 
     static double GetApplicationTimeX();
+    //Microseconds, starts over at 0 after about 71 minutes. Only whole numbers are used, so it is also exact
+    //while a library has lowered the precision of the floating point unit (Newton does during its update).
+    static unsigned int GetMicroSeconds();
     static unsigned long GetApplicationTime();
     static void Sleep (unsigned int alMilliSecs);
 

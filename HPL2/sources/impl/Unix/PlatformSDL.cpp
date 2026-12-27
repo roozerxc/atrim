@@ -55,6 +55,16 @@ double cPlatform::GetApplicationTimeX()
 
 //-----------------------------------------------------------------------
 
+unsigned int cPlatform::GetMicroSeconds()
+{
+    struct timespec lCurrentTime;
+    clock_gettime(CLOCK_MONOTONIC, &lCurrentTime);
+
+    return (unsigned int)lCurrentTime.tv_sec * 1000000u + (unsigned int)(lCurrentTime.tv_nsec / 1000);
+}
+
+//-----------------------------------------------------------------------
+
 void cPlatform::Sleep ( const unsigned int alMillisecs )
 {
     SDL_Delay ( alMillisecs );

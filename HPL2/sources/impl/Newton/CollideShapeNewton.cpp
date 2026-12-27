@@ -21,6 +21,7 @@ cCollideShapeNewton::cCollideShapeNewton(eCollideShapeType aType, const cVector3
 {
     mpNewtonCollision = NULL;
     mpNewtonWorld = apNewtonWorld;
+    mlTriangleNum = -1;
     mvSize = avSize;
     mType = aType;
 
@@ -224,6 +225,29 @@ cVector3f cCollideShapeNewton::GetInertia(float afMass)
     }
 
     return vInertia;
+}
+
+//-----------------------------------------------------------------------
+
+int cCollideShapeNewton::GetTriangleNum()
+{
+    if(mlTriangleNum < 0)
+    {
+        mlTriangleNum = 0;
+        if(mType == eCollideShapeType_Mesh && mpNewtonCollision)
+        {
+            //Newton's own matrix type is 16 byte aligned
+            char vData[sizeof(NewtonCollisionInfoRecord) + 16];
+            NewtonCollisionInfoRecord *pInfo = (NewtonCollisionInfoRecord*)(((size_t)vData + 15) & ~(size_t)15);
+
+            NewtonCollisionGetInfo(mpNewtonCollision, pInfo);
+            if(pInfo->m_collisionType == SERIALIZE_ID_TREE)
+            {
+                mlTriangleNum = pInfo->m_collisionTree.m_indexCount / 3;
+            }
+        }
+    }
+    return mlTriangleNum;
 }
 
 //-----------------------------------------------------------------------

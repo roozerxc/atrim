@@ -92,7 +92,13 @@ public:
     {
         return mpNewtonWorld;
     }
+
+    //Two bodies that are close enough to be checked for contacts, for the frame profiler.
+    static void ProfileCheckedPair(iPhysicsBody *apBodyA, iPhysicsBody *apBodyB);
 private:
+    void UpdateNewton(float afTimeStep);
+    void ProfileSlowUpdate(double adTime);
+
     NewtonWorld *mpNewtonWorld;
 
     float *mpTempPoints;
