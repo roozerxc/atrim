@@ -78,6 +78,7 @@ private:
 
     iGpuProgram *mpFlashProgram;
     iGpuProgram *mpFlashSkinProgram[2];
+    bool mbFlashUsesColor;
     cLinearOscillation mFlashOscill;
 
     iGpuProgram *mpEnemyGlowProgram;

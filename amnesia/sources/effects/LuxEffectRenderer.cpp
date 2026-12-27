@@ -42,13 +42,6 @@ static iGpuProgram *SetupSkinnedProgram(iRenderable *apObject, iGpuProgram *apPr
 #define kVar_afBlurSize            0
 #define kVar_afColorMul            1
 
-//The TDD game_object_flash_frag.glsl declares afColorMul as a float. MFP's version is a vec4 (colored glow).
-//Setting a vec4 on a float uniform fails silently and the item flash disappears.
-//Set to 1 ONLY if you want atrim to use the MFP flash shader (afColorMul as vec4).
-#ifndef LUX_FLASH_SHADER_USES_COLOR
-#define LUX_FLASH_SHADER_USES_COLOR 0
-#endif
-
 //-----------------------------------------------------------------------
 
 //////////////////////////////////////////////////////////////////////////
@@ -97,9 +90,16 @@ cLuxEffectRenderer::cLuxEffectRenderer() : iLuxUpdateable("LuxEffectRenderer")
     programVars.Add("UseUv");
     programVars.Add("UseNormals");
     mpFlashProgram = pGraphics->CreateGpuProgramFromShaders("GameOutline", "deferred_base_vtx.glsl", "game_object_flash_frag.glsl", &programVars);
+    //The atrim and MFP shaders have the glow color in avColorMul (vec4). The TDD shader has a fixed color and only
+    //the strength in afColorMul (float).
+    mbFlashUsesColor = false;
     if(mpFlashProgram)
     {
-        mpFlashProgram->GetVariableAsId("afColorMul", kVar_afColorMul);
+        mbFlashUsesColor = mpFlashProgram->GetVariableAsId("avColorMul", kVar_afColorMul);
+        if(mbFlashUsesColor == false)
+        {
+            mpFlashProgram->GetVariableAsId("afColorMul", kVar_afColorMul);
+        }
     }
     for(int i = 0; i < 2; ++i)
     {
@@ -118,7 +118,7 @@ cLuxEffectRenderer::cLuxEffectRenderer() : iLuxUpdateable("LuxEffectRenderer")
         mpFlashSkinProgram[i] = pGraphics->CreateGpuProgramFromShaders(i == 1 ? "GameOutlineSkinMtx" : "GameOutlineSkin", "deferred_base_vtx.glsl", "game_object_flash_frag.glsl", &skinVars);
         if(mpFlashSkinProgram[i])
         {
-            mpFlashSkinProgram[i]->GetVariableAsId("afColorMul", kVar_afColorMul);
+            mpFlashSkinProgram[i]->GetVariableAsId(mbFlashUsesColor ? "avColorMul" : "afColorMul", kVar_afColorMul);
         }
     }
     programVars.Clear();
@@ -343,11 +343,16 @@ void cLuxEffectRenderer::RenderFlashObjects(cRendererCallbackFunctions* apFuncti
 
         iGpuProgram *pProgram = SetupSkinnedProgram(pObject, mpFlashProgram, mpFlashSkinProgram);
         apFunctions->SetProgram(pProgram);
-#if LUX_FLASH_SHADER_USES_COLOR
-        pProgram->SetColor4f(kVar_afColorMul,mvFlashObjects[i].mcColor*mvFlashObjects[i].mfAlpha*fGlobalAlpha);
-#else
-        pProgram->SetFloat(kVar_afColorMul, mvFlashObjects[i].mfAlpha * fGlobalAlpha);
-#endif
+        float fStrength = mvFlashObjects[i].mfAlpha * fGlobalAlpha;
+        if(mbFlashUsesColor)
+        {
+            const cColor& glowColor = mvFlashObjects[i].mcColor;
+            pProgram->SetColor4f(kVar_afColorMul, cColor(glowColor.r * fStrength, glowColor.g * fStrength, glowColor.b * fStrength, fStrength));
+        }
+        else
+        {
+            pProgram->SetFloat(kVar_afColorMul, fStrength);
+        }
 
         apFunctions->SetTexture(0, pObject->GetMaterial()->GetTexture(eMaterialTexture_Diffuse));
 

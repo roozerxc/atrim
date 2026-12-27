@@ -11,7 +11,8 @@ varying vec3 gvNormal;
 uniform sampler2D aDiffuse;
 @define sampler_aDiffuse 0
 
-uniform float afColorMul;
+// rgb = glow color of the object * strength, a = strength
+uniform vec4 avColorMul;
 
 void main()
 {
@@ -20,5 +21,6 @@ void main()
 
     fRimLight = min(pow(fRimLight, 0.5), 0.7);
 
-    gl_FragColor = texture2D(aDiffuse, gl_TexCoord[0].xy) * vec4(0.175, 0.175, 0.5, 1.0) * 0.7 * fRimLight * afColorMul;
+    // The default glow color (0.5, 0.5, 1.0) becomes (0.175, 0.175, 0.5)
+    gl_FragColor = texture2D(aDiffuse, gl_TexCoord[0].xy) * avColorMul * vec4(0.35, 0.35, 0.5, 1.0) * 0.7 * fRimLight;
 }
