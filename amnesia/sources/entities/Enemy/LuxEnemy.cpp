@@ -1446,6 +1446,14 @@ void iLuxEnemy::AddPatrolNode(cAINode *apNode, float afWaitTime, const tString &
     patrolNode.msAnimation = asAnimation;
     patrolNode.mbLoopAnimation = abLoopAnimation;
 
+    //A Machine for Pigs: the first node starts the patrol. The children have no other way out of idle,
+    //their scripts only activate them and add nodes. The Dark Descent waits for the player to be in range.
+    //Checked before the node is added, there is always at least one afterwards.
+    if(mvPatrolNodes.empty() && (gpBase->IsMFP() || mEnemyType == eLuxEnemyType_Child))
+    {
+        ChangeState(eLuxEnemyState_Patrol);
+    }
+
     mvPatrolNodes.push_back(patrolNode);
 
     //Nodes added while the enemy is chasing or searching: the script wants it to go there from here,
@@ -1456,11 +1464,6 @@ void iLuxEnemy::AddPatrolNode(cAINode *apNode, float afWaitTime, const tString &
             mCurrentState != eLuxEnemyState_LastEnum)
     {
         mbPatrolRouteIsNew = true;
-    }
-
-    if(mvPatrolNodes.size()==0)
-    {
-        ChangeState(eLuxEnemyState_Patrol);
     }
 }
 

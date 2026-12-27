@@ -160,6 +160,22 @@ bool cLuxEnemyPathfinder::MoveTo(const cVector3f& avPos)
     }
 
     /////////////////////////////////
+    //Scripted route and no full path: walk straight to the node, like the original game. Stopping at
+    //the closest reachable node instead ends the route early and the triggers after it are never hit
+    //(Child3 in the attic of 01_mansion_01).
+    if(IsOnScriptedRoute())
+    {
+        if(mlstPathNodes.empty() || TryBridgeNodeGap(mvMoveGoalPos) == false || mbPathIsPartial)
+        {
+            mlstPathNodes.clear();
+            mbPathIsPartial = false;
+            mvPathEndPos = mvMoveGoalPos;
+            return false;
+        }
+        return true;
+    }
+
+    /////////////////////////////////
     //Goal could not be reached: walk to the reachable node closest to it instead.
     //(Before, the enemy walked in a straight line to the goal, which in a maze means into a wall.)
     if(mlstPathNodes.empty() == false)
@@ -839,7 +855,15 @@ void cLuxEnemyPathfinder::UpdateMoving(double adFixedDelta)
     }
 
     float fOrbitRadius = cMath::Max(1.25f, vBodySize.x * 2.5f);
-    bool bCloseWithoutProgress = fGoalDist2D < fOrbitRadius && mfNoProgressCount > 0.75f;
+    float fNoProgressTime = 0.75f;
+    if(mlstPathNodes.empty() && IsOnScriptedRoute())
+    {
+        //The end of a scripted route often has a trigger area. Don't count it as reached from meters
+        //away because the enemy slides along something, use the distance and time of the original game.
+        fOrbitRadius = sqrtf(vBodySize.x * 1.5f);
+        fNoProgressTime = 2.5f;
+    }
+    bool bCloseWithoutProgress = fGoalDist2D < fOrbitRadius && mfNoProgressCount > fNoProgressTime;
     bool bGoalOnSameLevel = std::fabs(vGoal.y - vFeetPos.y) < vBodySize.y;
     bool bCirclingNode = bCloseWithoutProgress && bGoalOnSameLevel;
 
@@ -1011,6 +1035,13 @@ cVector3f cLuxEnemyPathfinder::GetUncrowdedGoal(const cVector3f &avGoal)
         return avGoal;
     }
 
+    //Scripts often send several enemies to the same node, with a small trigger area at the end of the
+    //route. They must go to the exact node or they never touch it.
+    if(IsOnScriptedRoute())
+    {
+        return avGoal;
+    }
+
     //Chasing the player: everyone wants to get to the player, that is how it should be.
     cVector3f vPlayerPos = gpBase->mpPlayer->GetCharacterBody()->GetFeetPosition();
     if(cMath::Vector3Dist(avGoal, vPlayerPos) < 3.0f)
@@ -1066,6 +1097,12 @@ cVector3f cLuxEnemyPathfinder::GetUncrowdedGoal(const cVector3f &avGoal)
 void cLuxEnemyPathfinder::UpdateCrowdAvoidance()
 {
     if(mbDetourActive || mfCrowdWaitCount > 0)
+    {
+        return;
+    }
+
+    //Must get all the way to the nodes, see GetUncrowdedGoal.
+    if(IsOnScriptedRoute())
     {
         return;
     }
@@ -1403,6 +1440,18 @@ bool cLuxEnemyPathfinder::NodeIsConnectedToEnemy(cAINode *apNode, tIntVec &avEne
     }
 
     return std::find(avEnemyListIDs.begin(), avEnemyListIDs.end(), apNode->GetListID()) != avEnemyListIDs.end();
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxEnemyPathfinder::IsOnScriptedRoute()
+{
+    if(gpBase->IsMFP() == false && mpEnemy->GetEnemyType() != eLuxEnemyType_Child)
+    {
+        return false;
+    }
+
+    return mpEnemy->GetCurrentEnemyState() == eLuxEnemyState_Patrol && mpEnemy->GetPatrolNodeNum() > 0;
 }
 
 //-----------------------------------------------------------------------

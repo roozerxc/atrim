@@ -128,6 +128,14 @@ public:
 private:
     void UpdateMoving(double adFixedDelta);
 
+    /**
+     * True when the enemy follows patrol nodes in A Machine for Pigs (or is a child, in any game).
+     * Its maps are full of nodes that are not linked to each other, and the original game walks
+     * straight to the next one then. Trigger areas on the way and at the nodes run the events, so
+     * the enemy must get to the exact node: no partial paths and no avoiding other enemies.
+     */
+    bool IsOnScriptedRoute();
+
     cVector3f GetFreePathStartPos();
     void UpdateVisitedNodes(double adFixedDelta);
     int GetNeighbourCount(cAINode *apNode);
