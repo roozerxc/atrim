@@ -25,6 +25,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SDLmain", "sources\SDL\SDLm
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpenALWin", "sources\OpenALWin\OpenALWin.vcproj", "{F8FE463D-9A19-44AA-BAAA-767776082F6A}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ufbx", "sources\ufbx\ufbx.vcproj", "{7D0E5C1B-3F64-4B0C-9A57-5B0E2C8D41F6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Win32 = Debug|Win32
@@ -129,6 +131,14 @@ Global
 		{F8FE463D-9A19-44AA-BAAA-767776082F6A}.Release|Win32.Build.0 = Release|Win32
 		{F8FE463D-9A19-44AA-BAAA-767776082F6A}.Release|Win64.ActiveCfg = Release|x64
 		{F8FE463D-9A19-44AA-BAAA-767776082F6A}.Release|Win64.Build.0 = Release|x64
+		{7D0E5C1B-3F64-4B0C-9A57-5B0E2C8D41F6}.Debug|Win32.ActiveCfg = Debug|Win32
+		{7D0E5C1B-3F64-4B0C-9A57-5B0E2C8D41F6}.Debug|Win32.Build.0 = Debug|Win32
+		{7D0E5C1B-3F64-4B0C-9A57-5B0E2C8D41F6}.Debug|Win64.ActiveCfg = Debug|x64
+		{7D0E5C1B-3F64-4B0C-9A57-5B0E2C8D41F6}.Debug|Win64.Build.0 = Debug|x64
+		{7D0E5C1B-3F64-4B0C-9A57-5B0E2C8D41F6}.Release|Win32.ActiveCfg = Release|Win32
+		{7D0E5C1B-3F64-4B0C-9A57-5B0E2C8D41F6}.Release|Win32.Build.0 = Release|Win32
+		{7D0E5C1B-3F64-4B0C-9A57-5B0E2C8D41F6}.Release|Win64.ActiveCfg = Release|x64
+		{7D0E5C1B-3F64-4B0C-9A57-5B0E2C8D41F6}.Release|Win64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
