@@ -40,6 +40,7 @@
 #include "physics/PhysicsBody.h"
 
 #include "math/Math.h"
+#include "math/CRC.h"
 
 #include <algorithm>
 #include <cstring>
@@ -595,18 +596,6 @@ static void GetBinaryBufferDataWithFormat(cBinaryBuffer* apBuffer, void *apDestD
 
 //-----------------------------------------------------------------------
 
-static void AddMapCacheHashData(SHA1 &aHash, const char *apData, size_t alSize)
-{
-    //SHA1::Input takes an unsigned length, so add large data in parts
-    while(alSize > 0)
-    {
-        unsigned lPartSize = alSize > 0x100000 ? 0x100000 : (unsigned)alSize;
-        aHash.Input((const unsigned char*)apData, lPartSize);
-        apData += lPartSize;
-        alSize -= lPartSize;
-    }
-}
-
 static void GetMapCacheHashResult(SHA1 &aHash, unsigned char *apDest)
 {
     unsigned vDigest[5] = { 0, 0, 0, 0, 0 };
@@ -622,10 +611,21 @@ static void GetMapCacheHashResult(SHA1 &aHash, unsigned char *apDest)
 
 /**
  * HMAC-SHA1 with the install's key of the whole cache, except the signature itself at alSignaturePos.
- * The buffer must have at least kMapCacheSignatureSize bytes from alSignaturePos.
+ * Reads the cache in small parts, as it can be over 100 MB. The CRC after the signature is checked on
+ * the way, abCRCIsOk is false if it does not match the data.
+ * Returns false if the cache could not be read. The position is at the start of the CRC afterwards.
  */
-static void GetMapCacheSignature(cBinaryBuffer *apBuffer, size_t alSignaturePos, unsigned char *apDest)
+static bool GetMapCacheSignature(cBinaryBuffer *apBuffer, size_t alSignaturePos, unsigned char *apDest, bool &abCRCIsOk)
 {
+    abCRCIsOk = false;
+
+    const size_t lCRCPos = alSignaturePos + kMapCacheSignatureSize;
+    const size_t lDataPos = lCRCPos + 4;
+    if(apBuffer->GetSize() <= lDataPos)
+    {
+        return false;
+    }
+
     unsigned char vInnerPad[64];
     unsigned char vOuterPad[64];
     for(size_t i = 0; i < 64; ++i)
@@ -635,26 +635,54 @@ static void GetMapCacheSignature(cBinaryBuffer *apBuffer, size_t alSignaturePos,
         vOuterPad[i] = (unsigned char)(lKeyByte ^ 0x5C);
     }
 
-    size_t lAfterSignaturePos = alSignaturePos + kMapCacheSignatureSize;
+    std::vector<char> vPart(64 * 1024);
 
     unsigned char vInnerHash[kMapCacheSignatureSize];
     SHA1 innerHash;
     innerHash.Input(vInnerPad, 64);
-    AddMapCacheHashData(innerHash, apBuffer->GetDataPointer(), alSignaturePos);
-    AddMapCacheHashData(innerHash, apBuffer->GetDataPointer() + lAfterSignaturePos, apBuffer->GetSize() - lAfterSignaturePos);
+
+    //Header
+    apBuffer->SetPos(0);
+    apBuffer->GetCharArray(&vPart[0], alSignaturePos);
+    innerHash.Input((const unsigned char*)&vPart[0], (unsigned)alSignaturePos);
+
+    //CRC
+    apBuffer->SetPos(lCRCPos);
+    apBuffer->GetCharArray(&vPart[0], 4);
+    innerHash.Input((const unsigned char*)&vPart[0], 4);
+    apBuffer->SetPos(lCRCPos);
+    unsigned int lSavedCRC = (unsigned int)apBuffer->GetInt32();
+
+    //Data
+    cCRC crcData(MAP_CACHE_ATRIM_CRC_KEY);
+    size_t lBytesLeft = apBuffer->GetSize() - lDataPos;
+    while(lBytesLeft > 0)
+    {
+        size_t lPartSize = lBytesLeft < vPart.size() ? lBytesLeft : vPart.size();
+        apBuffer->GetCharArray(&vPart[0], lPartSize);
+        innerHash.Input((const unsigned char*)&vPart[0], (unsigned)lPartSize);
+        crcData.PutData(&vPart[0], lPartSize);
+        lBytesLeft -= lPartSize;
+    }
     GetMapCacheHashResult(innerHash, vInnerHash);
+    abCRCIsOk = crcData.Done() == lSavedCRC;
 
     SHA1 outerHash;
     outerHash.Input(vOuterPad, 64);
     outerHash.Input(vInnerHash, kMapCacheSignatureSize);
     GetMapCacheHashResult(outerHash, apDest);
+
+    apBuffer->SetPos(lCRCPos);
+    return apBuffer->GetReadPastEnd() == false;
 }
 
 /**
  * Reads the signature at the current position and checks it against the rest of the cache.
+ * The position is at the start of the CRC afterwards.
  */
-static bool CheckMapCacheSignature(cBinaryBuffer *apBuffer)
+static bool CheckMapCacheSignature(cBinaryBuffer *apBuffer, bool &abCRCIsOk)
 {
+    abCRCIsOk = false;
     size_t lSignaturePos = apBuffer->GetPos();
     if(gbMapCacheKeySet == false || apBuffer->GetSize() - lSignaturePos < kMapCacheSignatureSize)
     {
@@ -665,7 +693,10 @@ static bool CheckMapCacheSignature(cBinaryBuffer *apBuffer)
     apBuffer->GetCharArray((char*)vSavedSignature, kMapCacheSignatureSize);
 
     unsigned char vSignature[kMapCacheSignatureSize];
-    GetMapCacheSignature(apBuffer, lSignaturePos, vSignature);
+    if(GetMapCacheSignature(apBuffer, lSignaturePos, vSignature, abCRCIsOk) == false)
+    {
+        return false;
+    }
 
     //Compare all bytes, so the time taken does not tell how many of them matched
     unsigned char lDiff = 0;
@@ -706,9 +737,9 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
     }
 
     ////////////////////////////////////////
-    // Load file
+    // Open file, it is read in small parts as it can be over 100 MB
     cBinaryBuffer binBuff(sCacheFile);
-    if(binBuff.Load() == false)
+    if(binBuff.LoadStream() == false)
     {
         Error("Could not map cache file '%s'!\n", cString::To8Char(asFile).c_str());
         return;
@@ -737,14 +768,16 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
     //Only load a cache this install wrote itself. One that came with the map (a custom story or
     //full conversion can ship it) is untrusted, and its data goes as it is to Newton's deserializer
     //and into the vertex buffers. The CRC below has a public key, so it only catches damage.
-    if(CheckMapCacheSignature(&binBuff) == false)
+    bool bCRCIsOk = false;
+    if(CheckMapCacheSignature(&binBuff, bCRCIsOk) == false)
     {
         Log("Map cache '%s' was not written by this install (or is damaged), rebuilding it\n", cString::To8Char(cString::GetFileNameW(sCacheFile)).c_str());
         return;
     }
 
     //A cache cut short (crash or full disk while saving) must not reach the Newton loader
-    if(binBuff.CheckInternalCRC(MAP_CACHE_ATRIM_CRC_KEY) == false)
+    binBuff.GetInt32(); //The CRC, checked together with the signature
+    if(bCRCIsOk == false)
     {
         Warning("Map cache '%s' is damaged, rebuilding it\n", cString::To8Char(cString::GetFileNameW(sCacheFile)).c_str());
         return;
@@ -1028,7 +1061,15 @@ void cWorldLoaderHplMap::SaveCacheFile(const tWString& asFile)
 
     size_t iNewtonTotal = 0;
     tWString sCacheFile = cString::SetFileExtW(asFile, msCacheFileExt);
+
+    //Written in small parts. In memory the cache of a large map needs one block of over 100 MB,
+    //and with the map loaded a 32 bit program often has no free block of that size.
     cBinaryBuffer binBuff(sCacheFile);
+    if(binBuff.BeginSaveStream(MAP_CACHE_ATRIM_CRC_KEY) == false)
+    {
+        Warning("Couldn't save map cache to '%s' (is the folder read only?)\n", cString::To8Char(sCacheFile).c_str());
+        return;
+    }
 
     ////////////////////////////////////////
     // Header
@@ -1036,7 +1077,8 @@ void cWorldLoaderHplMap::SaveCacheFile(const tWString& asFile)
     binBuff.AddInt32(MAP_CACHE_FORMAT_VERSION_ATRIM);
     binBuff.AddInt32(mpCurrentPhysicsWorld->GetMeshShapeBufferVersion());
 
-    //Space for the signature, set when all data is added
+    //Space for the signature, set when all data is added. Without it the cache is never loaded, so a
+    //file that is cut short by a crash does no harm.
     size_t lSignaturePos = binBuff.GetPos();
     char vNoSignature[kMapCacheSignatureSize];
     memset(vNoSignature, 0, sizeof(vNoSignature));
@@ -1249,19 +1291,39 @@ void cWorldLoaderHplMap::SaveCacheFile(const tWString& asFile)
     // Save
     binBuff.AddCRC_End(MAP_CACHE_ATRIM_CRC_KEY);
 
-    unsigned char vSignature[kMapCacheSignatureSize];
-    GetMapCacheSignature(&binBuff, lSignaturePos, vSignature);
-    memcpy(binBuff.GetDataPointerAtPos(lSignaturePos), vSignature, kMapCacheSignatureSize);
+    size_t lCacheSize = binBuff.GetSize();
+    bool bRet = binBuff.EndSaveStream();
 
-    bool bRet = binBuff.Save();
+    //Read it back for the signature, this also makes sure that it was written correctly
+    unsigned char vSignature[kMapCacheSignatureSize];
+    if(bRet)
+    {
+        bool bCRCIsOk = false;
+        bRet = binBuff.LoadStream() && binBuff.GetSize() == lCacheSize &&
+               GetMapCacheSignature(&binBuff, lSignaturePos, vSignature, bCRCIsOk) && bCRCIsOk;
+        binBuff.CloseStream();
+    }
+    if(bRet)
+    {
+        FILE *pFile = cPlatform::OpenFile(sCacheFile, _W("r+b"));
+        bRet = pFile != NULL;
+        if(pFile)
+        {
+            bRet = fseek(pFile, (long)lSignaturePos, SEEK_SET) == 0 &&
+                   fwrite(vSignature, 1, kMapCacheSignatureSize, pFile) == kMapCacheSignatureSize;
+            bRet = fclose(pFile) == 0 && bRet;
+        }
+    }
+
     if(bRet == false)
     {
-        Warning("Couldn't save map cache to '%s' (is the folder read only?)\n", cString::To8Char(sCacheFile).c_str());
+        cPlatform::RemoveFile(sCacheFile);
+        Warning("Couldn't save map cache to '%s' (is the disk full?)\n", cString::To8Char(sCacheFile).c_str());
     }
     else
     {
         Log("Saved map cache '%s' (%d KB) in %d ms\n", cString::To8Char(cString::GetFileNameW(sCacheFile)).c_str(),
-            (int)(binBuff.GetSize() / 1024), cPlatform::GetApplicationTime() - lSaveStartTime);
+            (int)(lCacheSize / 1024), cPlatform::GetApplicationTime() - lSaveStartTime);
     }
 }
 

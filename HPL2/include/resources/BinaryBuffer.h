@@ -5,8 +5,12 @@
 #include "math/MathTypes.h"
 #include "graphics/GraphicsTypes.h"
 
+#include <cstdio>
+
 namespace hpl
 {
+class cCRC;
+
 class cBinaryBuffer
 {
 public:
@@ -64,6 +68,43 @@ public:
     * \return true if memory was found, else false
     */
     bool Reserve(size_t alSize);
+
+    /**
+    * True if added data did not fit in memory. The buffer is incomplete then and must not be used or saved.
+    */
+    bool IsOutOfMemory()
+    {
+        return mbOutOfMemory;
+    }
+
+    ////////////////////////////////
+    // STREAMING
+    ////////////////////////////////
+
+    /**
+    * Starts writing to the set file location. Only a small part of the data is kept in memory, everything
+    * else is on disk, so a large file does not need a memory block of the same size.
+    * While streaming only the Add* functions, AddCRC_Begin/End and GetPos/GetSize can be used.
+    * \param alCRCKey the key that is later given to AddCRC_End
+    */
+    bool BeginSaveStream(unsigned int alCRCKey);
+
+    /**
+    * Writes what is left and closes the file.
+    * \return false if any of the data could not be written, the file is not usable then.
+    */
+    bool EndSaveStream();
+
+    /**
+    * Opens the set file location for reading, with only a small part of it in memory at a time.
+    * While streaming only the Get* functions for values, SetPos/AddPos and GetPos/GetSize can be used.
+    */
+    bool LoadStream();
+
+    /**
+    * Closes the file of a stream (if any) and removes the data.
+    */
+    void CloseStream();
 
     /**
      * This deletes all data and resets size and pos.
@@ -255,6 +296,11 @@ private:
 
     void InitAndAllocData();
 
+    bool SetUpStreamWindow();
+    void AddStreamData(const char *apData, size_t alSize);
+    void FlushStreamWindow();
+    bool GetStreamData(char *apData, size_t alSize);
+
     tWString msFile;
 
     char *mpData;
@@ -265,6 +311,15 @@ private:
     size_t mlCRCStartPos;
 
     bool mbReadPastEnd;
+    bool mbOutOfMemory;
+
+    //When streaming, mpData only holds mlWindowSize bytes of the file, starting at mlWindowPos
+    FILE *mpStreamFile;
+    bool mbStreamWriting;
+    bool mbStreamError;
+    size_t mlWindowPos;
+    size_t mlWindowSize;
+    cCRC *mpStreamCRC;
 };
 
 };

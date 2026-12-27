@@ -42,6 +42,9 @@ inline static float UnSwabFloat32(int i)
 namespace hpl
 {
 
+//How much of a streamed file is kept in memory
+static const size_t glStreamWindowSize = 1024 * 1024;
+
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
 //////////////////////////////////////////////////////////////////////////
@@ -50,18 +53,30 @@ namespace hpl
 
 cBinaryBuffer::cBinaryBuffer()
 {
+    mpStreamFile = NULL;
+    mpStreamCRC = NULL;
     InitAndAllocData();
 }
 
 cBinaryBuffer::cBinaryBuffer(const tWString& asFile)
 {
     msFile = asFile;
+    mpStreamFile = NULL;
+    mpStreamCRC = NULL;
 
     InitAndAllocData();
 }
 
 cBinaryBuffer::~cBinaryBuffer()
 {
+    if(mpStreamFile)
+    {
+        fclose(mpStreamFile);
+    }
+    if(mpStreamCRC)
+    {
+        hplDelete(mpStreamCRC);
+    }
     hplFree(mpData);
 }
 
@@ -227,8 +242,100 @@ bool cBinaryBuffer::Reserve(size_t alSize)
 
 void cBinaryBuffer::Clear()
 {
-    hplFree(mpData);
+    CloseStream();
+}
 
+//-----------------------------------------------------------------------
+
+bool cBinaryBuffer::BeginSaveStream(unsigned int alCRCKey)
+{
+    CloseStream();
+    if(SetUpStreamWindow() == false)
+    {
+        return false;
+    }
+
+    mpStreamFile = cPlatform::OpenFile(msFile, _W("wb"));
+    if(mpStreamFile == NULL)
+    {
+        return false;
+    }
+
+    mbStreamWriting = true;
+    mpStreamCRC = hplNew(cCRC, (alCRCKey));
+
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+bool cBinaryBuffer::EndSaveStream()
+{
+    if(mpStreamFile == NULL || mbStreamWriting == false)
+    {
+        return false;
+    }
+
+    FlushStreamWindow();
+
+    //The last data can be written as late as here, so a full disk may not be noticed before
+    if(fclose(mpStreamFile) != 0)
+    {
+        mbStreamError = true;
+    }
+    mpStreamFile = NULL;
+
+    bool bRet = mbStreamError == false;
+    CloseStream();
+
+    return bRet;
+}
+
+//-----------------------------------------------------------------------
+
+bool cBinaryBuffer::LoadStream()
+{
+    CloseStream();
+    if(SetUpStreamWindow() == false)
+    {
+        return false;
+    }
+
+    mpStreamFile = cPlatform::OpenFile(msFile, _W("rb"));
+    if(mpStreamFile == NULL)
+    {
+        return false;
+    }
+
+    fseek(mpStreamFile, 0, SEEK_END);
+    long lFileSize = ftell(mpStreamFile);
+    rewind(mpStreamFile);
+    if(lFileSize <= 0)
+    {
+        CloseStream();
+        return false;
+    }
+    mlDataSize = (size_t)lFileSize;
+
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+void cBinaryBuffer::CloseStream()
+{
+    if(mpStreamFile)
+    {
+        fclose(mpStreamFile);
+        mpStreamFile = NULL;
+    }
+    if(mpStreamCRC)
+    {
+        hplDelete(mpStreamCRC);
+        mpStreamCRC = NULL;
+    }
+
+    hplFree(mpData);
     InitAndAllocData();
 }
 
@@ -461,6 +568,23 @@ void cBinaryBuffer::AddCRC_Begin()
 
 unsigned int cBinaryBuffer::AddCRC_End(unsigned int alKey)
 {
+    if(mpStreamFile)
+    {
+        //The data is on disk already, the CRC of it was calculated when it was written
+        FlushStreamWindow();
+        unsigned int lStreamCRC = mpStreamCRC->Done();
+
+        if(fseek(mpStreamFile, (long)mlCRCStartPos, SEEK_SET) != 0 ||
+           fwrite(&lStreamCRC, sizeof(lStreamCRC), 1, mpStreamFile) != 1 ||
+           fseek(mpStreamFile, 0, SEEK_END) != 0)
+        {
+            mbStreamError = true;
+        }
+
+        mlCRCStartPos = 0;
+        return lStreamCRC;
+    }
+
     unsigned int lCRC = GetCRC(alKey, (int)mlCRCStartPos + 4, (int)(mlDataSize - mlCRCStartPos) - 4);
     *((unsigned int*)GetDataPointerAtPos(mlCRCStartPos)) = lCRC;
 
@@ -953,15 +1077,31 @@ void cBinaryBuffer::GetFloat32Array(float* apData, size_t alSize)
 
 void cBinaryBuffer::AddData(const void *apData, size_t alSize)
 {
+    if(mpStreamFile)
+    {
+        AddStreamData((const char*)apData, alSize);
+        return;
+    }
+
+    //Something is missing already, adding more would only put it in the wrong place
+    if(mbOutOfMemory)
+    {
+        return;
+    }
+
     ///////////////////////////////////////
-    //Check if data needs to be increased, if double and add size
+    //Check if data needs to be increased, if so double it and add size. Large buffers (map caches
+    //can be over 100 MB) grow in steps instead, doubling those needs far more memory than the data.
     if(mlDataPos + alSize > mlReservedDataSize)
     {
-        size_t lNewDataSize = mlDataSize * 2 + alSize;
+        const size_t lMaxGrowth = 16 * 1024 * 1024;
+        size_t lGrowth = mlDataSize < lMaxGrowth ? mlDataSize : lMaxGrowth;
+        size_t lNewDataSize = mlDataSize + lGrowth + alSize;
         char *newData = (char*)hplRealloc(mpData, lNewDataSize);
         if (newData == NULL)
         {
-            Error("Failed to allocate %zu bytes\n", lNewDataSize);
+            Error("Failed to allocate %u bytes\n", (unsigned int)lNewDataSize);
+            mbOutOfMemory = true;
             return;
         }
         mpData = newData;
@@ -996,9 +1136,132 @@ bool cBinaryBuffer::GetData(void *apData, size_t alSize)
         return false;
     }
 
+    if(mpStreamFile)
+    {
+        return GetStreamData((char*)apData, alSize);
+    }
+
     memcpy(apData, mpData + mlDataPos, alSize);
 
     mlDataPos += alSize;
+
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+bool cBinaryBuffer::SetUpStreamWindow()
+{
+    char *pNewData = (char*)hplRealloc(mpData, glStreamWindowSize);
+    if(pNewData == NULL)
+    {
+        return false;
+    }
+
+    mpData = pNewData;
+    mlReservedDataSize = glStreamWindowSize;
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+void cBinaryBuffer::AddStreamData(const char *apData, size_t alSize)
+{
+    if(mbStreamWriting == false || mbStreamError)
+    {
+        return;
+    }
+
+    while(alSize > 0)
+    {
+        if(mlWindowSize == glStreamWindowSize)
+        {
+            FlushStreamWindow();
+        }
+
+        size_t lPartSize = glStreamWindowSize - mlWindowSize;
+        if(lPartSize > alSize)
+        {
+            lPartSize = alSize;
+        }
+
+        memcpy(mpData + mlWindowSize, apData, lPartSize);
+        mlWindowSize += lPartSize;
+        mlDataPos += lPartSize;
+        mlDataSize += lPartSize;
+        apData += lPartSize;
+        alSize -= lPartSize;
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cBinaryBuffer::FlushStreamWindow()
+{
+    if(mlWindowSize == 0)
+    {
+        return;
+    }
+
+    //The CRC is of everything after the CRC value itself. No CRC is started at position 0.
+    if(mlCRCStartPos > 0)
+    {
+        size_t lCRCDataPos = mlCRCStartPos + 4;
+        size_t lSkip = lCRCDataPos > mlWindowPos ? lCRCDataPos - mlWindowPos : 0;
+        if(lSkip < mlWindowSize)
+        {
+            mpStreamCRC->PutData(mpData + lSkip, mlWindowSize - lSkip);
+        }
+    }
+
+    if(mbStreamError == false && fwrite(mpData, 1, mlWindowSize, mpStreamFile) != mlWindowSize)
+    {
+        mbStreamError = true;
+    }
+
+    mlWindowPos += mlWindowSize;
+    mlWindowSize = 0;
+}
+
+//-----------------------------------------------------------------------
+
+bool cBinaryBuffer::GetStreamData(char *apData, size_t alSize)
+{
+    while(alSize > 0)
+    {
+        ///////////////////////////////////////
+        //Read the next part of the file if the current position is not in memory
+        if(mlDataPos < mlWindowPos || mlDataPos >= mlWindowPos + mlWindowSize)
+        {
+            mlWindowPos = mlDataPos;
+            mlWindowSize = 0;
+            if(mbStreamWriting == false && fseek(mpStreamFile, (long)mlWindowPos, SEEK_SET) == 0)
+            {
+                mlWindowSize = fread(mpData, 1, glStreamWindowSize, mpStreamFile);
+            }
+
+            //Read error, handle it like a file that ends too early
+            if(mlWindowSize == 0)
+            {
+                memset(apData, 0, alSize);
+                mlDataPos = mlDataSize;
+                mbReadPastEnd = true;
+                return false;
+            }
+        }
+
+        size_t lWindowOffset = mlDataPos - mlWindowPos;
+        size_t lPartSize = mlWindowSize - lWindowOffset;
+        if(lPartSize > alSize)
+        {
+            lPartSize = alSize;
+        }
+
+        memcpy(apData, mpData + lWindowOffset, lPartSize);
+        mlDataPos += lPartSize;
+        apData += lPartSize;
+        alSize -= lPartSize;
+    }
 
     return true;
 }
@@ -1010,6 +1273,11 @@ void cBinaryBuffer::InitAndAllocData()
     mlCRCStartPos = 0;
     mlDataPos = 0;
     mbReadPastEnd = false;
+    mbOutOfMemory = false;
+    mbStreamWriting = false;
+    mbStreamError = false;
+    mlWindowPos = 0;
+    mlWindowSize = 0;
     mlDataSize = 0;
     mlReservedDataSize = 100;
     mpData = (char*)hplMalloc(mlReservedDataSize);
