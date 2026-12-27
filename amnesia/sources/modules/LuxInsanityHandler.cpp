@@ -399,6 +399,14 @@ void cLuxInsanityEvent_Particles::OnExit()
 
 //-----------------------------------------------------------------------
 
+void cLuxInsanityEvent_Particles::OnDestroyWorldEntities()
+{
+    //A particle system in the next map can get the same address, and would then be taken for this one
+    mpPS = NULL;
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxInsanityEvent_Particles::Update(double adFixedDelta)
 {
     /////////////////////////////////
@@ -782,6 +790,16 @@ void cLuxInsanityHandler::Update(double adFixedDelta)
                 mfNewEventCount = mfTimeBetween_LongWait;
             }
         }
+    }
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInsanityHandler::DestroyWorldEntities(cLuxMap *apMap)
+{
+    for(size_t i = 0; i < mvEvents.size(); ++i)
+    {
+        mvEvents[i]->OnDestroyWorldEntities();
     }
 }
 

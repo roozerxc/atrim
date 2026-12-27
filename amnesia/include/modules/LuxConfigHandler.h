@@ -82,6 +82,7 @@ public:
     bool mbBorderlessScreenCapture;
     int mlLightColorGradeMode;
     int mlPhysicsPreSettleSteps;
+    int mlFreeOldMapFirst;    //-1 = only with little memory, 0 = never, 1 = always
     bool mbLogMoveObjects;
 
     bool mbFrameProfiler;

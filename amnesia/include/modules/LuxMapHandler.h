@@ -95,6 +95,14 @@ public:
     cLuxMap *LoadMap(const tString& asName, bool abLoadEntities);
     void DestroyMap(cLuxMap* apMap, bool abRunScript);
 
+    /**
+     * True if the old map has to be destroyed before the next one is loaded (FreeOldMapFirst). Else both
+     * are in memory for a moment, which is faster as the files they share are not loaded again.
+     */
+    bool GetFreeOldMapFirst();
+    //Destroys the current map and frees the sounds and particles only it used
+    void FreeCurrentMap();
+
     void SetCurrentMap(cLuxMap* apMap, bool abRunScript, bool abFirstTime, const tString& asPlayerPos);
 
     //Runs the first physics steps of a freshly loaded map behind the load screen (PhysicsPreSettleSteps)

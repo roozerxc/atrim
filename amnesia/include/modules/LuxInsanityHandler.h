@@ -25,6 +25,9 @@ public:
     virtual void OnStart() = 0;
     virtual void OnExit() = 0;
 
+    //The map is about to be destroyed, with everything the event has made in it
+    virtual void OnDestroyWorldEntities() {}
+
     /////////////////
     // Properties
     const tString &GetName()
@@ -138,6 +141,7 @@ public:
 
     void OnStart();
     void OnExit();
+    void OnDestroyWorldEntities();
 
     void Update(double adFixedDelta);
     void OnDraw(double adFrameTime);
@@ -252,6 +256,8 @@ public:
     void Reset();
     void Update(double adFixedDelta);
     void OnDraw(double adFrameTime);
+
+    void DestroyWorldEntities(cLuxMap *apMap);
 
     void StartEvent();
     void StartEvent(int alIdx);

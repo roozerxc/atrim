@@ -684,6 +684,24 @@ void cLuxPlayerSpawnPS::RespawnAll()
 
 //-----------------------------------------------------------------------
 
+void cLuxPlayerSpawnPS::DestroyWorldEntities(cLuxMap *apMap)
+{
+    //They belong to the map. A particle system in the next map can get the address of one of these,
+    //and would then be taken for it.
+    cWorld *pWorld = apMap->GetWorld();
+    for(size_t i = 0; i < mvSpawnPos.size(); ++i)
+    {
+        cParticleSystem *pPS = mvSpawnPos[i].mpPS;
+        if(pPS && pWorld->ParticleSystemExists(pPS))
+        {
+            pWorld->DestroyParticleSystem(pPS);
+        }
+    }
+    mvSpawnPos.clear();
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxPlayerSpawnPS::Update(double adFixedDelta)
 {
     if(mbActive == false)

@@ -569,14 +569,23 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
 
 
     ///////////////////
-    // Save cache
-    cLuxModelCache cache;
-    cache.Create();
-
-    ///////////////////
     // Setup variables
     tString msOldMapFolder = gpBase->mpMapHandler->GetMapFolder();
     gpBase->mpMapHandler->SetMapFolder(apSave->msMapFolder);
+
+    bool bLoadNewMap = pCurrentMap == NULL ||
+                       msOldMapFolder != gpBase->mpMapHandler->GetMapFolder() ||
+                       pCurrentMap->GetFileName() != apSave->mMap.msFileName;
+    bool bFreeOldMapFirst = pCurrentMap && bLoadNewMap && gpBase->mpMapHandler->GetFreeOldMapFirst();
+
+    ///////////////////
+    // Save cache
+    // (it would keep the textures and models of the map that is freed)
+    cLuxModelCache cache;
+    if(bFreeOldMapFirst == false)
+    {
+        cache.Create();
+    }
 
     ///////////////////
     // Load script files
@@ -586,10 +595,14 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
 
     ///////////////////
     // Load new map
-    if(    pCurrentMap == NULL ||
-            msOldMapFolder != gpBase->mpMapHandler->GetMapFolder() ||
-            pCurrentMap->GetFileName() != apSave->mMap.msFileName)
+    if(bLoadNewMap)
     {
+        if(bFreeOldMapFirst)
+        {
+            gpBase->mpMapHandler->FreeCurrentMap();
+            pCurrentMap = NULL;
+        }
+
         cLuxMap *pNewMap = gpBase->mpMapHandler->LoadMap(apSave->mMap.msFileName, false);
         if(pNewMap == NULL)
         {

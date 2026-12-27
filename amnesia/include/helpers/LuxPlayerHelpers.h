@@ -191,6 +191,8 @@ public:
 
     void RespawnAll();
 
+    void DestroyWorldEntities(cLuxMap *apMap);
+
     bool IsActive()
     {
         return mbActive;

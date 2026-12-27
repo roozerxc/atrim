@@ -471,6 +471,44 @@ void cLuxMapHandler::DestroyMap(cLuxMap* apMap, bool abLoadingSaveGame)
 
 //-----------------------------------------------------------------------
 
+bool cLuxMapHandler::GetFreeOldMapFirst()
+{
+    int lMode = gpBase->mpConfigHandler->mlFreeOldMapFirst;
+    if(lMode >= 0)
+    {
+        return lMode != 0;
+    }
+
+    //Two large maps together need about 1 GB
+    int lMemoryMB = cPlatform::GetPhysicalMemory();
+    return lMemoryMB > 0 && lMemoryMB <= 1536;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxMapHandler::FreeCurrentMap()
+{
+    if(mpCurrentMap == NULL)
+    {
+        return;
+    }
+
+    tString sName = mpCurrentMap->GetName();
+    int lBeforeMB, lAfterMB, lPeakMB, lLargestFreeMB;
+    bool bMemoryKnown = cPlatform::GetMemoryUse(lBeforeMB, lPeakMB, lLargestFreeMB);
+
+    DestroyMap(mpCurrentMap, false);
+    gpBase->ReleasePreloadedFiles();
+    gpBase->mpHelpFuncs->CleanupData();
+
+    if(bMemoryKnown && cPlatform::GetMemoryUse(lAfterMB, lPeakMB, lLargestFreeMB))
+    {
+        Log("Freed map '%s' before loading the next one: %d MB used, %d MB before\n", sName.c_str(), lAfterMB, lBeforeMB);
+    }
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxMapHandler::SetCurrentMap(cLuxMap* apMap, bool abRunScript, bool abFirstTime, const tString& asPlayerPos)
 {
     if(mpCurrentMap == apMap)
@@ -779,6 +817,13 @@ void cLuxMapHandler::CheckMapChange(double adFixedDelta)
         //////////////////////
         // Load new map
         cLuxMap *pLastMap = mpCurrentMap;
+        tString sLastMapName = mpCurrentMap->GetName();
+        if(GetFreeOldMapFirst())
+        {
+            FreeCurrentMap();
+            pLastMap = NULL;
+        }
+
         cLuxMap *pMap = LoadMap(mMapChangeData.msMapFile, true);
         if(pMap == NULL)
         {
@@ -787,15 +832,12 @@ void cLuxMapHandler::CheckMapChange(double adFixedDelta)
             return;
         }
 
-        if(pLastMap)
+        //////////////
+        // HARDMODE
+        if (gpBase->mbHardMode &&
+                sLastMapName == "27_torture_chancel_redux" && pMap->GetName() == "28_inner_sanctum")
         {
-            //////////////
-            // HARDMODE
-            if (gpBase->mbHardMode &&
-                    pLastMap->GetName() == "27_torture_chancel_redux" && pMap->GetName() == "28_inner_sanctum")
-            {
-                gpBase->mpPlayer->AddSanity(100.f, true);
-            }
+            gpBase->mpPlayer->AddSanity(100.f, true);
         }
 
         //////////////////////
@@ -803,7 +845,10 @@ void cLuxMapHandler::CheckMapChange(double adFixedDelta)
         bool bFirstTime = mpSavedGame->MapExists(sNewMapName) == false;
 
         SetCurrentMap(pMap, false, bFirstTime, mMapChangeData.msStartPos);
-        DestroyMap(pLastMap, false);
+        if(pLastMap)
+        {
+            DestroyMap(pLastMap, false);
+        }
         gpBase->mpLoadScreenHandler->SetLoadProgress(0.95f);
 
         //////////////////////
