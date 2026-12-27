@@ -292,7 +292,12 @@ void cLuxEffect_ScreenImage::ShowImage(const tString & asImageName, float afX, f
         mpTextureGfx = NULL;
     }
 
-    mpTextureGfx = gpBase->mpEngine->GetGui()->CreateGfxTexture(asImageName, eGuiMaterial_Alpha);
+    //Use a rect texture, like the loading screens. The intro logo of A Machine for Pigs is 800x600, and old
+    //cards (Radeon 9550) draw a repeating 2D texture that is not power of two sized in software.
+    //DDS files can be compressed, which rect textures don't support.
+    tString sExt = cString::ToLowerCase(cString::GetFileExt(asImageName));
+    eTextureType textureType = (sExt == "" || sExt == "dds") ? eTextureType_2D : eTextureType_Rect;
+    mpTextureGfx = gpBase->mpEngine->GetGui()->CreateGfxTexture(asImageName, eGuiMaterial_Alpha, textureType);
 
     cVector2f vScreenSize = gpBase->mpEngine->GetGraphics()->GetLowLevel()->GetScreenSizeFloat();
 
