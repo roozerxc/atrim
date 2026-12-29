@@ -1,6 +1,7 @@
 #include "impl/OpenGL/VertexBufferOpenGL.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 
 #include "graphics/LowLevelGraphics.h"
 
@@ -416,6 +417,8 @@ cBoundingVolume iVertexBufferOpenGL::CreateBoundingVolume()
 
 bool iVertexBufferOpenGL::Compile(tVertexCompileFlag aFlags)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_VertexBuffer);
+
     //////////////////////////////////////////
     //Create tangents
     if(aFlags & eVertexCompileFlag_CreateTangents)

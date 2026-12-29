@@ -5,6 +5,7 @@
 #include "system/Script.h"
 #include "system/String.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 
 #include "math/Math.h"
 #include "math/MathTypes.h"
@@ -503,6 +504,8 @@ iEntity3D *cWorld::CreateEntity(const tString& asName, const cMatrixf &a_mtxTran
 
 cMeshEntity *cWorld::CreateMeshEntity(const tString &asName, cMesh *apMesh, bool abStatic)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_MeshEntity);
+
     cMeshEntity* pMeshEntity = hplNew( cMeshEntity, (asName, apMesh, mpResources->GetMaterialManager(),
                                        mpResources->GetMeshManager(),
                                        mpResources->GetAnimationManager()) );

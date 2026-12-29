@@ -5,6 +5,7 @@
 #include "resources/Resources.h"
 #include "sound/SoundEntityData.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "sound/SoundHandler.h"
 #include "sound/SoundChannel.h"
 #include "resources/FileSearcher.h"
@@ -107,6 +108,8 @@ cSoundEntityData *cSoundEntityManager::CreateSoundEntity(const tString& asName)
 
 cSoundEntityData *cSoundEntityManager::LoadSoundEntity(const tString& asName)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Sound);
+
     tWString sPath;
     cSoundEntityData* pSoundEntity;
     tString asNewName;

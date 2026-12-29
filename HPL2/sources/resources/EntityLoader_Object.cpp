@@ -3,6 +3,7 @@
 #include "system/String.h"
 #include "scene/World.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 
 
 #include "physics/PhysicsWorld.h"
@@ -356,7 +357,10 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
 
     //////////////////////////////
     // Before load virtual call.
-    BeforeLoad(apRootElem, a_mtxTransform, apWorld, apInstanceVars);
+    {
+        cLoadTimerScope loadTimer(eLoadTimer_GameObject);
+        BeforeLoad(apRootElem, a_mtxTransform, apWorld, apInstanceVars);
+    }
 
 
     ////////////////////////////////////////
@@ -678,6 +682,8 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
 
     if(pPhysicsWorld)
     {
+        cLoadTimerScope loadTimer(eLoadTimer_Physics);
+
         cXmlElement *pShapesElem  = pModelDataElem->GetFirstElement("Shapes");
         if(pShapesElem)
         {
@@ -705,6 +711,8 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
 
     if(pPhysicsWorld)
     {
+        cLoadTimerScope loadTimer(eLoadTimer_Physics);
+
         ////////////////////////
         //Iterate the bodies elements
         cXmlElement *pBodiesElem  = pModelDataElem->GetFirstElement("Bodies");
@@ -831,6 +839,8 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
     }
     else
     {
+        cLoadTimerScope loadTimer(eLoadTimer_Physics);
+
         for(size_t i = 0; i < mvBodies.size(); ++i)
         {
             iPhysicsBody *pBody = mvBodies[i];
@@ -843,6 +853,8 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
         ////////////////////////////////////////
         // Load Joints
     {
+        cLoadTimerScope loadTimer(eLoadTimer_Physics);
+
         cXmlElement *JointsElem  = pModelDataElem->GetFirstElement("Joints");
         if(JointsElem)
         {
@@ -890,7 +902,10 @@ iEntity3D *cEntityLoader_Object::Load(    const tString &asName, int alID, bool 
 
     // After load virtual call.
     // This is where the user adds extra stuff.
-    AfterLoad(apRootElem, a_mtxTransform, apWorld, apInstanceVars);
+    {
+        cLoadTimerScope loadTimer(eLoadTimer_GameObject);
+        AfterLoad(apRootElem, a_mtxTransform, apWorld, apInstanceVars);
+    }
 
     return mpEntity;
 }

@@ -1,6 +1,7 @@
 #include "impl/SDL/SDLTexture.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "math/Math.h"
 #include "graphics/Bitmap.h"
 
@@ -55,6 +56,8 @@ cSDLTexture::~cSDLTexture()
 
 bool cSDLTexture::CreateFromBitmap(cBitmap* apBmp)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_TextureUpload);
+
     if(apBmp == NULL)
     {
         Error("CreateFromBitmap called with NULL bitmap for '%s'\n", msName.c_str());
@@ -68,6 +71,8 @@ bool cSDLTexture::CreateFromBitmap(cBitmap* apBmp)
 
 bool cSDLTexture::CreateAnimFromBitmapVec(std::vector<cBitmap*> *avBitmaps)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_TextureUpload);
+
     GenerateHandles((int)avBitmaps->size());
 
     //////////////////////////////////
@@ -87,6 +92,8 @@ bool cSDLTexture::CreateAnimFromBitmapVec(std::vector<cBitmap*> *avBitmaps)
 
 bool cSDLTexture::CreateCubeFromBitmapVec(std::vector<cBitmap*> *avBitmaps)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_TextureUpload);
+
     /////////////////////////////
     //Check so everything is correct
     if(mUsage == eTextureUsage_RenderTarget || mType != eTextureType_CubeMap)

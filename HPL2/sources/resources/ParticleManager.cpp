@@ -5,6 +5,7 @@
 #include "graphics/Graphics.h"
 #include "scene/ParticleSystem.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "system/String.h"
 #include "system/FrameProfiler.h"
 
@@ -55,6 +56,8 @@ cParticleManager::~cParticleManager()
 
 cParticleSystem *cParticleManager::CreatePS(const tString& asName, const tString& asType, cVector3f avSize)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Particle);
+
     cParticleSystemData *pData = NULL;
 
     tString sFile = cString::SetFileExt(asType, "ps");
@@ -107,6 +110,8 @@ cParticleSystem *cParticleManager::CreatePS(const tString& asName, const tString
 
 cParticleSystem *cParticleManager::CreatePS(const tString& asName, const tString& asDataName, cXmlElement* apElement, cVector3f avSize)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Particle);
+
     cParticleSystemData *pPSData = NULL;
 
     BeginLoad(asName);

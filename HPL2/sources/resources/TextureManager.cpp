@@ -6,6 +6,7 @@
 #include "graphics/LowLevelGraphics.h"
 #include "resources/LowLevelResources.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "system/FrameProfiler.h"
 #include "resources/FileSearcher.h"
 #include "graphics/Bitmap.h"
@@ -206,6 +207,8 @@ iTexture *cTextureManager::CreateFlattened3D(const tString& asName, bool abUseMi
 iTexture *cTextureManager::CreateAnim(const tString& asFirstFrameName, bool abUseMipMaps, eTextureType aType,
                                       eTextureUsage aUsage, unsigned int alTextureSizeLevel)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Texture);
+
     BeginLoad(asFirstFrameName);
 
     ///////////////////////////
@@ -386,6 +389,8 @@ iTexture *cTextureManager::CreateCubeMap(const tString& asPathName, bool abUseMi
     // Load Cubemap from multiple files
     else
     {
+        cLoadTimerScope loadTimer(eLoadTimer_Texture);
+
         tString sName = cString::SetFileExt(asPathName, "");
 
         tWString sFakeFullPath = cString::To16Char(sName);
@@ -532,6 +537,8 @@ void cTextureManager::Update(double adFixedDelta)
 iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUseMipMaps,
         eTextureUsage aUsage, eTextureType aType, unsigned int alTextureSizeLevel, bool isFlattened3D)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Texture);
+
     tWString sPath;
     iTexture* pTexture;
 

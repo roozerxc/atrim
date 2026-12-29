@@ -1,6 +1,7 @@
 #include "resources/XmlDocument.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "system/Platform.h"
 #include "system/String.h"
 
@@ -277,6 +278,8 @@ iXmlDocument::iXmlDocument(const tString& asName) : cXmlElement(asName, NULL)
 
 iXmlDocument::~iXmlDocument()
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Xml);
+
     //Done here and not in ~iXmlNode, to time it
     double dStartTime = cPlatform::GetApplicationTimeX();
     DestroyChildren();

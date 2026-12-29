@@ -2703,6 +2703,14 @@
 				>
 			</File>
 			<File
+				RelativePath=".\sources\system\LoadTimer.cpp"
+				>
+			</File>
+			<File
+				RelativePath=".\include\system\LoadTimer.h"
+				>
+			</File>
+			<File
 				RelativePath=".\include\system\LowLevelSystem.h"
 				>
 			</File>

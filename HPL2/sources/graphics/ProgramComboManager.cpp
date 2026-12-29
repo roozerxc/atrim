@@ -1,6 +1,7 @@
 #include "graphics/ProgramComboManager.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "system/PreprocessParser.h"
 
 #include "graphics/Graphics.h"
@@ -140,6 +141,8 @@ iGpuProgram *cProgramComboManager::GenerateProgram(int alMainMode, int alFlags)
     // Create program
     if(it == mvProgramSets[alMainMode].end())
     {
+        cLoadTimerScope loadTimer(eLoadTimer_Shader);
+
         // Create data and add to map
         pProgData = hplNew(cProgramComboProgram, () );
         mvProgramSets[alMainMode].insert(tProgramComboProgramMap::value_type(alFlags, pProgData));

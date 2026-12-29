@@ -1,6 +1,7 @@
 #include "resources/SoundManager.h"
 #include "system/String.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "resources/Resources.h"
 #include "sound/Sound.h"
 #include "sound/SoundData.h"
@@ -43,6 +44,8 @@ cSoundManager::~cSoundManager()
 
 iSoundData *cSoundManager::CreateSoundData(const tString& asName, bool abStream, bool abLoopStream)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Sound);
+
     tWString sPath;
     iSoundData* pSound = NULL;
 

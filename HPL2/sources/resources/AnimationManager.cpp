@@ -5,6 +5,7 @@
 #include "graphics/Mesh.h"
 #include "graphics/Animation.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "resources/MeshLoaderHandler.h"
 #include "resources/FileSearcher.h"
 
@@ -43,6 +44,8 @@ cAnimationManager::~cAnimationManager()
 
 cAnimation *cAnimationManager::CreateAnimation(const tString& asName)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Animation);
+
     tWString sPath;
     cAnimation *pAnimation = NULL;
     tString asNewName;

@@ -1,6 +1,7 @@
 #include "resources/FileSearcher.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "system/String.h"
 #include "system/Platform.h"
 
@@ -229,6 +230,8 @@ void cFileSearcher::UpdateAllEntryFlags()
 
 const tWString &cFileSearcher::GetFilePath(const tString& asFileNameAndPath, int *apEqualCount)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_FileSearch);
+
     tString sFile = cString::GetFileName(asFileNameAndPath);
     tString sLowName = cString::ToLowerCase(sFile);
 

@@ -1,6 +1,7 @@
 #include "resources/MaterialManager.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "system/String.h"
 #include "system/System.h"
 #include "system/Platform.h"
@@ -125,6 +126,8 @@ cMaterial *cMaterialManager::CreateMaterial(const tString& asName, bool abPlaceh
     {
         return NULL;
     }
+
+    cLoadTimerScope loadTimer(eLoadTimer_Material);
 
     tWString sPath;
     cMaterial* pMaterial;

@@ -1,6 +1,7 @@
 #include "impl/pugixml/XmlDocumentPugi.h"
 
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "system/Platform.h"
 #include "system/String.h"
 
@@ -28,6 +29,8 @@ void cXmlDocumentPugi::SaveToString(tString *apDestData)
 
 bool cXmlDocumentPugi::CreateFromString(const tString& asData)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Xml);
+
     pugi::xml_document xmlDoc;
 
     tString sErrorDesc;
@@ -72,6 +75,8 @@ bool cXmlDocumentPugi::CreateFromString(const tString& asData)
 
 bool cXmlDocumentPugi::LoadDataFromFile(const tWString& asPath)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Xml);
+
     //The pugixml document only lives during the copy into the cXmlElement tree,
     //and is parsed in place (no second copy of the file in memory).
     pugi::xml_document xmlDoc;

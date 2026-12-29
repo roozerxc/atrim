@@ -2,6 +2,7 @@
 
 #include "system/String.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "resources/Resources.h"
 #include "graphics/Graphics.h"
 
@@ -40,6 +41,8 @@ cBitmapLoaderHandler::~cBitmapLoaderHandler()
 
 cBitmap *cBitmapLoaderHandler::LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_ImageFile);
+
     iBitmapLoader *pBitmapLoader = static_cast<iBitmapLoader *>(GetLoaderForFile(asFile));
 
     if(pBitmapLoader)

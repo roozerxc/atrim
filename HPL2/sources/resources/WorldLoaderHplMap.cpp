@@ -2,6 +2,7 @@
 
 #include "system/String.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "system/Platform.h"
 #include "system/SHA1.h"
 
@@ -216,6 +217,7 @@ void cWorldLoaderHplMap::ReportProgress(float afProgress)
 {
     if(gpWorldLoadProgressFunc)
     {
+        cLoadTimerScope loadTimer(eLoadTimer_LoadScreen);
         gpWorldLoadProgressFunc(afProgress, gpWorldLoadProgressUserData);
     }
 }
@@ -226,6 +228,7 @@ void cWorldLoaderHplMap::ReportProgressRange(float afStart, float afEnd, int alI
     {
         return;
     }
+    cLoadTimerScope loadTimer(eLoadTimer_LoadScreen);
     gpWorldLoadProgressFunc(afStart + (afEnd - afStart) * ((float)alIndex / (float)alCount), gpWorldLoadProgressUserData);
 }
 
@@ -265,6 +268,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
 {
     cMapLoadShaderScope mapLoadShaderScope;
     unsigned long lLoadStartTime = cPlatform::GetApplicationTime();
+    cLoadTimerSession loadTimerSession("Setup");
     iXmlDocument::ResetLoadTimes();
     ReportProgress(0.0f);
     mlCurrentFlags = aFlags;
@@ -383,7 +387,10 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     mpCurrentWorld = mpScene->CreateWorld(cString::To8Char(cString::GetFileNameW(asFile)));
     mpCurrentWorld->SetFilePath(asFile);
 
-    mpCurrentPhysicsWorld = mpPhysics->CreateWorld(true);
+    {
+        cLoadTimerScope loadTimer(eLoadTimer_Physics);
+        mpCurrentPhysicsWorld = mpPhysics->CreateWorld(true);
+    }
 
     //Set up some default values.
     mpCurrentPhysicsWorld->SetAccuracyLevel(ePhysicsAccuracy_Medium);
@@ -394,7 +401,9 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
 
     ////////////////////////////////////
     // Try loading cache
+    cLoadTimer::SetPhase("Map cache");
     LoadCacheFile(asFile);
+    cLoadTimer::SetPhase("Map settings");
     ReportProgress(0.10f);
 
 
@@ -446,6 +455,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     if(mbLoadedCache == false)
     {
         lStartTime = cPlatform::GetApplicationTime();
+        cLoadTimer::SetPhase("Static objects");
         LoadStaticObjects(pXmlContents);
         lDeltaTime = cPlatform::GetApplicationTime() - lStartTime;
         if(gbLogTiming)
@@ -460,6 +470,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     if( (mlCurrentFlags & eWorldLoadFlag_NoEntities) == 0)
     {
         lStartTime = cPlatform::GetApplicationTime();
+        cLoadTimer::SetPhase("Entities");
         LoadEntities(pXmlContents);
         lDeltaTime = cPlatform::GetApplicationTime() - lStartTime;
         if(gbLogTiming)
@@ -471,6 +482,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     //////////////////////////////
     // Compile
     lStartTime = cPlatform::GetApplicationTime();
+    cLoadTimer::SetPhase("Finish");
     ReportProgress(0.86f);
     mpCurrentWorld->Compile(true);
     lDeltaTime = cPlatform::GetApplicationTime() - lStartTime;
@@ -495,6 +507,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     }
     else
     {
+        cLoadTimerScope loadTimer(eLoadTimer_CacheSave);
         SaveCacheFile(asFile);
     }
     ReportProgress(0.99f);
@@ -526,6 +539,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
     hplDelete(pDoc);
     double dMapXmlFreeTime = cPlatform::GetApplicationTimeX() - dMapXmlFreeStart;
 
+    cLoadTimer::Stop();
     lDeltaTime = cPlatform::GetApplicationTime() - lLoadStartTime;
     if(gbLogTiming)
     {
@@ -536,6 +550,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
             mapXmlTimes.mdParse * 1000.0, mapXmlTimes.mdCopy * 1000.0, (mapXmlTimes.mdFree + dMapXmlFreeTime) * 1000.0);
         Log("  XML all %d files: %.1f ms read and parse, %.1f ms copy, %.1f ms free\n", allXmlTimes.mlDocuments,
             allXmlTimes.mdParse * 1000.0, allXmlTimes.mdCopy * 1000.0, allXmlTimes.mdFree * 1000.0);
+        cLoadTimer::LogResults();
     }
 
     if(gbLogTiming)
@@ -811,7 +826,12 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
     //full conversion can ship it) is untrusted, and its data goes as it is to Newton's deserializer
     //and into the vertex buffers. The CRC below has a public key, so it only catches damage.
     bool bCRCIsOk = false;
-    if(CheckMapCacheSignature(&binBuff, bCRCIsOk) == false)
+    bool bSignatureIsOk = false;
+    {
+        cLoadTimerScope loadTimer(eLoadTimer_CacheCheck);
+        bSignatureIsOk = CheckMapCacheSignature(&binBuff, bCRCIsOk);
+    }
+    if(bSignatureIsOk == false)
     {
         Log("Map cache '%s' was not written by this install (or is damaged), rebuilding it\n", cString::To8Char(cString::GetFileNameW(sCacheFile)).c_str());
         return;
@@ -849,6 +869,8 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
         bool bColliderCharacer = binBuff.GetBool();
 
         //int iNewtonSize = binBuff.GetInt32();
+
+        cLoadTimerScope loadTimer(eLoadTimer_Physics);
 
         //////////////////////////////////////
         // Load Shape
@@ -888,6 +910,7 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
             binBuff.GetMatrixf(&pShape->m_mtxOffset);
         }
 
+        cLoadTimerScope loadTimer(eLoadTimer_Physics);
         CreateShapeBody(&shapeBody);
     }
 
@@ -2995,7 +3018,9 @@ void cWorldLoaderHplMap::LoadEntity(const tString& asName, int alID, bool abActi
 
     //Create in world
     bool bSkipNonStatic = (mlCurrentFlags & eWorldLoadFlag_NoDynamicGameEntities) != 0;
+    double dStartTime = cPlatform::GetApplicationTimeX();
     mpCurrentWorld->CreateEntity(asName, mtxTransform, sFilename, alID, abActive, avScale, &userVars, bSkipNonStatic);
+    cLoadTimer::AddEntity(cString::GetFileName(sFilename), cPlatform::GetApplicationTimeX() - dStartTime);
 }
 
 //-----------------------------------------------------------------------
@@ -3027,6 +3052,7 @@ void cWorldLoaderHplMap::LoadArea(const tString& asName, int alID, bool abActive
     }
 
     //Create the area
+    cLoadTimerScope loadTimer(eLoadTimer_GameObject);
     pLoader->Load(asName, alID, abActive, avScale, mtxTransform, mpCurrentWorld);
 }
 

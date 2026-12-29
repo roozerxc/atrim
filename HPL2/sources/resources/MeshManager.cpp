@@ -5,6 +5,7 @@
 #include "resources/Resources.h"
 #include "graphics/Mesh.h"
 #include "system/LowLevelSystem.h"
+#include "system/LoadTimer.h"
 #include "resources/MeshLoaderHandler.h"
 #include "resources/FileSearcher.h"
 #include "graphics/SubMesh.h"
@@ -48,6 +49,8 @@ cMeshManager::~cMeshManager()
 
 cMesh *cMeshManager::CreateMesh(const tString& asName, tMeshLoadFlag aFlag)
 {
+    cLoadTimerScope loadTimer(eLoadTimer_Mesh);
+
     tWString sPath;
     cMesh* pMesh;
     tString asNewName;
