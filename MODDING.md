@@ -27,10 +27,12 @@ All of this is available in atrim v1.4.666+. Older versions only support some of
 - [game.cfg](#gamecfg)
 - [Entities](#entities)
   - [Enemies](#enemies)
+  - [Color grading and infection areas](#color-grading-and-infection-areas)
   - [Props](#props)
   - [Lamps](#lamps)
   - [Phones and voice triggers](#phones-and-voice-triggers)
   - [Script props](#script-props)
+- [FBX models](#fbx-models)
 - [Hand objects](#hand-objects)
 - [Lights, sounds and materials](#lights-sounds-and-materials)
 - [Testing your mod](#testing-your-mod)
@@ -319,6 +321,8 @@ No sound is played for settings that are left empty.
 
 The alpha of these colors is ignored.
 
+The names from *A Machine for Pigs* work too, if the ones above are not set: `TextFontColor` for `LoadingTextColor` and `LoadingFontColor` for `GameLoadingTextColor`.
+
 ### `<Hints>`
 
 | Setting | Default | Meaning |
@@ -384,6 +388,12 @@ To make it the default for new profiles, set it in your `default_user_settings.c
 |---|---|---|---|
 | `Player_General` | `HeadSpinHitSound` | | Sound for the head spin effect when the player is hit. |
 | `Insanity` | `MaxExamineSanity` | | If it's not set here, it's read from `Player_Interaction`, where vanilla has it. |
+
+### A Machine for Pigs
+
+A `game.cfg` with `NumberOfInfectionLevels` above 0 in `<Player_Infection>` turns on the *A Machine for Pigs* rules: infection instead of sanity, no inventory, a lantern without oil, hints in the journal and 25% more gravity. Custom stories in *A Machine for Pigs* get them on their own. For a full conversion, start from that game's `game.cfg`.
+
+The game's random chance that opening the journal fails while the player is chased is left out.
 
 ### `<VoiceFlashback>`
 
@@ -465,6 +475,7 @@ Instance variables, for all enemies:
 | `Blind` | `false` | The enemy can't see the player. |
 | `Deaf` | `false` | The enemy can't hear the player. |
 | `Pose` | `biped` | `biped` or `quadruped`. |
+| `AutoRemoveAtPathEnd` | from the `.ent` | The enemy disappears at the end of its path. |
 
 `Enemy_WaterLurker` also has the instance variable `RunSpeedMul` (default `1`), and `Enemy_Child` has `PatrolMoveSpeed` (`Walk` or `Run`, default `Walk`).
 
@@ -494,6 +505,36 @@ These file variables from *A Machine for Pigs* are also read, so its enemies can
 - Other: `GroggyDamageCount`, `IsTelsa` (the misspelling is the real name)
 
 Remodded's names for the quadruped speeds work too. See [Content files](SCRIPTING.md#content-files) in SCRIPTING.md. Enemy behavior can also be changed from scripts: see [Enemies](SCRIPTING.md#enemies).
+
+### Color grading and infection areas
+
+Both area types come from *A Machine for Pigs*.
+
+**`ColorGrading`** fades to other colors while the player is inside. It works in any story.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LookUpTable` | | Image with the colors, from `textures/gradingmaps`. |
+| `FadeTime` | `1` | Seconds to fade, at least `0.5`. |
+
+A table called `<map name>_colorgrading.png` is used for the whole map. A table is an image of 32x1024 pixels (the height is the width times itself). Start from `colorgrading_base.png` of *A Machine for Pigs*, which changes nothing, and put a copy in your mod: without it, colors switch halfway instead of fading.
+
+**`Infection`** raises or lowers the infection while the player is inside. It needs the *A Machine for Pigs* rules.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `IncrementSpeed` | `0` | Change per second, negative heals. |
+| `TotalIncrementBound` | `0` | The area turns off after this much change. `0` is no limit. |
+| `InfectionLevelLowerBound`, `InfectionLevelUpperBound` | `-1`, `5` | Infection levels the area doesn't go past. |
+| `DisableOnLevelBoundHit` | `false` | Turns the area off when it reaches such a level. |
+
+Other areas and objects have infection variables too, which are only used with the *A Machine for Pigs* rules:
+
+| Variable | Where | Meaning |
+|---|---|---|
+| `InfectionLevel` | `Liquid` areas | The infection level the player gets at least while in the liquid. Default `0`. |
+| `DescInfectedCat`, `DescInfectedEntry`, `InfectedSound` | `Examine` areas | Used instead of `DescInsaneCat`, `DescInsaneEntry` and `InsaneSound`. |
+| `VisionMinInfection` | `Object` props | The infection needed to see an object that is only seen when infected. Default `30`. |
 
 ### Props
 
@@ -652,6 +693,16 @@ cVector3f Player_GetCameraPosition();
 
 ---
 
+## FBX models
+
+Entities can use `.fbx` files for models and animations, as in *A Machine for Pigs*. If there is a `.msh` or `.anm` file next to the `.fbx`, that one is used. Otherwise the `.fbx` is read and the `.msh` or `.anm` file is saved.
+
+- Blend shapes, vertex caches and animated scale are not supported and are left out.
+- Only the first skin of a mesh is used.
+- What was left out is written to `hpl.log` as a warning.
+
+---
+
 ## Hand objects
 
 These can be set in the `<Settings>` of a `.ho` file. They override the values from [`<Player_Movement_Penumbra>`](#penumbra-movement-style) for that object:
@@ -707,13 +758,30 @@ These are settings in the player's own `main_settings.cfg`, in `settings/<MainSa
 | `Main` | `LoadDebugMenu` | `false` | Turns on the debug menu. |
 | `Main` | `ShowVersionInfo` | `false` | Shows the atrim version on screen. |
 | `Main` | `FrameProfiler` | `false` | Shows where the frame time goes. |
+| `Main` | `FrameProfilerSpikesOnly` | `false` | With `FrameProfiler` on, only logs hitches, so the game runs at its normal speed. |
+| `Main` | `FrameProfilerCpuUsage` | `false` | With `FrameProfiler` on, logs what used the processor during a hitch. |
 | `Main` | `ForceCacheLoadingAndSkipSaving` | `true` | Set this to `false` while you work on maps. See below. |
-| `GraphicsAdvanced` | `LightShaderMode` | `0` | `0` picks the light shader for the video card, `1` is the full one and `2` the lite one for older cards. Try your maps with both `1` and `2`. |
+| `GraphicsAdvanced` | `LightShaderMode` | `0` | `0` picks the light shader for the video card, `1` is the full one and `2` the lite one for older cards. Try your maps with both `1` and `2`: the lite one has no normal maps, and only spotlights use their gobo. |
 
 > [!IMPORTANT]
 > With `ForceCacheLoadingAndSkipSaving` on, the game keeps using the existing enemy path node files even if the map is newer. Enemies then walk as if the map hadn't changed. Turn it off, start each map once, and ship the updated files.
 
-- `hpl.log`, in the same folder, is the first place to look when something doesn't work. It lists missing files, script errors and replaced files.
+### Debug toolbar
+
+With `LoadDebugMenu` on, the debug toolbar has the tools of both *The Dark Descent* and *A Machine for Pigs*, in the tabs `Debug texts`, `Rendering`, `Map` and `Game`. These are the less obvious ones:
+
+| Option | What it does |
+|---|---|
+| Show frame timing | Shows the CPU time of the game logic and of the rendering, and the number of draw calls. |
+| Show AI log | Lists the last state changes of the enemies (e.g. `grunt_1: Patrol -> Hunt`). |
+| Show G-buffer | Shows the textures that the lights are drawn from: color, normals and depth. |
+| Show light complexity | Colors the screen from green (cheap) to red (expensive) by the lights on it, and lists the most expensive ones by name. |
+| Show overdraw | The same for translucent materials that are drawn on top of each other, e.g. particles and fog. |
+| Position attached props | Places every prop attached with `AttachPropToProp` at the position and rotation in the boxes, to find the values to use in the script. |
+
+Light complexity and overdraw need the full light shader (`LightShaderMode` `1`), and don't work in Potato Mode.
+
+- `hpl.log`, in the same folder, is the first place to look when something doesn't work. It lists missing files, script errors and replaced files. After a map has loaded, it also lists what took the most time and how much memory is in use.
 - You can start a full conversion directly with `-fc`. Add `-hardmode` to start it in hard mode:
 
   ```
@@ -747,12 +815,14 @@ Before a release, also try your mod with a clean `settings` folder, as a new pla
 
 **Language files**: `<Entry>_Gamepad`
 
-**Entity types**: `Enemy_ManPig`, `Enemy_Child`, `PhoneBox`, `VoiceFlashbackTrigger`, `AnimatedProp`, `ScriptProp`
+**Entity types**: `Enemy_ManPig`, `Enemy_Child`, `PhoneBox`, `VoiceFlashbackTrigger`, `AnimatedProp`, `ScriptProp`. **Area types**: `ColorGrading`, `Infection`
 
 **Entity variables**
-- Enemies: `Roaming`, `Blind`, `Deaf`, `Pose`, `DarknessStillSightRangeMul`, `PathNodeReachedCheckVolumeScaleFactor`
+- Enemies: `Roaming`, `Blind`, `Deaf`, `Pose`, `AutoRemoveAtPathEnd`, `DarknessStillSightRangeMul`, `PathNodeReachedCheckVolumeScaleFactor`
 - Props: `GlowEnabled`, `GlowColor`, `GlowOutlineColor`, `IsOccluder`. Bodies: `BlocksPathfinding`
 - Lamps: `CanBeTurnedOff`, `NeedsTinderbox`, `ConnectionType`, `ConnectedLight2`, `ConnectionLight2Amount`, `ConnectionLight2UseOnColor`, `ConnectionLight2UseSpec`, `SynchronizeFlickering`, `FlickerActive`
+- Areas: `LookUpTable`, `FadeTime` (`ColorGrading`), `IncrementSpeed`, `TotalIncrementBound`, `InfectionLevelLowerBound`, `InfectionLevelUpperBound`, `DisableOnLevelBoundHit` (`Infection`), `InfectionLevel` (`Liquid`), `DescInfectedCat`, `DescInfectedEntry`, `InfectedSound` (`Examine`)
+- Objects: `VisionMinInfection`
 - Script props: `ScriptFile`, `ScriptClass`, `InteractCrosshair`
 
 **`.ho` files**: `PenumbraDrawTime`, `PenumbraHolsterTime`, `PenumbraHolsterOffset`, `PenumbraHolsterRotation`
