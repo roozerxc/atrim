@@ -191,16 +191,18 @@ static double FBXGetEvaluateTime(float afTime)
 //Same rules as for .dae files, see CacheIsUsable in MeshLoaderCollada.cpp
 static bool FBXCacheIsUsable(const tWString& asFbxFile, const tWString& asCacheFile)
 {
-    //Checked first: the date of a missing file is an error in the log
-    if(cPlatform::FileExists(asCacheFile) == false)
+    //Not with FileExists, which opens the files. For the source file that is a disk access for nothing.
+    cFileListInfo cacheInfo;
+    if(cPlatform::GetFileListInfo(asCacheFile, cacheInfo) == false)
     {
         return false;
     }
-    if(cResources::GetForceCacheLoadingAndSkipSaving() || cPlatform::FileExists(asFbxFile) == false)
+    cFileListInfo sourceInfo;
+    if(cResources::GetForceCacheLoadingAndSkipSaving() || cPlatform::GetFileListInfo(asFbxFile, sourceInfo) == false)
     {
         return true;
     }
-    return cPlatform::FileModifiedDate(asCacheFile) > cPlatform::FileModifiedDate(asFbxFile);
+    return cacheInfo.mlDate > sourceInfo.mlDate;
 }
 
 //-----------------------------------------------------------------------

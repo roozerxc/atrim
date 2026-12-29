@@ -163,16 +163,18 @@ static void FixLocalPosition(cVector3f *apPos, cColladaNode *apNode,
 //parsed once (custom stories rarely ship caches).
 static bool CacheIsUsable(const tWString& asDaeFile, const tWString& asCacheFile)
 {
-    //Checked first: the date of a missing file is an error in the log
-    if(cPlatform::FileExists(asCacheFile) == false)
+    //Not with FileExists, which opens the files. For the source file that is a disk access for nothing.
+    cFileListInfo cacheInfo;
+    if(cPlatform::GetFileListInfo(asCacheFile, cacheInfo) == false)
     {
         return false;
     }
-    if(cResources::GetForceCacheLoadingAndSkipSaving() || cPlatform::FileExists(asDaeFile) == false)
+    cFileListInfo sourceInfo;
+    if(cResources::GetForceCacheLoadingAndSkipSaving() || cPlatform::GetFileListInfo(asDaeFile, sourceInfo) == false)
     {
         return true;
     }
-    return cPlatform::FileModifiedDate(asCacheFile) > cPlatform::FileModifiedDate(asDaeFile);
+    return cacheInfo.mlDate > sourceInfo.mlDate;
 }
 
 //-------------------------------------------------
