@@ -1,6 +1,6 @@
 # atrim: Client-Specific Patches
 
-These are client-specific patches for atrim, intended to be put onto an existing *Amnesia: The Dark Descent* installation.
+These are client-specific patches for atrim, intended to be put onto an existing *Amnesia: The Dark Descent* installation. They also work on *Amnesia: A Machine for Pigs*, see [below](#amnesia-a-machine-for-pigs).
 
 ### Contents
 
@@ -67,3 +67,12 @@ The contents of this folder should be merged within the root of the *Amnesia: Th
 - `/static_objects/technical`
 
     Fixes the small plane textures as 128x128 images to avoid severe pixel-squashing errors from using the Ultra Low setting.
+
+### Amnesia: A Machine for Pigs
+
+Everything in `core`, `shaders`, `gui` and `config/patch_<language>.lang` is needed, or safe to copy. Leave these files out, the game has its own versions:
+
+- `config/pre_menu.cfg`
+- `config/base_finnish.lang`, `config/base_pirate.lang`, `config/lang_main` and `config/lang_ptest` (translations of *The Dark Descent* and *Justine*)
+- `fonts/font_default.fnt`, and `game_hints.fnt`, `game_journal.fnt`, `menu.fnt` and `menu_0.dds` in `fonts/eng`
+- `graphics/general/menu_loading_screen.jpg`
