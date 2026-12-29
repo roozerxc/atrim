@@ -70,6 +70,7 @@
 - Added `SetGlobalMuteTerrorSound`, `SetPlayerMuteTerrorSound` and `SetEnemyMuteTerrorSound` script functions to mute the terror meter sound for all enemies or specific ones, without changing how enemies react to the terror level
 - Added Shader Warming option in the advanced graphics settings (`ShaderWarming` in `main_settings.cfg`) to precompile shaders before loading maps and saves, skipping shaders recorded under other graphics settings
 - Added silent fallback when no sound device or driver is found, so the game starts without sound instead of not at all, and a `-nosound` command line parameter that does the same (the Sound tab is hidden in the options)
+- Added support for BC4 and BC5 compressed `.dds` textures
 - Added support for Custom Stories replacing base game files (including player hands and hand objects such as the lantern) without a Full Conversion or an edited `resources.cfg`, while core engine files stay protected
 - Added support for graphics drivers that are only able to compile OpenGL 2.0/GLSL 1.10 shader code
 - Added surface normals (`LiteNormals` in the `GraphicsAdvanced` section of `main_settings.cfg`, on by default) and spotlight gobos to the lite light shader, so lights no longer light up the wrong side of walls and window lights keep their shape on older video cards
@@ -82,6 +83,7 @@
 - Colored the on-screen errors (red) and warnings (orange-yellow) of the debug toolbar, with a shadow so they stand out from the game and other debug messages
 - Enabled ASLR and DEP for the game executable
 - Enabled the lite G-buffer by default, which drops the normals target when the lite light shader is used
+- Fixed 16-bit, palette and grey+alpha `.png` images not loading correctly
 - Fixed A* path finding ignoring shorter paths it found later, which made enemies take roundabout routes
 - Fixed alert enemies looping between alert and search, or standing still, when the player is in sight but off the path nodes, they now go straight for the player and start hunting when they can't get closer
 - Fixed an uninitialized debug setting that could place attached props (`AttachPropToProp`) at the wrong position
@@ -176,6 +178,7 @@
 - Fixed hunting enemies losing a player who runs away with the lantern lit, just by distance
 - Fixed hunting enemies running around the room when the player is in sight but out of reach (on a closet, a ledge or other enemies), they now go straight below the player and wait there
 - Fixed hunting enemies turning back or stopping halfway across a long stretch without path nodes when the player is out of sight, or not crossing it when the player had climbed up somewhere on the other side
+- Fixed images with the wrong file extension not loading (e.g. `damaged_gigantic_stones01_height.dds`, which is really a `.tga`)
 - Fixed investigating enemies walking into the wall under sounds they can't reach and ignoring louder sounds, they now go to the closest reachable spot or give up
 - Fixed jagged edges, warping, swirling and shimmering on relief parallax surfaces
 - Fixed joint minimum limit speed fallback being applied to the maximum limit
@@ -206,6 +209,7 @@
 - Fixed search music getting stuck after an enemy attack
 - Fixed searching enemies being restored as attackers after loading a save
 - Fixed `SetJournalDisabled` script function doing nothing, it now blocks the journal keys and hides the journal icon in the inventory (kept in save games)
+- Fixed slow map loading after leaving a large map on Windows XP and 2000, by using the low fragmentation heap of Windows (`04_final` after `12_storage` loads in 1.2 instead of 2.6 seconds on XP, and 3.4 instead of 6.5 on 2000)
 - Fixed sound device picked in the options never being saved or used; devices are now listed by sound card name and saved by name (`DeviceName` in the `Sound` section of `main_settings.cfg`)
 - Fixed spotlights with a field of view over 180 degrees leaking through walls (e.g. `06_factory` in *A Machine for Pigs*)
 - Fixed SSAO darkening flat surfaces seen at an angle and bumpy surfaces, and leaving dark halos around the edges of objects, by using the G-buffer normals, fading occluders out with distance, limiting how dark it gets and upsampling by depth. SSAO now needs those normals, so it is turned off whenever the lite G-buffer is in use, which is the default with the lite light shader (set `LiteGBuffer="false"` in the `GraphicsAdvanced` section of `main_settings.cfg` to keep SSAO with it)
@@ -219,6 +223,7 @@
 - Fixed water and other materials with unusual height map scales breaking with relief parallax (e.g. Lifeless - Descent Into Abandon)
 - Fixed water, liquid, insanity and inventory effects turning choppy in very long sessions
 - Fixed WAV files failing to load when they are not plain 8 or 16 bit PCM (e.g. WAVE_FORMAT_EXTENSIBLE, 24 and 32 bit, float, A-law, mu-law and ADPCM, as most audio editors export) or are in a folder with non-ASCII characters, and added multichannel (quad up to 7.1) sound support with a stereo downmix for devices without it
+- Fixed wrong last pixel in the mipmaps of some uncompressed `.dds` textures
 - Gamma now controls the entire game framebuffer (Still not using `SDL_SetGamma`!)
 - Improved Release build optimizations and linked the C runtime statically (no `msvcr80.dll` needed)
 - Improved version line in `hpl.log`, which now also shows the branch, architecture and build type (e.g. `Version 1.4.666 (v1.4.666) Win64 Release`)
@@ -233,6 +238,7 @@
 - Optimized dynamic vertex buffer updates on older hardware
 - Optimized flashback intensity so it is no longer read from the config every frame, and slider changes apply right away
 - Optimized lights to skip shadow map lookups on pixels facing away from the light on video cards with dynamic branching
+- Optimized map cache loading by checking the signature about twice as fast
 - Optimized map loading to preload the lantern, sound entities, particles, footsteps, ladder and joint sounds that would cause hitches the first time they are used (`PreloadMapSounds` in the `Sound` section of `main_settings.cfg`)
 - Optimized memory use: map caches are read and written in small parts, static geometry is freed from system memory after loading, and the old map is freed before the next one is loaded on PCs with up to 1.5 GB of memory (`FreeOldMapFirst` in the `MapLoad` section of `main_settings.cfg`: `-1` is automatic, `0` never and `1` always)
 - Optimized occlusion queries to make fewer graphics driver calls
@@ -244,8 +250,10 @@
 - Optimized screen images with unusual sizes on older video cards, which drew them in software (e.g. the intro logo of *A Machine for Pigs*)
 - Optimized script callbacks and `OnUpdate` to call script functions directly instead of compiling a line of code on every call, which also fixes callbacks for entity names with quotes or backslashes
 - Optimized sound streaming to decode without locking the playing sound source, reducing audio hitches
-- Optimized texture loading: compressed (DXT) `.dds` files are no longer decompressed for nothing, and the largest mipmaps are not read from disk when the texture quality setting leaves them out
+- Optimized texture loading: compressed `.dds` files are no longer decompressed for nothing, and the largest mipmaps of `.dds` files are not read from disk when the texture quality setting leaves them out
+- Optimized the first load of a map after a PC restart, by up to a second on Windows XP and 2000: the small entity, material, particle and sound files of each map are kept in one file in `settings/xml_packs`, and changed files are noticed (`XmlPacks` in the `Main` section of `main_settings.cfg`, on by default)
 - Replaced the awful ImageTrail shader with the beautiful motion blur program from HPL1 (scripts can no longer turn it on)
+- Replaced the DevIL image library with own loaders for `.dds`, `.tga`, `.bmp`, `.jpg` and `.png`, which are also used to save screenshots
 - Restored the `StartDemoEnd` script function as a no-op, so scripts that call it (e.g. Amnesia: Remodded mods) compile again
 - Scaled the main menu for higher resolutions, up to 4K, and for resolutions below 600p
 - Screenshots are now named by date and time (e.g. `Screenshot_20261127_035346.jpg`) instead of being numbered
