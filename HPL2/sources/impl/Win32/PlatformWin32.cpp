@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <stdlib.h>
+#include <malloc.h>
 #include <wctype.h>
 #include <time.h>
 #include <sys/stat.h>
@@ -165,6 +166,39 @@ void cPlatformWin32::EnableDpiAwareness()
     }
 
     Log(" DPI awareness: not available\n");
+}
+
+//-----------------------------------------------------------------------
+
+//////////////////////////////////////////////////////////////////////////
+// MEMORY HEAP
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+void cPlatformWin32::EnableLowFragmentationHeap()
+{
+    // Looked up by name, as Windows 2000 does not have it. HeapCompatibilityInformation is 0.
+    typedef BOOL (WINAPI * HeapSetInformationFunc)(HANDLE, int, PVOID, SIZE_T);
+    HMODULE hKernel32 = GetModuleHandleW(L"kernel32.dll");
+    HeapSetInformationFunc pSetInformation =
+        hKernel32 ? (HeapSetInformationFunc)GetProcAddress(hKernel32, "HeapSetInformation") : NULL;
+    if(pSetInformation == NULL)
+    {
+        Log(" Low fragmentation heap: not available\n");
+        return;
+    }
+
+    // Fails when the game is started from a debugger, as Windows then uses its debug heap.
+    ULONG lLowFragmentation = 2;
+    if(pSetInformation((HANDLE)_get_heap_handle(), 0, &lLowFragmentation, sizeof(lLowFragmentation)))
+    {
+        Log(" Low fragmentation heap: on\n");
+    }
+    else
+    {
+        Log(" Low fragmentation heap: could not be turned on (error %d)\n", (int)GetLastError());
+    }
 }
 
 //-----------------------------------------------------------------------

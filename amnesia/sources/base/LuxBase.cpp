@@ -1808,6 +1808,8 @@ bool cLuxBase::InitEngine()
     cResources::SetCreateAndLoadCompressedMaps(false);
 
 #ifdef _WIN32
+    cPlatformWin32::EnableLowFragmentationHeap();
+
     if(mpConfigHandler->mbFullscreen)
     {
         cPlatformWin32::EnableDpiAwareness();
