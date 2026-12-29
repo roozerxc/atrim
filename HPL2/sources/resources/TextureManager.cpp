@@ -47,7 +47,7 @@ static float GetBitmapMaxAlpha(cBitmap *apBmp)
 
     switch(apBmp->GetPixelFormat())
     {
-    case ePixelFormat_Alpha: //Also greyscale images (DevIL luminance loads as alpha)
+    case ePixelFormat_Alpha: //Also greyscale images (these are loaded as alpha)
         for(int i = 0; i < lSize && lMax < 255; ++i)
         {
             if(pBytes[i] > lMax)

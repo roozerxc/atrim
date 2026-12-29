@@ -3,8 +3,8 @@
 #include "impl/Collada/MeshLoaderCollada.h"
 #include "impl/FBX/MeshLoaderFBX.h"
 #include "impl/pugixml/XmlDocumentPugi.h"
-#include "impl/Devil/BitmapLoaderDevilDDS.h"
-#include "impl/Devil/BitmapLoaderDevilMisc.h"
+#include "impl/Bitmap/BitmapLoaderDDS.h"
+#include "impl/Bitmap/BitmapLoaderMisc.h"
 
 #include "system/String.h"
 
@@ -42,8 +42,8 @@ cLowLevelResourcesSDL::~cLowLevelResourcesSDL()
 
 void cLowLevelResourcesSDL::AddBitmapLoaders(cBitmapLoaderHandler* apHandler)
 {
-    apHandler->AddLoader(hplNew( cBitmapLoaderDevilDDS, ()));
-    apHandler->AddLoader(hplNew( cBitmapLoaderDevilMisc, ()));
+    apHandler->AddLoader(hplNew( cBitmapLoaderDDS, ()));
+    apHandler->AddLoader(hplNew( cBitmapLoaderMisc, ()));
 }
 
 //-----------------------------------------------------------------------

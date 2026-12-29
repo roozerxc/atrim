@@ -52,8 +52,8 @@
 				OmitFramePointers="false"
 				EnableFiberSafeOptimizations="false"
 				WholeProgramOptimization="false"
-				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\AngelScript\include\"
-				PreprocessorDefinitions="WIN32;_DEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;MEMORY_MANAGER_ACTIVE;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;USE_GAMEPAD=1;AL_LIBTYPE_STATIC"
+				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\jpeg\;.\depends\sources\png\;.\depends\sources\AngelScript\include\"
+				PreprocessorDefinitions="WIN32;_DEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;MEMORY_MANAGER_ACTIVE;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;USE_GAMEPAD=1;AL_LIBTYPE_STATIC"
 				MinimalRebuild="false"
 				ExceptionHandling="2"
 				BasicRuntimeChecks="3"
@@ -131,8 +131,8 @@
 				OmitFramePointers="false"
 				EnableFiberSafeOptimizations="false"
 				WholeProgramOptimization="false"
-				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\AngelScript\include\"
-				PreprocessorDefinitions="_DEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;MEMORY_MANAGER_ACTIVE;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;USE_GAMEPAD=1;AL_LIBTYPE_STATIC"
+				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\jpeg\;.\depends\sources\png\;.\depends\sources\AngelScript\include\"
+				PreprocessorDefinitions="_DEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;MEMORY_MANAGER_ACTIVE;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;USE_GAMEPAD=1;AL_LIBTYPE_STATIC"
 				MinimalRebuild="false"
 				ExceptionHandling="2"
 				BasicRuntimeChecks="3"
@@ -210,8 +210,8 @@
 				OmitFramePointers="false"
 				EnableFiberSafeOptimizations="false"
 				WholeProgramOptimization="true"
-				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\AngelScript\include\"
-				PreprocessorDefinitions="WIN32;NDEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;_SECURE_SCL=0;USE_GAMEPAD=1;AL_LIBTYPE_STATIC"
+				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\jpeg\;.\depends\sources\png\;.\depends\sources\AngelScript\include\"
+				PreprocessorDefinitions="WIN32;NDEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;_SECURE_SCL=0;USE_GAMEPAD=1;AL_LIBTYPE_STATIC"
 				StringPooling="true"
 				MinimalRebuild="false"
 				RuntimeLibrary="0"
@@ -295,8 +295,8 @@
 				OmitFramePointers="false"
 				EnableFiberSafeOptimizations="false"
 				WholeProgramOptimization="true"
-				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\AngelScript\include\"
-				PreprocessorDefinitions="NDEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;IL_STATIC_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;_SECURE_SCL=0;USE_GAMEPAD=1;AL_LIBTYPE_STATIC"
+				AdditionalIncludeDirectories=".\include\;.\depends\include\;.\depends\include\AL\;.\depends\sources\zlib\;.\depends\sources\jpeg\;.\depends\sources\png\;.\depends\sources\AngelScript\include\"
+				PreprocessorDefinitions="NDEBUG;_LIB;_WINDOWS;_USRDLL;HPL_EXPORTS;_CRT_SECURE_NO_WARNINGS;GLEW_STATIC;_NEWTON_USE_LIB;HAVE_LIBC;SDL_DISABLE_IMMINTRIN_H;SDL_DISABLE_XMMINTRIN_H;SDL_DISABLE_EMMINTRIN_H;SDL_DISABLE_PMMINTRIN_H;HPL_CHARACTERBODY_BROKEN;_SECURE_SCL=0;USE_GAMEPAD=1;AL_LIBTYPE_STATIC"
 				StringPooling="true"
 				MinimalRebuild="false"
 				RuntimeLibrary="0"
@@ -1171,30 +1171,34 @@
 				</File>
 			</Filter>
 			<Filter
-				Name="Devil"
+				Name="Bitmap"
 				>
 				<File
-					RelativePath=".\sources\impl\Devil\BitmapLoaderDevil.cpp"
+					RelativePath=".\sources\impl\Bitmap\BitmapFormatJPG.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\Devil\BitmapLoaderDevil.h"
+					RelativePath=".\sources\impl\Bitmap\BitmapFormatPNG.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\Devil\BitmapLoaderDevilDDS.cpp"
+					RelativePath=".\include\impl\Bitmap\BitmapFormats.h"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\Devil\BitmapLoaderDevilDDS.h"
+					RelativePath=".\sources\impl\Bitmap\BitmapLoaderDDS.cpp"
 					>
 				</File>
 				<File
-					RelativePath=".\sources\impl\Devil\BitmapLoaderDevilMisc.cpp"
+					RelativePath=".\include\impl\Bitmap\BitmapLoaderDDS.h"
 					>
 				</File>
 				<File
-					RelativePath=".\include\impl\Devil\BitmapLoaderDevilMisc.h"
+					RelativePath=".\sources\impl\Bitmap\BitmapLoaderMisc.cpp"
+					>
+				</File>
+				<File
+					RelativePath=".\include\impl\Bitmap\BitmapLoaderMisc.h"
 					>
 				</File>
 			</Filter>
