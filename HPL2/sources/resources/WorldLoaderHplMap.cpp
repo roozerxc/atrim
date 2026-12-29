@@ -668,13 +668,16 @@ static void GetMapCacheHashResult(SHA1 &aHash, unsigned char *apDest)
 
 /**
  * HMAC-SHA1 with the install's key of the whole cache, except the signature itself at alSignaturePos.
- * Reads the cache in small parts, as it can be over 100 MB. The CRC after the signature is checked on
- * the way, abCRCIsOk is false if it does not match the data.
+ * Reads the cache in small parts, as it can be over 100 MB. If apCRCIsOk is not NULL, the CRC after the
+ * signature is checked on the way, and it is false if that does not match the data.
  * Returns false if the cache could not be read. The position is at the start of the CRC afterwards.
  */
-static bool GetMapCacheSignature(cBinaryBuffer *apBuffer, size_t alSignaturePos, unsigned char *apDest, bool &abCRCIsOk)
+static bool GetMapCacheSignature(cBinaryBuffer *apBuffer, size_t alSignaturePos, unsigned char *apDest, bool *apCRCIsOk)
 {
-    abCRCIsOk = false;
+    if(apCRCIsOk)
+    {
+        *apCRCIsOk = false;
+    }
 
     const size_t lCRCPos = alSignaturePos + kMapCacheSignatureSize;
     const size_t lDataPos = lCRCPos + 4;
@@ -718,11 +721,17 @@ static bool GetMapCacheSignature(cBinaryBuffer *apBuffer, size_t alSignaturePos,
         size_t lPartSize = lBytesLeft < vPart.size() ? lBytesLeft : vPart.size();
         apBuffer->GetCharArray(&vPart[0], lPartSize);
         innerHash.Input((const unsigned char*)&vPart[0], (unsigned)lPartSize);
-        crcData.PutData(&vPart[0], lPartSize);
+        if(apCRCIsOk)
+        {
+            crcData.PutData(&vPart[0], lPartSize);
+        }
         lBytesLeft -= lPartSize;
     }
     GetMapCacheHashResult(innerHash, vInnerHash);
-    abCRCIsOk = crcData.Done() == lSavedCRC;
+    if(apCRCIsOk)
+    {
+        *apCRCIsOk = crcData.Done() == lSavedCRC;
+    }
 
     SHA1 outerHash;
     outerHash.Input(vOuterPad, 64);
@@ -734,12 +743,13 @@ static bool GetMapCacheSignature(cBinaryBuffer *apBuffer, size_t alSignaturePos,
 }
 
 /**
- * Reads the signature at the current position and checks it against the rest of the cache.
+ * Reads the signature at the current position and checks it against the rest of the cache. This also finds
+ * any damage. The CRC is not checked: it is a part of the signed data, and SaveCacheFile only signs a cache
+ * after checking it.
  * The position is at the start of the CRC afterwards.
  */
-static bool CheckMapCacheSignature(cBinaryBuffer *apBuffer, bool &abCRCIsOk)
+static bool CheckMapCacheSignature(cBinaryBuffer *apBuffer)
 {
-    abCRCIsOk = false;
     size_t lSignaturePos = apBuffer->GetPos();
     if(gbMapCacheKeySet == false || apBuffer->GetSize() - lSignaturePos < kMapCacheSignatureSize)
     {
@@ -750,7 +760,7 @@ static bool CheckMapCacheSignature(cBinaryBuffer *apBuffer, bool &abCRCIsOk)
     apBuffer->GetCharArray((char*)vSavedSignature, kMapCacheSignatureSize);
 
     unsigned char vSignature[kMapCacheSignatureSize];
-    if(GetMapCacheSignature(apBuffer, lSignaturePos, vSignature, abCRCIsOk) == false)
+    if(GetMapCacheSignature(apBuffer, lSignaturePos, vSignature, NULL) == false)
     {
         return false;
     }
@@ -825,11 +835,10 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
     //Only load a cache this install wrote itself. One that came with the map (a custom story or
     //full conversion can ship it) is untrusted, and its data goes as it is to Newton's deserializer
     //and into the vertex buffers. The CRC below has a public key, so it only catches damage.
-    bool bCRCIsOk = false;
     bool bSignatureIsOk = false;
     {
         cLoadTimerScope loadTimer(eLoadTimer_CacheCheck);
-        bSignatureIsOk = CheckMapCacheSignature(&binBuff, bCRCIsOk);
+        bSignatureIsOk = CheckMapCacheSignature(&binBuff);
     }
     if(bSignatureIsOk == false)
     {
@@ -837,13 +846,7 @@ void cWorldLoaderHplMap::LoadCacheFile(const tWString& asFile)
         return;
     }
 
-    //A cache cut short (crash or full disk while saving) must not reach the Newton loader
-    binBuff.GetInt32(); //The CRC, checked together with the signature
-    if(bCRCIsOk == false)
-    {
-        Warning("Map cache '%s' is damaged, rebuilding it\n", cString::To8Char(cString::GetFileNameW(sCacheFile)).c_str());
-        return;
-    }
+    binBuff.GetInt32(); //The CRC, covered by the signature
 
     ////////////////////////////////////////
     // General Data
@@ -1367,7 +1370,7 @@ void cWorldLoaderHplMap::SaveCacheFile(const tWString& asFile)
     {
         bool bCRCIsOk = false;
         bRet = binBuff.LoadStream() && binBuff.GetSize() == lCacheSize &&
-               GetMapCacheSignature(&binBuff, lSignaturePos, vSignature, bCRCIsOk) && bCRCIsOk;
+               GetMapCacheSignature(&binBuff, lSignaturePos, vSignature, &bCRCIsOk) && bCRCIsOk;
         binBuff.CloseStream();
     }
     if(bRet)

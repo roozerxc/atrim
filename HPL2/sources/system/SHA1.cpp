@@ -39,10 +39,27 @@
 #include "system/SHA1.h"
 #include "system/String.h"
 
+#include <cstring>
 #include <sstream>
 
 namespace hpl
 {
+
+static inline unsigned RotateLeft(unsigned word, int bits)
+{
+    return (word << bits) | (word >> (32 - bits));
+}
+
+/*
+ *  The word for step t (16-79). Only the last 16 words are needed, so they are kept in a ring.
+ */
+static inline unsigned NextWord(unsigned *W, int t)
+{
+    const unsigned word = RotateLeft(W[(t + 13) & 15] ^ W[(t + 8) & 15] ^ W[(t + 2) & 15] ^ W[t & 15], 1);
+    W[t & 15] = word;
+    return word;
+}
+
 /*
  *  SHA1
  *
@@ -190,28 +207,48 @@ void SHA1::Input(   const unsigned char *message_array,
         return;
     }
 
-    while(length-- && !Corrupted)
+    // Message length in bits
+    const unsigned old_length_low = Length_Low;
+    const unsigned old_length_high = Length_High;
+    Length_Low += length << 3;
+    Length_High += (length >> 29) + (Length_Low < old_length_low ? 1 : 0);
+    if (Length_High < old_length_high)
     {
-        Message_Block[Message_Block_Index++] = (*message_array & 0xFF);
+        Corrupted = true;                       // Message is too long
+        return;
+    }
 
-        Length_Low += 8;
-        Length_Low &= 0xFFFFFFFF;               // Force it to 32 bits
-        if (Length_Low == 0)
+    // Fill up the block started by the last call
+    if (Message_Block_Index > 0)
+    {
+        const unsigned space = 64 - (unsigned)Message_Block_Index;
+        const unsigned part = length < space ? length : space;
+        memcpy(Message_Block + Message_Block_Index, message_array, part);
+        Message_Block_Index += (int)part;
+        message_array += part;
+        length -= part;
+
+        if (Message_Block_Index < 64)
         {
-            Length_High++;
-            Length_High &= 0xFFFFFFFF;          // Force it to 32 bits
-            if (Length_High == 0)
-            {
-                Corrupted = true;               // Message is too long
-            }
+            return;
         }
+        ProcessMessageBlock(Message_Block);
+        Message_Block_Index = 0;
+    }
 
-        if (Message_Block_Index == 64)
-        {
-            ProcessMessageBlock();
-        }
+    // Whole blocks need no copy
+    while (length >= 64)
+    {
+        ProcessMessageBlock(message_array);
+        message_array += 64;
+        length -= 64;
+    }
 
-        message_array++;
+    // Keep the rest for the next call
+    if (length > 0)
+    {
+        memcpy(Message_Block, message_array, length);
+        Message_Block_Index = (int)length;
     }
 }
 
@@ -244,34 +281,37 @@ SHA1 &SHA1::operator <<(SHA1 & (*__mf)(SHA1 &))
     return __mf(*this);
 }
 
-void SHA1::ProcessMessageBlock()
+/*
+ *  One step. Instead of moving the five values along after each step, SHA1_STEPS gives
+ *  them in a different order, after five steps they are back in place.
+ */
+#define SHA1_STEP(a, b, c, d, e, F, K, word) \
+    e += RotateLeft(a, 5) + F(b, c, d) + K + (word); \
+    b = RotateLeft(b, 30);
+
+#define SHA1_STEPS(t, F, K) \
+    SHA1_STEP(A, B, C, D, E, F, K, NextWord(W, t)) \
+    SHA1_STEP(E, A, B, C, D, F, K, NextWord(W, t + 1)) \
+    SHA1_STEP(D, E, A, B, C, F, K, NextWord(W, t + 2)) \
+    SHA1_STEP(C, D, E, A, B, F, K, NextWord(W, t + 3)) \
+    SHA1_STEP(B, C, D, E, A, F, K, NextWord(W, t + 4))
+
+#define SHA1_CHOOSE(b, c, d) (d ^ (b & (c ^ d)))
+#define SHA1_PARITY(b, c, d) (b ^ c ^ d)
+#define SHA1_MAJORITY(b, c, d) ((b & c) | (d & (b | c)))
+
+void SHA1::ProcessMessageBlock(const unsigned char *block)
 {
-    const unsigned K[] =                    // Constants defined for SHA-1
-    {
-        0x5A827999,
-        0x6ED9EBA1,
-        0x8F1BBCDC,
-        0xCA62C1D6
-    };
     int         t;                          // Loop counter
-    unsigned    temp;                       // Temporary word value
-    unsigned    W[80];                      // Word sequence
+    unsigned    W[16];                      // Last 16 words of the word sequence
     unsigned    A, B, C, D, E;              // Word buffers
 
-    /*
-     *  Initialize the first 16 words in the array W
-     */
     for(t = 0; t < 16; t++)
     {
-        W[t] = ((unsigned) Message_Block[t * 4]) << 24;
-        W[t] |= ((unsigned) Message_Block[t * 4 + 1]) << 16;
-        W[t] |= ((unsigned) Message_Block[t * 4 + 2]) << 8;
-        W[t] |= ((unsigned) Message_Block[t * 4 + 3]);
-    }
-
-    for(t = 16; t < 80; t++)
-    {
-        W[t] = CircularShift(1, W[t - 3] ^ W[t - 8] ^ W[t - 14] ^ W[t - 16]);
+        W[t] = ((unsigned) block[t * 4]) << 24;
+        W[t] |= ((unsigned) block[t * 4 + 1]) << 16;
+        W[t] |= ((unsigned) block[t * 4 + 2]) << 8;
+        W[t] |= ((unsigned) block[t * 4 + 3]);
     }
 
     A = H[0];
@@ -280,59 +320,46 @@ void SHA1::ProcessMessageBlock()
     D = H[3];
     E = H[4];
 
-    for(t = 0; t < 20; t++)
+    // The first 16 steps use the words of the block itself
+    for(t = 0; t < 15; t += 5)
     {
-        temp = CircularShift(5, A) + ((B & C) | ((~B) & D)) + E + W[t] + K[0];
-        temp &= 0xFFFFFFFF;
-        E = D;
-        D = C;
-        C = CircularShift(30, B);
-        B = A;
-        A = temp;
+        SHA1_STEP(A, B, C, D, E, SHA1_CHOOSE, 0x5A827999u, W[t])
+        SHA1_STEP(E, A, B, C, D, SHA1_CHOOSE, 0x5A827999u, W[t + 1])
+        SHA1_STEP(D, E, A, B, C, SHA1_CHOOSE, 0x5A827999u, W[t + 2])
+        SHA1_STEP(C, D, E, A, B, SHA1_CHOOSE, 0x5A827999u, W[t + 3])
+        SHA1_STEP(B, C, D, E, A, SHA1_CHOOSE, 0x5A827999u, W[t + 4])
+    }
+    SHA1_STEP(A, B, C, D, E, SHA1_CHOOSE, 0x5A827999u, W[15])
+    SHA1_STEP(E, A, B, C, D, SHA1_CHOOSE, 0x5A827999u, NextWord(W, 16))
+    SHA1_STEP(D, E, A, B, C, SHA1_CHOOSE, 0x5A827999u, NextWord(W, 17))
+    SHA1_STEP(C, D, E, A, B, SHA1_CHOOSE, 0x5A827999u, NextWord(W, 18))
+    SHA1_STEP(B, C, D, E, A, SHA1_CHOOSE, 0x5A827999u, NextWord(W, 19))
+
+    for(t = 20; t < 40; t += 5)
+    {
+        SHA1_STEPS(t, SHA1_PARITY, 0x6ED9EBA1u)
+    }
+    for(t = 40; t < 60; t += 5)
+    {
+        SHA1_STEPS(t, SHA1_MAJORITY, 0x8F1BBCDCu)
+    }
+    for(t = 60; t < 80; t += 5)
+    {
+        SHA1_STEPS(t, SHA1_PARITY, 0xCA62C1D6u)
     }
 
-    for(t = 20; t < 40; t++)
-    {
-        temp = CircularShift(5, A) + (B ^ C ^ D) + E + W[t] + K[1];
-        temp &= 0xFFFFFFFF;
-        E = D;
-        D = C;
-        C = CircularShift(30, B);
-        B = A;
-        A = temp;
-    }
-
-    for(t = 40; t < 60; t++)
-    {
-        temp = CircularShift(5, A) +
-               ((B & C) | (B & D) | (C & D)) + E + W[t] + K[2];
-        temp &= 0xFFFFFFFF;
-        E = D;
-        D = C;
-        C = CircularShift(30, B);
-        B = A;
-        A = temp;
-    }
-
-    for(t = 60; t < 80; t++)
-    {
-        temp = CircularShift(5, A) + (B ^ C ^ D) + E + W[t] + K[3];
-        temp &= 0xFFFFFFFF;
-        E = D;
-        D = C;
-        C = CircularShift(30, B);
-        B = A;
-        A = temp;
-    }
-
-    H[0] = (H[0] + A) & 0xFFFFFFFF;
-    H[1] = (H[1] + B) & 0xFFFFFFFF;
-    H[2] = (H[2] + C) & 0xFFFFFFFF;
-    H[3] = (H[3] + D) & 0xFFFFFFFF;
-    H[4] = (H[4] + E) & 0xFFFFFFFF;
-
-    Message_Block_Index = 0;
+    H[0] += A;
+    H[1] += B;
+    H[2] += C;
+    H[3] += D;
+    H[4] += E;
 }
+
+#undef SHA1_STEP
+#undef SHA1_STEPS
+#undef SHA1_CHOOSE
+#undef SHA1_PARITY
+#undef SHA1_MAJORITY
 
 void SHA1::PadMessage()
 {
@@ -349,7 +376,8 @@ void SHA1::PadMessage()
             Message_Block[Message_Block_Index++] = 0;
         }
 
-        ProcessMessageBlock();
+        ProcessMessageBlock(Message_Block);
+        Message_Block_Index = 0;
 
         while(Message_Block_Index < 56)
         {
@@ -378,13 +406,8 @@ void SHA1::PadMessage()
     Message_Block[62] = (Length_Low >> 8) & 0xFF;
     Message_Block[63] = (Length_Low) & 0xFF;
 
-    ProcessMessageBlock();
-}
-
-
-unsigned SHA1::CircularShift(int bits, unsigned word)
-{
-    return ((word << bits) & 0xFFFFFFFF) | ((word & 0xFFFFFFFF) >> (32 - bits));
+    ProcessMessageBlock(Message_Block);
+    Message_Block_Index = 0;
 }
 
 }

@@ -127,11 +127,11 @@ private:
      *  ProcessMessageBlock
      *
      *  Description:
-     *      This function will process the next 512 bits of the message
-     *      stored in the Message_Block array.
+     *      This function will process the next 512 bits of the message.
      *
      *  Parameters:
-     *      None.
+     *      block: [in]
+     *          The 64 bytes to process.
      *
      *  Returns:
      *      Nothing.
@@ -142,7 +142,7 @@ private:
      *      in the publication.
      *
      */
-    void ProcessMessageBlock();
+    void ProcessMessageBlock(const unsigned char *block);
 
     /*
      *  PadMessage
@@ -166,26 +166,6 @@ private:
      *
      */
     void PadMessage();
-
-    /*
-     *  CircularShift
-     *
-     *  Description:
-     *      This member function will perform a circular shifting operation.
-     *
-     *  Parameters:
-     *      bits: [in]
-     *          The number of bits to shift (1-31)
-     *      word: [in]
-     *          The value to shift (assumes a 32-bit integer)
-     *
-     *  Returns:
-     *      The shifted value.
-     *
-     *  Comments:
-     *
-     */
-    inline unsigned CircularShift(int bits, unsigned word);
 
     unsigned H[5];                      // Message digest buffers
 
