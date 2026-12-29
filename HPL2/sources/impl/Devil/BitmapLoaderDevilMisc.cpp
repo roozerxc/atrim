@@ -35,7 +35,7 @@ cBitmapLoaderDevilMisc::~cBitmapLoaderDevilMisc()
 
 //-----------------------------------------------------------------------
 
-cBitmap *cBitmapLoaderDevilMisc::LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags)
+cBitmap *cBitmapLoaderDevilMisc::LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags, int alMipMapsToSkip)
 {
     Initialize();
 

@@ -21,7 +21,7 @@ namespace hpl
 
 //-----------------------------------------------------------------------
 
-//Highest alpha in the top mip level of the first image, 0-1. Used by relief parallax (see
+//Highest alpha in the top loaded mip level of the first image, 0-1. Used by relief parallax (see
 //iTexture::GetMaxAlpha). Returns 1 for formats it can't read, which keeps the old behaviour.
 static float GetBitmapMaxAlpha(cBitmap *apBmp)
 {
@@ -30,7 +30,12 @@ static float GetBitmapMaxAlpha(cBitmap *apBmp)
         return 1.0f;
     }
 
+    //The largest mip levels are empty if the texture size level skips them
     cBitmapData *pData = apBmp->GetData(0, 0);
+    for(int i = 1; i < apBmp->GetNumOfMipMaps() && pData->mpData == NULL; ++i)
+    {
+        pData = apBmp->GetData(0, i);
+    }
     if(pData == NULL || pData->mpData == NULL || pData->mlSize <= 0)
     {
         return 1.0f;
@@ -297,7 +302,7 @@ iTexture *cTextureManager::CreateAnim(const tString& asFirstFrameName, bool abUs
         std::vector<cBitmap *> vBitmaps;
         for(size_t i = 0; i < vPaths.size(); ++i)
         {
-            cBitmap* pBmp = mpBitmapLoaderHandler->LoadBitmap(vPaths[i], 0);
+            cBitmap* pBmp = mpBitmapLoaderHandler->LoadBitmap(vPaths[i], 0, (int)alTextureSizeLevel);
             if(pBmp == NULL)
             {
                 Error("Couldn't load bitmap '%s'!\n", cString::To8Char(vPaths[i]).c_str());
@@ -432,7 +437,7 @@ iTexture *cTextureManager::CreateCubeMap(const tString& asPathName, bool abUseMi
             std::vector<cBitmap *> vBitmaps;
             for(int i = 0; i < 6; i++)
             {
-                cBitmap* pBmp = mpBitmapLoaderHandler->LoadBitmap(vPaths[i], 0);
+                cBitmap* pBmp = mpBitmapLoaderHandler->LoadBitmap(vPaths[i], 0, (int)alTextureSizeLevel);
                 if(pBmp == NULL)
                 {
                     Error("Couldn't load bitmap '%s'!\n", cString::To8Char(vPaths[i]).c_str());
@@ -574,7 +579,7 @@ iTexture *cTextureManager::CreateSimpleTexture(const tString& asName, bool abUse
 
         //Load the bitmap
         cBitmap *pBmp;
-        pBmp = mpBitmapLoaderHandler->LoadBitmap(sPath, 0);
+        pBmp = mpBitmapLoaderHandler->LoadBitmap(sPath, 0, (int)alTextureSizeLevel);
         if(pBmp == NULL)
         {
             Error("Texture manager Couldn't load bitmap '%s'\n", cString::To8Char(sPath).c_str());

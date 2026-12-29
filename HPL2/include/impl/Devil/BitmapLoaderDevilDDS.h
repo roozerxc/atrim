@@ -12,10 +12,11 @@ public:
     cBitmapLoaderDevilDDS();
     ~cBitmapLoaderDevilDDS();
 
-    cBitmap *LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags);
+    cBitmap *LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags, int alMipMapsToSkip);
 
 
 protected:
+    cBitmap *LoadCompressedDirect(const tWString& asFile, int alMipMapsToSkip);
     ePixelFormat GetPixelFormatFromILDXT(int alDxtFormat);
 };
 

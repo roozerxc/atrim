@@ -39,7 +39,7 @@ cBitmapLoaderHandler::~cBitmapLoaderHandler()
 
 //-----------------------------------------------------------------------
 
-cBitmap *cBitmapLoaderHandler::LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags)
+cBitmap *cBitmapLoaderHandler::LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags, int alMipMapsToSkip)
 {
     cLoadTimerScope loadTimer(eLoadTimer_ImageFile);
 
@@ -47,7 +47,7 @@ cBitmap *cBitmapLoaderHandler::LoadBitmap(const tWString& asFile, tBitmapLoadFla
 
     if(pBitmapLoader)
     {
-        cBitmap* pBitmap = pBitmapLoader->LoadBitmap(asFile, aFlags);
+        cBitmap* pBitmap = pBitmapLoader->LoadBitmap(asFile, aFlags, alMipMapsToSkip);
 
         //Set name of the file loaded.
         if(pBitmap)

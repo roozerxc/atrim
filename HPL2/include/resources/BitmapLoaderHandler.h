@@ -26,7 +26,8 @@ public:
     cBitmapLoaderHandler(cResources* apResources, cGraphics* apGraphics);
     ~cBitmapLoaderHandler();
 
-    cBitmap *LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags);
+    //See iBitmapLoader::LoadBitmap for alMipMapsToSkip
+    cBitmap *LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags, int alMipMapsToSkip = 0);
     bool SaveBitmap(cBitmap* apBitmap, const tWString& asFile, tBitmapSaveFlag aFlags);
 
 private:

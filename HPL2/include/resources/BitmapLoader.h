@@ -19,7 +19,12 @@ class iBitmapLoader : public iResourceLoader
 public:
     virtual ~iBitmapLoader() {}
 
-    virtual cBitmap *LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags) = 0;
+    /**
+     * alMipMapsToSkip: number of the largest mipmaps that will not be used (the texture size level).
+     * A loader may leave these empty (NULL data) to save time and memory. The size and number of
+     * mipmaps are still those of the whole image, and the smallest mipmap is always loaded.
+     */
+    virtual cBitmap *LoadBitmap(const tWString& asFile, tBitmapLoadFlag aFlags, int alMipMapsToSkip) = 0;
     virtual bool SaveBitmap(cBitmap* apBitmap, const tWString& asFile, tBitmapLoadFlag aFlags) = 0;
 
 protected:
