@@ -31,6 +31,15 @@ Installing [*Amnesia: The Dark Descent - Remastered*](https://archive.org/detail
 2. Copy the *Amnesia: The Dark Descent - Remastered* files into your *Amnesia: The Dark Descent* game folder, overwrite all files.
 3. Copy the atrim client files (e.g. from `v1.4.666-release.zip`) into the game folder with *Amnesia: The Dark Descent - Remastered* installed, overwrite all files.
 
+### Installing for *Amnesia: A Machine for Pigs*
+The same client also runs *Amnesia: A Machine for Pigs*, with custom stories and full conversions. It sees from the game's `config/game.cfg` which game it is in.
+1. Backup your *Amnesia: A Machine for Pigs* game folder.
+2. Copy the atrim client files into it like for *The Dark Descent*, **except for the files listed in [`patches/README.md`](patches/README.md#amnesia-a-machine-for-pigs)**, which would replace the game's own look.
+3. Run `amnesia-Win32-Release.exe` or `amnesia-x64-Release.exe`.
+
+> [!NOTE]
+> The FBX models of the characters and enemies are supported. The first time one without a `.msh` or `.anm` file next to it is loaded, atrim reads the FBX file and saves those files for the next time.
+
 ### Installing Mods from the Steam Workshop
 > [!IMPORTANT]
 > **Folders of content downloaded from the Steam Workshop are numbered. As a result, they will appear on top of your Custom Story list.**
