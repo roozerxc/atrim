@@ -20,8 +20,7 @@ public:
     /**
      * Turns on the low fragmentation heap for everything allocated with new and malloc. The normal heap
      * of Windows XP searches a list of free blocks for each allocation of about 1 to 16 KB, and that list
-     * gets long when a map is unloaded. Windows Vista and later always use it, Windows 2000 does not have
-     * it (unless an update added it).
+     * gets long when a map is unloaded.
      */
     static void EnableLowFragmentationHeap();
 

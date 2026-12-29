@@ -178,7 +178,7 @@ void cPlatformWin32::EnableDpiAwareness()
 
 void cPlatformWin32::EnableLowFragmentationHeap()
 {
-    // Looked up by name, as Windows 2000 does not have it. HeapCompatibilityInformation is 0.
+    // Looked up by name; HeapCompatibilityInformation is 0
     typedef BOOL (WINAPI * HeapSetInformationFunc)(HANDLE, int, PVOID, SIZE_T);
     HMODULE hKernel32 = GetModuleHandleW(L"kernel32.dll");
     HeapSetInformationFunc pSetInformation =
