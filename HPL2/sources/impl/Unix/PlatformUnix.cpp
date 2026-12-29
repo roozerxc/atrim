@@ -261,7 +261,25 @@ static inline int patiMatch (const wchar_t *pattern, const wchar_t *string)
         return (towupper(pattern[0]) == towupper(string[0])) && patiMatch(pattern + 1, string + 1);
     }
 }
-void cPlatform::FindFilesInDir(tWStringList &alstStrings, const tWString& asDir, const tWString& asMask, bool abAddHidden)
+
+//-----------------------------------------------------------------------
+
+bool cPlatform::GetFileListInfo(const tWString& asPath, cFileListInfo& aInfo)
+{
+    struct stat statbuff;
+    if(stat(cString::To8Char(asPath).c_str(), &statbuff) == -1 || S_ISDIR(statbuff.st_mode))
+    {
+        return false;
+    }
+    aInfo.mlDate = (long long)statbuff.st_mtime;
+    aInfo.mlSize = (long long)statbuff.st_size;
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+void cPlatform::FindFilesInDir(tWStringList &alstStrings, const tWString& asDir, const tWString& asMask, bool abAddHidden,
+                               tFileListInfoMap *apInfos)
 {
     //Get the search string
     wchar_t sSpec[256];
@@ -306,6 +324,12 @@ void cPlatform::FindFilesInDir(tWStringList &alstStrings, const tWString& asDir,
             continue;
         }
         alstStrings.push_back(fileentry);
+        if(apInfos)
+        {
+            cFileListInfo& info = (*apInfos)[fileentry];
+            info.mlDate = (long long)statbuff.st_mtime;
+            info.mlSize = (long long)statbuff.st_size;
+        }
     }
     closedir(dirhandle);
     alstStrings.sort();

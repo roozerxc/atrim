@@ -98,6 +98,7 @@
 #include "resources/BinaryBuffer.h"
 #include "resources/EntityLoader_Object.h"
 #include "resources/XmlDocument.h"
+#include "resources/XmlPack.h"
 #include "resources/WorldLoader.h"
 #include "resources/WorldLoaderHandler.h"
 #include "resources/EngineFileLoading.h"

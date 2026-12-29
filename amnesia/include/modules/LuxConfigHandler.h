@@ -90,6 +90,7 @@ public:
     float mfFrameProfilerSpikeMs;
     bool mbFrameProfilerSpikesOnly;
     bool mbFrameProfilerCpuUsage;
+    bool mbXmlPacks; //Keep the entity, material, particle and sound files of each map in one file (see cXmlPack)
     bool mbBackgroundSaving;
 
     bool mbFastPhysicsLoad;

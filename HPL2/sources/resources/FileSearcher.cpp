@@ -19,6 +19,8 @@ namespace hpl
 cFileSearcherEntry::cFileSearcherEntry(const tWString& asPath)
 {
     msPath = asPath;
+    mlDate = 0;
+    mlSize = 0;
     mbPreferred = false;
     mbProtected = false;
 
@@ -64,12 +66,14 @@ void cFileSearcher::AddDirectory(const tWString& asSearchPath, const tString &as
     ///////////////////////////////
     //Add all files in directory
     tWStringList lstFileNames;
+    tFileListInfoMap mapFileInfos;
 
-    cPlatform::FindFilesInDir(lstFileNames, sPath, cString::To16Char(asMask));
+    cPlatform::FindFilesInDir(lstFileNames, sPath, cString::To16Char(asMask), false, &mapFileInfos);
 
     for(tWStringListIt it = lstFileNames.begin(); it != lstFileNames.end(); it++)
     {
         tWString& sFile = *it;
+        const cFileListInfo& fileInfo = mapFileInfos[sFile];
         tString sLowFile = cString::ToLowerCase(cString::To8Char(sFile));
         tWString sFilePath = cString::ReplaceCharToW( cPlatform::GetFullFilePath( cString::SetFilePathW(sFile, sPath)), _W("\\"), _W("/"));;
 
@@ -94,6 +98,8 @@ void cFileSearcher::AddDirectory(const tWString& asSearchPath, const tString &as
         //Log("Adding lowercase file: '%s' with path: '%s'\n 8bitHash: %u 16bitHash %u\n", sLowFile.c_str(), cString::To8Char(sFilePath).c_str(),
         //    cString::GetHash(cString::To8Char(sFilePath)), cString::GetHashW(sFilePath));
         cFileSearcherEntry entry(sFilePath);
+        entry.mlDate = fileInfo.mlDate;
+        entry.mlSize = fileInfo.mlSize;
         UpdateEntryFlags(entry);
         m_mapFiles.insert(tFilePathMap::value_type(sLowFile, entry));
         if(apAddedFiles)
@@ -224,6 +230,25 @@ void cFileSearcher::UpdateAllEntryFlags()
     {
         UpdateEntryFlags(it->second);
     }
+}
+
+//-----------------------------------------------------------------------
+
+bool cFileSearcher::GetFileInfo(const tWString& asPath, long long& alDate, long long& alSize)
+{
+    const tString sLowName = cString::ToLowerCase(cString::To8Char(cString::GetFileNameW(asPath)));
+    tFilePathMapIt it = m_mapFiles.lower_bound(sLowName);
+    tFilePathMapIt itEnd = m_mapFiles.upper_bound(sLowName);
+    for(; it != itEnd; ++it)
+    {
+        if(it->second.msPath == asPath)
+        {
+            alDate = it->second.mlDate;
+            alSize = it->second.mlSize;
+            return true;
+        }
+    }
+    return false;
 }
 
 //-----------------------------------------------------------------------

@@ -443,6 +443,9 @@ cLuxMap *cLuxMapHandler::LoadMap(const tString& asFileName, bool abLoadEntities)
 
     gpBase->mpEffectHandler->GetColorGrading()->InitializeLUT(FileToMapName(asFileName) + "_colorgrading.png");
 
+    //Also for the files loaded after the map, in PreloadMapSounds
+    cXmlPackScope xmlPackScope(gpBase->mpEngine->GetResources()->GetFileSearcher(), msMapFolder + asFileName);
+
     cLuxMap *pMap = hplNew( cLuxMap, ( FileToMapName(asFileName)) );
 
     pMap->LoadFromFile(msMapFolder + asFileName, abLoadEntities);

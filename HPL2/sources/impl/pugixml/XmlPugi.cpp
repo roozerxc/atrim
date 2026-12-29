@@ -2,6 +2,7 @@
 
 #include "system/Platform.h"
 #include "system/LowLevelSystem.h"
+#include "resources/XmlPack.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -129,6 +130,19 @@ bool LoadFile(pugi::xml_document& aDoc, const tWString& asPath, tString* apError
 {
     aDoc.reset();
 
+    //Files of the current map can be in memory already. If the text is broken, the real file is read
+    //below to get the error.
+    const char* pPackData = NULL;
+    size_t lPackSize = 0;
+    if(cXmlPack::GetFile(asPath, pPackData, lPackSize))
+    {
+        if(aDoc.load_buffer(pPackData, lPackSize, kParseFlags, GetEncoding(pPackData, lPackSize)))
+        {
+            return true;
+        }
+        aDoc.reset();
+    }
+
     FILE* pFile = cPlatform::OpenFile(asPath, _W("rb"));
     if(pFile == NULL)
     {
@@ -193,6 +207,9 @@ bool LoadFile(pugi::xml_document& aDoc, const tWString& asPath, tString* apError
         }
         return false;
     }
+
+    //Before the parsing, which changes the buffer
+    cXmlPack::AddFile(asPath, pBuffer, lRead);
 
     pugi::xml_encoding encoding = GetEncoding(pBuffer, lRead);
 

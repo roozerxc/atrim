@@ -20,6 +20,10 @@ public:
     tWString msPath;
     tWStringVec mvPathDirs;
 
+    //From the folder listing when the file was added, only for comparing
+    long long mlDate;
+    long long mlSize;
+
     bool mbPreferred; //Inside the preferred directory (see cFileSearcher::SetPreferredDirectory)
     bool mbProtected; //Inside a protected directory (see cFileSearcher::AddProtectedDirectory)
 };
@@ -66,6 +70,13 @@ public:
      * \return Path to the file. "" if file is not found.
      */
     const tWString &GetFilePath(const tString& asFileNameAndPath, int *apEqualCount = NULL);
+
+    /**
+     * Date and size the file had when its directory was added.
+     * \param asPath Full path, as returned by GetFilePath.
+     * \return false if the file was not found when adding the directories
+     */
+    bool GetFileInfo(const tWString& asPath, long long& alDate, long long& alSize);
 
     /**
      * While set, files inside this directory (and its sub directories) win over files with the

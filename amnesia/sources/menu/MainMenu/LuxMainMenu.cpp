@@ -1329,6 +1329,7 @@ void cLuxMainMenu::CreateBackground()
 
         if(sBGWorldFile != "")
         {
+            cXmlPackScope xmlPackScope(gpBase->mpEngine->GetResources()->GetFileSearcher(), sBGWorldFile);
             mpBgWorld = mpScene->LoadWorld(sBGWorldFile, 0);
         }
         else

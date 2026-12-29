@@ -4,6 +4,7 @@
 #include "system/SystemTypes.h"
 
 #include <cstdarg>
+#include <map>
 
 namespace hpl
 {
@@ -21,6 +22,14 @@ struct VideoComp
 };
 
 //-----------------------------------------
+
+//Last write time and size of a file, from a folder listing. The date is only for comparing.
+struct cFileListInfo
+{
+    long long mlDate;
+    long long mlSize;
+};
+typedef std::map<tWString, cFileListInfo> tFileListInfoMap;
 
 class cPlatform
 {
@@ -56,8 +65,15 @@ public:
     * \param asDir Directory
     * \param asMask Mask to be used, for example "*.*" to search for all kinds of files.
     * \param abAddHidden If hidden files should be added
+    * \param apInfos Date and size of each file, by name. The listing has these already, so they cost no extra disk access.
     */
-    static void FindFilesInDir(tWStringList &alstStrings, const tWString& asDir, const tWString& asMask, bool abAddHidden = false);
+    static void FindFilesInDir(tWStringList &alstStrings, const tWString& asDir, const tWString& asMask, bool abAddHidden = false,
+                               tFileListInfoMap *apInfos = NULL);
+    /**
+    * Gets the current date and size of one file, the same way as FindFilesInDir. Does not open the file.
+    * \return false if there is no such file
+    */
+    static bool GetFileListInfo(const tWString& asPath, cFileListInfo& aInfo);
 
     /**
     * Returns a list of folders in a dir

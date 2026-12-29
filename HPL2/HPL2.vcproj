@@ -2386,6 +2386,14 @@
 				RelativePath=".\include\resources\XmlDocument.h"
 				>
 			</File>
+			<File
+				RelativePath=".\sources\resources\XmlPack.cpp"
+				>
+			</File>
+			<File
+				RelativePath=".\include\resources\XmlPack.h"
+				>
+			</File>
 		</Filter>
 		<Filter
 			Name="Scene"

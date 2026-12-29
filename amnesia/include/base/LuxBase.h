@@ -362,6 +362,7 @@ public:
     tWString msDefaultProfileName;
 
     tWString msBaseSavePath;
+    tWString msXmlPackPath; //Not in msBaseSavePath, all folders in there are listed as profiles
 
     std::map<tString, std::set<tString> > m_mapSoundPreload;
     tString msSoundPreloadMap;

@@ -947,6 +947,7 @@ bool cLuxBase::InitApp()
     //Key that map caches are signed with, so only caches written by this install are loaded.
     //Not in the save folder: a full conversion picks that one and could ship a key there.
     cWorldLoaderHplMap::SetCacheKeyFile(sPersonalDir + PERSONAL_RELATIVEROOT PERSONAL_RELATIVEGAME_PARENT + _W("map_cache.key"));
+    msXmlPackPath = sPersonalDir + PERSONAL_RELATIVEROOT PERSONAL_RELATIVEGAME_PARENT + _W("xml_packs/");
 
     //////////////////////////////
     // Can the Start Game window offer Justine?
@@ -1531,6 +1532,7 @@ bool cLuxBase::InitMainConfig()
     // Create and init config handler
     mpConfigHandler = hplNew(cLuxConfigHandler, ());
     mpConfigHandler->LoadMainConfig();
+    cXmlPack::SetFolder(mpConfigHandler->mbXmlPacks ? msXmlPackPath : tWString());
 
     return true;
 }

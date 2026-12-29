@@ -148,6 +148,7 @@ void cLuxConfigHandler::LoadMainConfig()
     mfFrameProfilerSpikeMs = gpBase->mpMainConfig->GetFloat("Main", "FrameProfilerSpikeMs", 0);
     mbFrameProfilerSpikesOnly = gpBase->mpMainConfig->GetBool("Main", "FrameProfilerSpikesOnly", false);
     mbFrameProfilerCpuUsage = gpBase->mpMainConfig->GetBool("Main", "FrameProfilerCpuUsage", false);
+    mbXmlPacks = gpBase->mpMainConfig->GetBool("Main", "XmlPacks", true);
     mbBackgroundSaving = gpBase->mpMainConfig->GetBool("Main", "BackgroundSaving", true);
 
     /////////////////////
@@ -266,6 +267,7 @@ void cLuxConfigHandler::SaveMainConfig()
     gpBase->mpMainConfig->SetFloat("Main", "FrameProfilerSpikeMs", mfFrameProfilerSpikeMs);
     gpBase->mpMainConfig->SetBool("Main", "FrameProfilerSpikesOnly", mbFrameProfilerSpikesOnly);
     gpBase->mpMainConfig->SetBool("Main", "FrameProfilerCpuUsage", mbFrameProfilerCpuUsage);
+    gpBase->mpMainConfig->SetBool("Main", "XmlPacks", mbXmlPacks);
     gpBase->mpMainConfig->SetBool("Main", "BackgroundSaving", mbBackgroundSaving);
 
     /////////////////////

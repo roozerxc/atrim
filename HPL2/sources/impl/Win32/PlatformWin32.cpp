@@ -591,7 +591,44 @@ cDate cPlatform::FileCreationDate(const tWString& asFilePath)
 
 //-----------------------------------------------------------------------
 
-void cPlatform::FindFilesInDir(tWStringList &alstStrings, const tWString& asDir, const tWString& asMask, bool abAddHidden)
+static void AddFoundFile(tWStringList &alstStrings, tFileListInfoMap *apInfos, const struct _wfinddata_t& aFileInfo)
+{
+    alstStrings.push_back(aFileInfo.name);
+    if(apInfos)
+    {
+        cFileListInfo& info = (*apInfos)[aFileInfo.name];
+        info.mlDate = (long long)aFileInfo.time_write;
+        info.mlSize = (long long)aFileInfo.size;
+    }
+}
+
+//-----------------------------------------------------------------------
+
+bool cPlatform::GetFileListInfo(const tWString& asPath, cFileListInfo& aInfo)
+{
+    const tWString sPath = cString::ReplaceCharToW(asPath, _W("/"), _W("\\"));
+
+    struct _wfinddata_t fileInfo;
+    const intptr_t lHandle = _wfindfirst(sPath.c_str(), &fileInfo);
+    if(lHandle == -1)
+    {
+        return false;
+    }
+    _findclose(lHandle);
+
+    if(fileInfo.attrib & _A_SUBDIR)
+    {
+        return false;
+    }
+    aInfo.mlDate = (long long)fileInfo.time_write;
+    aInfo.mlSize = (long long)fileInfo.size;
+    return true;
+}
+
+//-----------------------------------------------------------------------
+
+void cPlatform::FindFilesInDir(tWStringList &alstStrings, const tWString& asDir, const tWString& asMask, bool abAddHidden,
+                               tFileListInfoMap *apInfos)
 {
     //these windows functions only works with "\".. sucks ...
     tWString sDir = cString::ReplaceCharToW(asDir, _W("/"), _W("\\"));
@@ -640,12 +677,12 @@ void cPlatform::FindFilesInDir(tWStringList &alstStrings, const tWString& asDir,
         {
             if(cString::ToLowerCaseW(cString::GetFileExtW(FileInfo.name)) == sMaskExt)
             {
-                alstStrings.push_back(FileInfo.name);
+                AddFoundFile(alstStrings, apInfos, FileInfo);
             }
         }
         else
         {
-            alstStrings.push_back(FileInfo.name);
+            AddFoundFile(alstStrings, apInfos, FileInfo);
         }
     }
 
@@ -658,12 +695,12 @@ void cPlatform::FindFilesInDir(tWStringList &alstStrings, const tWString& asDir,
             {
                 if(cString::ToLowerCaseW(cString::GetFileExtW(FileInfo.name)) == sMaskExt)
                 {
-                    alstStrings.push_back(FileInfo.name);
+                    AddFoundFile(alstStrings, apInfos, FileInfo);
                 }
             }
             else
             {
-                alstStrings.push_back(FileInfo.name);
+                AddFoundFile(alstStrings, apInfos, FileInfo);
             }
         }
     }
