@@ -30,6 +30,7 @@ Anything that's not listed here works exactly as described on the [Frictional Ga
   - [Buttons](#buttons)
   - [Phones](#phones)
   - [Enemies](#enemies)
+- [A Machine for Pigs functions](#a-machine-for-pigs-functions)
 - [Amnesia: Remodded functions](#amnesia-remodded-functions)
 - [Changed and fixed functions](#changed-and-fixed-functions)
 - [Removed and no-op functions](#removed-and-no-op-functions)
@@ -65,6 +66,47 @@ Code between `#if WORD` and `#endif` is only compiled when the client defines `W
 ```
 
 There is no `#else`, and `#if` takes a single word. To run different code on other clients, wrap only the extra calls in `#if`.
+
+### Functions with the same name as a game function
+
+A script can have a function with the same name and parameters as one that the game has added since, e.g. its own `RemoveAllHints()`. The script is then built with its own function renamed to `ixiRemoveAllHints`, along with the calls to it, so it keeps working as before. Nothing has to be changed in the script:
+
+- Timers and other callbacks still use the name in the script file (`AddTimer("hints", 1, "RemoveAllHints")`).
+- Only functions that clash are renamed. A callback such as `void FadeIn(string &in asTimer)` can be used next to the game's `FadeIn(float afTime)`, as always.
+- Every renamed function is listed in `hpl.log`.
+
+> [!NOTE]
+> The `ixi` prefix is reserved for this. Don't start the names of your own functions with it.
+
+### Arrays
+
+`array<T>` can be used as another way to write `T[]`, as in newer versions of AngelScript and the scripts of *A Machine for Pigs*. Both are the same type. Arrays also have the newer methods:
+
+```cpp
+void insertAt(uint, const T &in);
+void insertLast(const T &in);
+void removeAt(uint);
+void removeLast();
+int find(const T &in);
+int find(uint, const T &in);
+bool isEmpty();
+void reserve(uint);
+void set_length(uint);
+void sortAsc();
+void sortAsc(uint, uint);
+void sortDesc();
+void sortDesc(uint, uint);
+```
+
+- `find` works on arrays of strings, numbers and handles. The version with a `uint` starts at that index.
+- `sortAsc` and `sortDesc` only work on arrays of strings and numbers.
+
+```cpp
+array<string> vNames;
+vNames.insertLast("door_2");
+vNames.insertLast("door_1");
+vNames.sortAsc();
+```
 
 ### `OnUpdate(float afStep)`
 
@@ -697,6 +739,39 @@ A new overload of `AddEnemyPatrolNode` that sets whether the animation at the no
 
 ---
  
+## A Machine for Pigs functions
+
+These can be called in any story, but infection and hints only do something with a `game.cfg` made for *A Machine for Pigs* (see [game.cfg](MODDING.md#gamecfg)). Sanity stays at 100 there, so `GiveSanityDamage` and the other functions that lower it have no effect.
+
+```cpp
+void SetPlayerInfection(float afInfection);
+void AddPlayerInfection(float afInfection);
+float GetPlayerInfection();
+void GiveInfectionDamage(float afAmount, bool abUseEffect);
+void SetInfectionFauxMode(bool abFauxMode);
+void SetPlayerUsesDragFootsteps(bool abX);
+```
+
+- `SetPlayerInfection`, `AddPlayerInfection`, `GetPlayerInfection` - the infection, from 0 to 100. In *The Dark Descent* it stays 0.
+- `GiveInfectionDamage` - raises the infection. *abUseEffect* also plays the hit effect.
+- `SetInfectionFauxMode` - shows the effects of the infection without the player dying from it.
+- `SetPlayerUsesDragFootsteps` - plays dragging footsteps while the player walks.
+
+```cpp
+void AddHint(string& asNameAndTextEntry, string& asImage);
+void RemoveHint(string& asName);
+void RemoveAllHints();
+```
+
+Hints are listed in the journal, and the Quest Log key opens the newest one. In *The Dark Descent*, `AddHint` does nothing. The text comes from the `Hint_<name>_Name` and `Hint_<name>_Text` entries in the `Journal` category. *asImage* is not used.
+
+> [!IMPORTANT]
+> `RemoveHint` is in both games, but does not do the same in them:
+> - *The Dark Descent*: a hint of `GiveHint` can be shown again, as always. Nothing changes for existing mods.
+> - *A Machine for Pigs*: removes a hint of `AddHint` from the journal. It has no effect on the hints of `GiveHint`.
+
+---
+
 ## Amnesia: Remodded functions
 
 atrim supports the script functions that *Amnesia: Remodded* (1.0, 1.2 and 2.0) adds, so that mods made for Remodded can also run on atrim. They are listed here, so atrim modders can use them too. Angles are in radians unless stated otherwise.
@@ -1016,10 +1091,11 @@ These functions keep their vanilla signature, but behave differently or have bee
 | `StopPlayerSpawnPS` | Now fully resets the spawned particle effect. |
 | `GetPlayerSpeed`, `GetPlayerYSpeed` | Use the engine's real logic step instead of a hard-coded 1/60. |
 | `CheckPoint`, `CreateEntityAtArea`, `AddEnemyPatrolNode`, `AddEffectVoice` | Have new overloads (see above). The vanilla versions are unchanged. |
+| `AddEnemyPatrolNode` | A route that is set while the enemy is chasing or searching is followed from its first node afterwards, instead of from the closest one. |
 | Several functions | Use `string &in` instead of `string&` (e.g. `AttachPropToProp`, `FadeInSound`, `PreloadSound`, `GiveItemFromFile`). Existing scripts keep working. |
 
 Kept on purpose, for compatibility with existing mods (vanilla bugs):
-- `AddAttachedPropToProp` still uses *fRotZ* as the Z position. Use `AttachPropToProp` instead.
+- `AddAttachedPropToProp` still uses *fRotZ* as the Z position, except with the *A Machine for Pigs* rules, where it uses the real Z position. Use `AttachPropToProp` instead.
 - `StartEffectFlash` still uses *afFadeOut* for the fade in as well.
 
 ---
@@ -1059,4 +1135,5 @@ All script functions added in atrim (✱ = written for atrim, the rest come from
 | Phones | `StartPhoneRinging`, `StopPhoneRinging`, `HangUpPhone` |
 | Enemies | `GetEnemyState`, `GetEnemyPlayerDistance`, `GetPlayerCanSeeEnemy`, `SetEnemyBlind`, `SetEnemyDeaf`, `SetEnemyRunning`✱, `SetEnemyRoaming`✱, `SetEnemyActivationDistance`, `ForceEnemyWaitState`, `SendEnemyTimeOut`, `PlayEnemyAnimation`, `PlayScriptedAnimation`, `ChangeEnemyPose`, `AddEnemyPatrolNode` (loop overload), `SetEnemyMoveType`, `SetManPigType`, `StopAnimationAndContinue` |
 | Script types | `Map_GetEntity`✱, `Map_GetEntityByID`✱, `Player_GetPosition`✱, `Player_GetFeetPosition`✱, `Player_GetCameraPosition`✱ |
+| A Machine for Pigs | `SetPlayerInfection`, `AddPlayerInfection`, `GetPlayerInfection`, `GiveInfectionDamage`, `SetInfectionFauxMode`, `SetPlayerUsesDragFootsteps`, `AddHint`, `RemoveHint`, `RemoveAllHints` |
 | Remodded | `GetEntityRotationX/Y/Z`, `SetEntityRotation`, `SetEntityRotationAndPosition`, `GetBonePosX/Y/Z`, `GetBoneRotX/Y/Z`, `GetCameraRotationX/Y/Z`, `fLerp`, `CheckEntityLineOfSight`, `CheckIfEnemyDetectsPlayer`, `GetLightLevelAtPos`, `GetLampLit`, `GetPropAwake`, `SetPropAwake`, `DeleteEntity`, `IsHardMode`, `GetHardmodeEnabled`, `SetPlayerGravity`, `ResetPlayerGravity`, `SetWorldGravity`, `ResetWorldGravity`, `RemoveNote`, `RemoveAllNotes`, `RemoveDiary`, `RemoveDiaries`, `RemoveAllDiaries`, `GetTinderboxes`, `SetTinderboxes`, `AddTinderboxes`, `RemoveTinderboxes`, `SetCurrentLantern`, `GetCurrentLantern`, `SetLantern`, `GetLantern`, `ForceSave`, `CreateRope`, `SetCurrentHands`, `GetCurrentHands`, `SetArm`, `GetArm`, `AttachPlayerCameraToEntity`, `DetachPlayerCamera`, `GiveItemStack`, `RemoveItemStack`, `SetLanternDisabledEx`, `SetLanternActiveWithCallback` |
