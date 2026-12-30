@@ -1,5 +1,6 @@
 #include "resources/ParticleManager.h"
 
+#include "resources/XmlDocument.h"
 #include "resources/Resources.h"
 #include "resources/FileSearcher.h"
 #include "graphics/Graphics.h"
@@ -108,7 +109,7 @@ cParticleSystem *cParticleManager::CreatePS(const tString& asName, const tString
 
 //-----------------------------------------------------------------------
 
-cParticleSystem *cParticleManager::CreatePS(const tString& asName, const tString& asDataName, cXmlElement* apElement, cVector3f avSize)
+cParticleSystem *cParticleManager::CreatePS(const tString& asName, const tString& asDataName, cXmlElement apElement, cVector3f avSize)
 {
     cLoadTimerScope loadTimer(eLoadTimer_Particle);
 

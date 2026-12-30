@@ -31,7 +31,7 @@ iLuxEnemy *cLuxEnemyLoader_Child::CreateEnemy(const tString& asName, int alID, c
 
 //-----------------------------------------------------------------------
 
-void cLuxEnemyLoader_Child::LoadVariables(iLuxEnemy *apEnemy, cXmlElement *apRootElem)
+void cLuxEnemyLoader_Child::LoadVariables(iLuxEnemy *apEnemy, cXmlElement apRootElem)
 {
     cLuxEnemy_Child *pChild = static_cast<cLuxEnemy_Child*>(apEnemy);
 }

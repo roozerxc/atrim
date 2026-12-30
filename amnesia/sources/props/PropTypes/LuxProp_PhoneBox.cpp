@@ -30,7 +30,7 @@ iLuxProp *cLuxPropLoader_PhoneBox::CreateProp(const tString& asName, int alID, c
 
 //-----------------------------------------------------------------------
 
-void cLuxPropLoader_PhoneBox::LoadVariables(iLuxProp *apProp, cXmlElement *apRootElem)
+void cLuxPropLoader_PhoneBox::LoadVariables(iLuxProp *apProp, cXmlElement apRootElem)
 {
 }
 

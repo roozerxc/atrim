@@ -467,7 +467,7 @@ iEntity3D *cWorld::CreateEntity(const tString& asName, const cMatrixf &a_mtxTran
 
     //////////////////////////////////
     // Get Root element
-    cXmlElement *pVarRootElem = pDoc->GetFirstElement("UserDefinedVariables");
+    cXmlElement pVarRootElem = pDoc->GetFirstElement("UserDefinedVariables");
     if(pVarRootElem == NULL)
     {
         Warning("Can not find a UserDefinedVariables element in '%s'. Using default entity type\n", asFile.c_str());
@@ -485,7 +485,7 @@ iEntity3D *cWorld::CreateEntity(const tString& asName, const cMatrixf &a_mtxTran
     {
         if(abSkipNonStaticEntity == false || pLoader->GetCreatesStaticEntity())
         {
-            pEntity = pLoader->Load(asName, alID, abActive, pDoc, a_mtxTransform, avScale, this, pEntFile->GetName(), pEntFile->GetFullPath(), apInstanceVars);
+            pEntity = pLoader->Load(asName, alID, abActive, *pDoc, a_mtxTransform, avScale, this, pEntFile->GetName(), pEntFile->GetFullPath(), apInstanceVars);
             if(pEntity)
             {
                 pEntity->SetSourceFile(pEntFile->GetName());
@@ -861,7 +861,7 @@ cParticleSystem *cWorld::CreateParticleSystem(const tString& asName, const tStri
 
 //-----------------------------------------------------------------------
 
-cParticleSystem *cWorld::CreateParticleSystem(const tString& asName, const tString& asDataName, cXmlElement* apElement, const cVector3f& avSize)
+cParticleSystem *cWorld::CreateParticleSystem(const tString& asName, const tString& asDataName, cXmlElement apElement, const cVector3f& avSize)
 {
     cParticleSystem* pPS = mpResources->GetParticleManager()->CreatePS(asName, asDataName, apElement, avSize);
     if(pPS == NULL)

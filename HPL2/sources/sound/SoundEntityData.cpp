@@ -156,7 +156,7 @@ void cSoundEntityData::PreloadSounds()
 
 //-----------------------------------------------------------------------
 
-void cSoundEntityData::LoadSoundsInElement(cXmlElement *apElement, tStringVec *apStringVec)
+void cSoundEntityData::LoadSoundsInElement(cXmlElement apElement, tStringVec *apStringVec)
 {
     if(apElement == NULL)
     {
@@ -166,7 +166,7 @@ void cSoundEntityData::LoadSoundsInElement(cXmlElement *apElement, tStringVec *a
     cXmlNodeListIterator it = apElement->GetChildIterator();
     while(it.HasNext())
     {
-        cXmlElement *pChild = it.Next()->ToElement();
+        cXmlElement pChild = it.Next();
 
         apStringVec->push_back(pChild->GetAttributeString("File"));
     }
@@ -186,7 +186,7 @@ bool cSoundEntityData::CreateFromFile(const tWString &asFile)
 
     ////////////////////////////////////////////////
     // SOUNDS
-    cXmlElement *pSoundsElem = pDoc->GetFirstElement("SOUNDS");
+    cXmlElement pSoundsElem = pDoc->GetFirstElement("SOUNDS");
     if(pSoundsElem == NULL)
     {
         Error("Couldn't find SOUNDS element in '%s'!\n", asFile.c_str());
@@ -201,7 +201,7 @@ bool cSoundEntityData::CreateFromFile(const tWString &asFile)
 
     ////////////////////////////////////////////////
     // PROPERTIES
-    cXmlElement *pPropElem = pDoc->GetFirstElement("PROPERTIES");
+    cXmlElement pPropElem = pDoc->GetFirstElement("PROPERTIES");
     if(pPropElem == NULL)
     {
         Error("Couldn't find PROPERTIES element in '%s'!\n", asFile.c_str());

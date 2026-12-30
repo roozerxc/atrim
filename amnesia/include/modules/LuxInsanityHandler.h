@@ -18,8 +18,8 @@ public:
     virtual void Update(double adFixedDelta) {}
     virtual void OnDraw(double adFrameTime) {}
 
-    void LoadData(cXmlElement * apVarElem);
-    virtual void OnLoadData(cXmlElement * apVarElem) = 0;
+    void LoadData(cXmlElement apVarElem);
+    virtual void OnLoadData(cXmlElement apVarElem) = 0;
 
     void Start();
     virtual void OnStart() = 0;
@@ -93,7 +93,7 @@ public:
     cLuxInsanityEvent_Bugs();
     ~cLuxInsanityEvent_Bugs();
 
-    void OnLoadData(cXmlElement * apVarElem);
+    void OnLoadData(cXmlElement apVarElem);
 
     void OnStart();
     void OnExit();
@@ -137,7 +137,7 @@ public:
     cLuxInsanityEvent_Particles();
     ~cLuxInsanityEvent_Particles();
 
-    void OnLoadData(cXmlElement * apVarElem);
+    void OnLoadData(cXmlElement apVarElem);
 
     void OnStart();
     void OnExit();
@@ -177,7 +177,7 @@ public:
     cLuxInsanityEvent_SoundStream();
     ~cLuxInsanityEvent_SoundStream();
 
-    void OnLoadData(cXmlElement * apVarElem);
+    void OnLoadData(cXmlElement apVarElem);
 
     void OnStart();
     void OnExit();
@@ -218,7 +218,7 @@ public:
     cLuxInsanityEvent_Steps();
     ~cLuxInsanityEvent_Steps();
 
-    void OnLoadData(cXmlElement * apVarElem);
+    void OnLoadData(cXmlElement apVarElem);
 
     void OnStart();
     void OnExit();

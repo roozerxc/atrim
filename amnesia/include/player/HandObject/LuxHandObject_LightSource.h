@@ -22,7 +22,7 @@ public:
     cLuxHandObject_LightSource(const tString& asName, cLuxPlayerHands *apHands);
     ~cLuxHandObject_LightSource();
 
-    void LoadImplementedVars(cXmlElement *apVarsElem);
+    void LoadImplementedVars(cXmlElement apVarsElem);
 
     void ImplementedCreateEntity(cLuxMap *apMap);
     void ImplementedDestroyEntity(cLuxMap *apMap);

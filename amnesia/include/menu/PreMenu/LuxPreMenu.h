@@ -22,7 +22,7 @@ enum eLuxPreMenuState
 class cLuxPreMenuTextElement
 {
 public:
-    bool Load(cXmlElement* apElement, const cVector2f& avGuiSetSize);
+    bool Load(cXmlElement apElement, const cVector2f& avGuiSetSize);
 
     cWidgetLabel *CreateLabel(cGuiSet* apSet);
 
@@ -52,7 +52,7 @@ public:
     cLuxPreMenuSection();
     ~cLuxPreMenuSection();
 
-    bool Load(cXmlElement* apElement, const cVector2f& avGuiSetSize);
+    bool Load(cXmlElement apElement, const cVector2f& avGuiSetSize);
 
     void AddTextElement(cLuxPreMenuTextElement* apText);
     bool HasTextElements();

@@ -388,8 +388,8 @@ void iLuxEntity::PreloadEntityModel(const tString &asFile)
 
     //////////////////////
     // Get Model File name
-    cXmlElement *pModelDataElem = pEntityDoc->GetFirstElement("ModelData");
-    cXmlElement *pMeshElem = pModelDataElem->GetFirstElement("Mesh");
+    cXmlElement pModelDataElem = pEntityDoc->GetFirstElement("ModelData");
+    cXmlElement pMeshElem = pModelDataElem->GetFirstElement("Mesh");
 
     tString sModelFile = pMeshElem->GetAttributeString("Filename", "");
 

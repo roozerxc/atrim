@@ -24,7 +24,7 @@ iLuxProp *cLuxPropLoader_Button::CreateProp(const tString& asName, int alID, cLu
 
 //-----------------------------------------------------------------------
 
-void cLuxPropLoader_Button::LoadVariables(iLuxProp *apProp, cXmlElement *apRootElem)
+void cLuxPropLoader_Button::LoadVariables(iLuxProp *apProp, cXmlElement apRootElem)
 {
     cLuxProp_Button  *pButton = static_cast<cLuxProp_Button *>(apProp);
 

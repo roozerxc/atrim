@@ -1,141 +1,11 @@
 #include "resources/XmlDocument.h"
 
+#include "impl/pugixml/XmlPugi.h"
 #include "system/LowLevelSystem.h"
-#include "system/LoadTimer.h"
-#include "system/Platform.h"
 #include "system/String.h"
 
 namespace hpl
 {
-
-//////////////////////////////////////////////////////////////////////////
-// NODE
-//////////////////////////////////////////////////////////////////////////
-
-//-----------------------------------------------------------------------
-
-iXmlNode::iXmlNode(eXmlNodeType aType, iXmlNode *apParent, const tString& asValue)
-{
-    mType = aType;
-    msValue = asValue;
-    mpParent = apParent;
-}
-//-----------------------------------------------------------------------
-
-iXmlNode::~iXmlNode()
-{
-    DestroyChildren();
-}
-
-//-----------------------------------------------------------------------
-
-cXmlElement *iXmlNode::ToElement()
-{
-    if(mType == eXmlNodeType_Element)
-    {
-        return static_cast<cXmlElement *> ( this );
-    }
-    else
-    {
-        return NULL;
-    }
-}
-
-cXmlElement *iXmlNode::GetFirstElement()
-{
-    return static_cast<cXmlElement *>(GetFirstOfType(eXmlNodeType_Element));
-}
-
-cXmlElement *iXmlNode::GetFirstElement(const tString& asName)
-{
-    return static_cast<cXmlElement *>(GetFirstOfType(eXmlNodeType_Element, asName));
-}
-
-cXmlElement *iXmlNode::CreateChildElement(const tString& asName)
-{
-    cXmlElement *pElement = hplNew(cXmlElement, (asName, this));
-
-    AddChild(pElement);
-
-    return pElement;
-}
-
-//-----------------------------------------------------------------------
-
-void iXmlNode::AddChild(iXmlNode* apNode)
-{
-    mlstChildren.push_back(apNode);
-}
-
-void iXmlNode::DestroyChild(iXmlNode* apNode)
-{
-    STLFindAndDelete(mlstChildren, apNode);
-}
-
-//-----------------------------------------------------------------------
-
-iXmlNode *iXmlNode::GetFirstOfType(eXmlNodeType aType)
-{
-    if(mlstChildren.empty())
-    {
-        return NULL;
-    }
-
-    tXmlNodeListIt it = mlstChildren.begin();
-    iXmlNode *pNode = *it;
-    while(pNode->GetType() != eXmlNodeType_Element)
-    {
-        ++it;
-        if(it == mlstChildren.end())
-        {
-            return NULL;
-        }
-        pNode = *it;
-    }
-
-    return pNode;
-}
-
-//-----------------------------------------------------------------------
-
-iXmlNode *iXmlNode::GetFirstOfType(eXmlNodeType aType, const tString& asName)
-{
-    if(mlstChildren.empty())
-    {
-        return NULL;
-    }
-
-    tXmlNodeListIt it = mlstChildren.begin();
-    iXmlNode *pNode = *it;
-    while(    pNode->GetType() != eXmlNodeType_Element ||
-              pNode->GetValue() != asName )
-    {
-        ++it;
-        if(it == mlstChildren.end())
-        {
-            return NULL;
-        }
-        pNode = *it;
-    }
-
-    return pNode;
-}
-
-//-----------------------------------------------------------------------
-
-cXmlNodeListIterator iXmlNode::GetChildIterator()
-{
-    return cXmlNodeListIterator(&mlstChildren);
-}
-
-//-----------------------------------------------------------------------
-
-void iXmlNode::DestroyChildren()
-{
-    STLDeleteAll(mlstChildren);
-}
-
-//-----------------------------------------------------------------------
 
 //////////////////////////////////////////////////////////////////////////
 // ELEMENT
@@ -143,29 +13,72 @@ void iXmlNode::DestroyChildren()
 
 //-----------------------------------------------------------------------
 
-cXmlElement::cXmlElement(const tString& asName, iXmlNode* apParent) : iXmlNode(eXmlNodeType_Element, apParent, asName)
+static void UnspecifiedBoolTrue(cXmlElement ***)
 {
 }
 
-cXmlElement::~cXmlElement()
+cXmlElement::operator cXmlElement::tUnspecifiedBool() const
 {
-
+    return mNode.empty() ? NULL : UnspecifiedBoolTrue;
 }
+
 //-----------------------------------------------------------------------
 
-const char *cXmlElement::GetAttribute(const tString& asName)
+cXmlElement cXmlElement::GetFirstElement() const
 {
-    tAttributeMapIt it = m_mapAttributes.find(asName);
-    if(it != m_mapAttributes.end())
+    return cXmlElement(Xml::FirstElem(mNode));
+}
+
+cXmlElement cXmlElement::GetFirstElement(const tString& asName) const
+{
+    return cXmlElement(Xml::FirstElem(mNode, asName.c_str()));
+}
+
+cXmlElement cXmlElement::CreateChildElement(const tString& asName)
+{
+    return cXmlElement(Xml::AddElem(mNode, asName.c_str()));
+}
+
+//-----------------------------------------------------------------------
+
+cXmlNodeListIterator cXmlElement::GetChildIterator() const
+{
+    return cXmlNodeListIterator(mNode);
+}
+
+cXmlNodeListIterator::cXmlNodeListIterator(const pugi::xml_node& aParent) : mNext(Xml::FirstElem(aParent))
+{
+}
+
+cXmlElement cXmlNodeListIterator::Next()
+{
+    cXmlElement elem(mNext);
+    mNext = Xml::NextElem(mNext);
+    return elem;
+}
+
+//-----------------------------------------------------------------------
+
+pugi::xml_attribute cXmlElement::FindAttribute(const tString& asName) const
+{
+    //Backwards: if a file has the same attribute twice, the last one is used.
+    pugi::xml_attribute attr = mNode.last_attribute();
+    while(attr && asName != attr.name())
     {
-        return it->second.c_str();
+        attr = attr.previous_attribute();
     }
-    return NULL;
+    return attr;
+}
+
+const char *cXmlElement::GetAttribute(const tString& asName) const
+{
+    pugi::xml_attribute attr = FindAttribute(asName);
+    return attr ? attr.value() : NULL;
 }
 
 //-----------------------------------------------------------------------
 
-tString cXmlElement::GetAttributeString(const tString& asName, const tString& asDefault)
+tString cXmlElement::GetAttributeString(const tString& asName, const tString& asDefault) const
 {
     const char *pString = GetAttribute(asName);
     if(pString)
@@ -178,33 +91,33 @@ tString cXmlElement::GetAttributeString(const tString& asName, const tString& as
     }
 }
 
-float cXmlElement::GetAttributeFloat(const tString& asName, float afDefault)
+float cXmlElement::GetAttributeFloat(const tString& asName, float afDefault) const
 {
     const char *pString = GetAttribute(asName);
     return cString::ToFloat(pString, afDefault);
 }
-int cXmlElement::GetAttributeInt(const tString& asName, int alDefault)
+int cXmlElement::GetAttributeInt(const tString& asName, int alDefault) const
 {
     const char *pString = GetAttribute(asName);
     return cString::ToInt(pString, alDefault);
 }
-bool cXmlElement::GetAttributeBool(const tString& asName, bool abDefault)
+bool cXmlElement::GetAttributeBool(const tString& asName, bool abDefault) const
 {
     const char *pString = GetAttribute(asName);
     return cString::ToBool(pString, abDefault);
 }
-cVector2f cXmlElement::GetAttributeVector2f(const tString& asName, const cVector2f& avDefault)
+cVector2f cXmlElement::GetAttributeVector2f(const tString& asName, const cVector2f& avDefault) const
 {
     const char *pString = GetAttribute(asName);
     return cString::ToVector2f(pString, avDefault);
 
 }
-cVector3f cXmlElement::GetAttributeVector3f(const tString& asName, const cVector3f& avDefault)
+cVector3f cXmlElement::GetAttributeVector3f(const tString& asName, const cVector3f& avDefault) const
 {
     const char *pString = GetAttribute(asName);
     return cString::ToVector3f(pString, avDefault);
 }
-cColor cXmlElement::GetAttributeColor(const tString& asName, const cColor& aDefault)
+cColor cXmlElement::GetAttributeColor(const tString& asName, const cColor& aDefault) const
 {
     const char *pString = GetAttribute(asName);
     return cString::ToColor(pString, aDefault);
@@ -214,15 +127,12 @@ cColor cXmlElement::GetAttributeColor(const tString& asName, const cColor& aDefa
 
 void cXmlElement::SetAttribute(const tString& asName, const char* asVal)
 {
-    tAttributeMapIt it = m_mapAttributes.find(asName);
-    if(it != m_mapAttributes.end())
+    pugi::xml_attribute attr = FindAttribute(asName);
+    if(!attr)
     {
-        it->second = asVal;
+        attr = mNode.append_attribute(asName.c_str());
     }
-    else
-    {
-        m_mapAttributes.insert(tAttributeMap::value_type(asName, asVal));
-    }
+    attr.set_value(asVal);
 }
 
 //-----------------------------------------------------------------------
@@ -271,19 +181,13 @@ void cXmlElement::SetAttributeColor(const tString& asName, const cColor& aVal)
 
 cXmlLoadTimes iXmlDocument::mLoadTimes;
 
-iXmlDocument::iXmlDocument(const tString& asName) : cXmlElement(asName, NULL)
+iXmlDocument::iXmlDocument()
 {
     msFile = _W("");
 }
 
 iXmlDocument::~iXmlDocument()
 {
-    cLoadTimerScope loadTimer(eLoadTimer_Xml);
-
-    //Done here and not in ~iXmlNode, to time it
-    double dStartTime = cPlatform::GetApplicationTimeX();
-    DestroyChildren();
-    mLoadTimes.mdFree += cPlatform::GetApplicationTimeX() - dStartTime;
 }
 
 //-----------------------------------------------------------------------

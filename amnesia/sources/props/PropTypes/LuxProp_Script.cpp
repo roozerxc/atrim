@@ -59,7 +59,7 @@ static eLuxFocusCrosshair ToCrosshair(const tString &asName)
 
 //-----------------------------------------------------------------------
 
-void cLuxPropLoader_Script::LoadVariables(iLuxProp *apProp, cXmlElement *apRootElem)
+void cLuxPropLoader_Script::LoadVariables(iLuxProp *apProp, cXmlElement apRootElem)
 {
     cLuxProp_Script *pProp = static_cast<cLuxProp_Script *>(apProp);
 

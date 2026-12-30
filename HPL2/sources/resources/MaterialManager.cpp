@@ -446,7 +446,7 @@ cMaterial *cMaterialManager::LoadFromFile(const tString& asName, const tWString&
         return NULL;
     }
 
-    cXmlElement* pMain = pDoc->GetFirstElement("Main");
+    cXmlElement pMain = pDoc->GetFirstElement("Main");
     if(pMain == NULL)
     {
         mpResources->DestroyXmlDocument(pDoc);
@@ -500,7 +500,7 @@ cMaterial *cMaterialManager::LoadFromFile(const tString& asName, const tWString&
 
     ///////////////////////////
     //Textures
-    cXmlElement* pTexRoot = pDoc->GetFirstElement("TextureUnits");
+    cXmlElement pTexRoot = pDoc->GetFirstElement("TextureUnits");
     if(pTexRoot == NULL)
     {
         mpResources->DestroyXmlDocument(pDoc);
@@ -518,7 +518,7 @@ cMaterial *cMaterialManager::LoadFromFile(const tString& asName, const tWString&
         tString sTextureType = GetTextureString(pUsedTexture->mType);
         //Log("Trying to load type: %s\n",sTextureType.c_str());
 
-        cXmlElement* pTexChild = pTexRoot->GetFirstElement(sTextureType.c_str());
+        cXmlElement pTexChild = pTexRoot->GetFirstElement(sTextureType.c_str());
         if(pTexChild == NULL)
         {
             //Log(" Texture unit element missing!\n");
@@ -625,13 +625,13 @@ cMaterial *cMaterialManager::LoadFromFile(const tString& asName, const tWString&
 
     ///////////////////////////
     //Animations
-    cXmlElement* pUvAnimRoot = pDoc->GetFirstElement("UvAnimations");
+    cXmlElement pUvAnimRoot = pDoc->GetFirstElement("UvAnimations");
     if(pUvAnimRoot)
     {
         cXmlNodeListIterator it = pUvAnimRoot->GetChildIterator();
         while(it.HasNext())
         {
-            cXmlElement* pAnimElem = it.Next()->ToElement();
+            cXmlElement pAnimElem = it.Next();
 
             eMaterialUvAnimation animType = GetUvAnimType(pAnimElem->GetAttributeString("Type").c_str());
             eMaterialAnimationAxis animAxis = GetAnimAxis(pAnimElem->GetAttributeString("Axis").c_str());
@@ -645,7 +645,7 @@ cMaterial *cMaterialManager::LoadFromFile(const tString& asName, const tWString&
 
     ///////////////////////////
     //Variables
-    cXmlElement* pUserVarsRoot = pDoc->GetFirstElement("SpecificVariables");
+    cXmlElement pUserVarsRoot = pDoc->GetFirstElement("SpecificVariables");
     cResourceVarsObject userVars;
     if(pUserVarsRoot)
     {

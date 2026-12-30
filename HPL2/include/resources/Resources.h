@@ -61,7 +61,7 @@ typedef tResourceVarMap::iterator tResourceVarMapIt;
 class cResourceVarsObject
 {
 public:
-    void LoadVariables(cXmlElement *apRootElem);
+    void LoadVariables(cXmlElement apRootElem);
     void SetUserVariable(const tString& asName, const tString& asValue);
     tString *GetUserVariable(const tString& asName);
 
@@ -116,7 +116,7 @@ public:
         return mbCreatesStaticEntity;
     }
 
-    virtual iEntity3D *Load(const tString &asName, int alID, bool abActive, cXmlElement* apRootElem,
+    virtual iEntity3D *Load(const tString &asName, int alID, bool abActive, cXmlElement apRootElem,
                             const cMatrixf &a_mtxTransform, const cVector3f &avScale,
                             cWorld *apWorld, const tString &asFileName, const tWString &asFullPath, cResourceVarsObject *apInstanceVars) = 0;
 

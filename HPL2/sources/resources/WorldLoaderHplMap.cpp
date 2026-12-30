@@ -232,7 +232,7 @@ void cWorldLoaderHplMap::ReportProgressRange(float afStart, float afEnd, int alI
     gpWorldLoadProgressFunc(afStart + (afEnd - afStart) * ((float)alIndex / (float)alCount), gpWorldLoadProgressUserData);
 }
 
-int cWorldLoaderHplMap::CountChildren(cXmlElement *apElement)
+int cWorldLoaderHplMap::CountChildren(cXmlElement apElement)
 {
     int lCount = 0;
     if(apElement == NULL)
@@ -409,7 +409,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
 
     ////////////////////////////////////
     // Read map data (name for now)
-    cXmlElement* pXmlMapData = (cXmlElement*) pDoc->GetFirstElement("MapData");
+    cXmlElement pXmlMapData = pDoc->GetFirstElement("MapData");
 
     ////////////////////////////////////
     // Load fog
@@ -438,7 +438,7 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
 
     //////////////////////////////////////////////
     // Load map contents
-    cXmlElement* pXmlContents = pXmlMapData->GetFirstElement("MapContents");
+    cXmlElement pXmlContents = pXmlMapData->GetFirstElement("MapContents");
     if(pXmlContents == NULL)
     {
         cResources::EndMissingFileTracking(cString::To8Char(cString::GetFileNameW(asFile)));
@@ -546,10 +546,10 @@ cWorld *cWorldLoaderHplMap::LoadWorld(const tWString& asFile, tWorldLoadFlag aFl
         Log("  Total: %d ms\n", lDeltaTime);
 
         const cXmlLoadTimes& allXmlTimes = iXmlDocument::GetLoadTimes();
-        Log("  XML map file: %.1f ms read and parse, %.1f ms copy, %.1f ms free\n",
-            mapXmlTimes.mdParse * 1000.0, mapXmlTimes.mdCopy * 1000.0, (mapXmlTimes.mdFree + dMapXmlFreeTime) * 1000.0);
-        Log("  XML all %d files: %.1f ms read and parse, %.1f ms copy, %.1f ms free\n", allXmlTimes.mlDocuments,
-            allXmlTimes.mdParse * 1000.0, allXmlTimes.mdCopy * 1000.0, allXmlTimes.mdFree * 1000.0);
+        Log("  XML map file: %.1f ms read and parse, %.1f ms free\n",
+            mapXmlTimes.mdParse * 1000.0, (mapXmlTimes.mdFree + dMapXmlFreeTime) * 1000.0);
+        Log("  XML all %d files: %.1f ms read and parse, %.1f ms free\n", allXmlTimes.mlDocuments,
+            allXmlTimes.mdParse * 1000.0, allXmlTimes.mdFree * 1000.0);
         cLoadTimer::LogResults();
     }
 
@@ -1400,14 +1400,14 @@ void cWorldLoaderHplMap::SaveCacheFile(const tWString& asFile)
 //-----------------------------------------------------------------------
 
 //The count and the ids come from the map file, which can be broken or untrusted (custom stories).
-static void LoadFileIndex(cXmlElement* apXmlContents, const tString& asElementName, tStringVec& avFiles)
+static void LoadFileIndex(cXmlElement apXmlContents, const tString& asElementName, tStringVec& avFiles)
 {
     const int lMaxFiles = 65536;
 
     //Do not keep the files of the previous map
     avFiles.clear();
 
-    cXmlElement* pXmlFileIndex = apXmlContents->GetFirstElement(asElementName);
+    cXmlElement pXmlFileIndex = apXmlContents->GetFirstElement(asElementName);
     if(pXmlFileIndex == NULL)
     {
         return;
@@ -1424,7 +1424,7 @@ static void LoadFileIndex(cXmlElement* apXmlContents, const tString& asElementNa
     cXmlNodeListIterator it = pXmlFileIndex->GetChildIterator();
     while(it.HasNext())
     {
-        cXmlElement* pXmlFileIdx = it.Next()->ToElement();
+        cXmlElement pXmlFileIdx = it.Next();
 
         int lIdx = pXmlFileIdx->GetAttributeInt("Id", 0);
         if(lIdx < 0 || lIdx >= lFileCount)
@@ -1437,7 +1437,7 @@ static void LoadFileIndex(cXmlElement* apXmlContents, const tString& asElementNa
     }
 }
 
-void cWorldLoaderHplMap::LoadFileIndicies(cXmlElement* apXmlContents)
+void cWorldLoaderHplMap::LoadFileIndicies(cXmlElement apXmlContents)
 {
     LoadFileIndex(apXmlContents, "FileIndex_Decals", mvFileIndices_Decals);
     LoadFileIndex(apXmlContents, "FileIndex_Entities", mvFileIndices_Entities);
@@ -1446,7 +1446,7 @@ void cWorldLoaderHplMap::LoadFileIndicies(cXmlElement* apXmlContents)
 
 //-----------------------------------------------------------------------
 
-void cWorldLoaderHplMap::LoadStaticObjects(cXmlElement* apXmlContents)
+void cWorldLoaderHplMap::LoadStaticObjects(cXmlElement apXmlContents)
 {
     unsigned long lStartTime;
     unsigned long lDeltaTime;
@@ -1479,13 +1479,13 @@ void cWorldLoaderHplMap::LoadStaticObjects(cXmlElement* apXmlContents)
     /////////////////////////////////
     //Iterate and load static objects to a container
     lStartTime = cPlatform::GetApplicationTime();
-    cXmlElement* pXmlStaticObjects = apXmlContents->GetFirstElement("StaticObjects");
+    cXmlElement pXmlStaticObjects = apXmlContents->GetFirstElement("StaticObjects");
     cXmlNodeListIterator it = pXmlStaticObjects->GetChildIterator();
     int lStaticCount = CountChildren(pXmlStaticObjects);
     int lStaticIdx = 0;
     while(it.HasNext())
     {
-        cXmlElement* pXmlEntity = it.Next()->ToElement();
+        cXmlElement pXmlEntity = it.Next();
 
         ReportProgressRange(0.10f, 0.30f, lStaticIdx++, lStaticCount);
         CreateStaticObjectEntity(pXmlEntity, lstMeshEntities, pTempContainer);
@@ -1499,7 +1499,7 @@ void cWorldLoaderHplMap::LoadStaticObjects(cXmlElement* apXmlContents)
 
     ///////////////////////////////////////
     //Iterate and load primitives
-    cXmlElement* pXmlPrimitives = apXmlContents->GetFirstElement("Primitives");
+    cXmlElement pXmlPrimitives = apXmlContents->GetFirstElement("Primitives");
     if(pXmlPrimitives)
     {
         lStartTime = cPlatform::GetApplicationTime();
@@ -1508,7 +1508,7 @@ void cWorldLoaderHplMap::LoadStaticObjects(cXmlElement* apXmlContents)
         int lPrimIdx = 0;
         while(primIt.HasNext())
         {
-            cXmlElement* pXmlEntity = primIt.Next()->ToElement();
+            cXmlElement pXmlEntity = primIt.Next();
 
             ReportProgressRange(0.30f, 0.33f, lPrimIdx++, lPrimCount);
             CreatePrimitive(pXmlEntity, lstMeshEntities, pTempContainer);
@@ -1522,7 +1522,7 @@ void cWorldLoaderHplMap::LoadStaticObjects(cXmlElement* apXmlContents)
 
     ///////////////////////////////////////
     //Iterate and load decals (skip when fast loading!)
-    cXmlElement* pXmlDecals = apXmlContents->GetFirstElement("Decals");
+    cXmlElement pXmlDecals = apXmlContents->GetFirstElement("Decals");
     if(pXmlDecals && !(mlCurrentFlags & eWorldLoadFlag_FastStaticLoad))
     {
         lStartTime = cPlatform::GetApplicationTime();
@@ -1531,7 +1531,7 @@ void cWorldLoaderHplMap::LoadStaticObjects(cXmlElement* apXmlContents)
         int lDecalIdx = 0;
         while(decalIt.HasNext())
         {
-            cXmlElement* pXmlEntity = decalIt.Next()->ToElement();
+            cXmlElement pXmlEntity = decalIt.Next();
 
             ReportProgressRange(0.33f, 0.36f, lDecalIdx++, lDecalCount);
             CreateDecal(pXmlEntity, lstMeshEntities, pTempContainer);
@@ -1551,7 +1551,7 @@ void cWorldLoaderHplMap::LoadStaticObjects(cXmlElement* apXmlContents)
 
     ///////////////////////////////////////
     //Iterate and combine groups
-    cXmlElement* pXmlObjectCombos = apXmlContents->GetFirstElement("StaticObjectCombos");
+    cXmlElement pXmlObjectCombos = apXmlContents->GetFirstElement("StaticObjectCombos");
     if(pXmlObjectCombos)
     {
         lStartTime = cPlatform::GetApplicationTime();
@@ -1560,7 +1560,7 @@ void cWorldLoaderHplMap::LoadStaticObjects(cXmlElement* apXmlContents)
         int lComboIdx = 0;
         while(comboIt.HasNext())
         {
-            cXmlElement* pXmlCombo = comboIt.Next()->ToElement();
+            cXmlElement pXmlCombo = comboIt.Next();
 
             ReportProgressRange(0.36f, 0.40f, lComboIdx++, lComboCount);
             CreateStaticObjectCombo(pXmlCombo, lstMeshEntities, pTempContainer);
@@ -2224,7 +2224,7 @@ void cWorldLoaderHplMap::CombineObjectsAndCreatePhysics(std::vector<cHplMapPhysi
 
 //-----------------------------------------------------------------------
 
-void cWorldLoaderHplMap::CreateStaticObjectEntity(cXmlElement* apElement, tMeshEntityList& alstMeshEntities,
+void cWorldLoaderHplMap::CreateStaticObjectEntity(cXmlElement apElement, tMeshEntityList& alstMeshEntities,
         cRenderableContainer_BoxTree *apContainer)
 {
     ////////////////////////////////
@@ -2555,7 +2555,7 @@ void cWorldLoaderHplMap::CreateShapeBody(cHplMapShapeBody* apShapeBody)
 
 //-----------------------------------------------------------------------
 
-void cWorldLoaderHplMap::CreatePrimitive(    cXmlElement* apElement, tMeshEntityList& alstMeshEntities,
+void cWorldLoaderHplMap::CreatePrimitive(    cXmlElement apElement, tMeshEntityList& alstMeshEntities,
         cRenderableContainer_BoxTree *apContainer)
 {
     ////////////////////////////////
@@ -2670,7 +2670,7 @@ void cWorldLoaderHplMap::CreatePrimitive(    cXmlElement* apElement, tMeshEntity
 
 //-----------------------------------------------------------------------
 
-void cWorldLoaderHplMap::CreateDecal(    cXmlElement* apElement, tMeshEntityList& alstMeshEntities,
+void cWorldLoaderHplMap::CreateDecal(    cXmlElement apElement, tMeshEntityList& alstMeshEntities,
         cRenderableContainer_BoxTree *apDecalContainer)
 {
     ////////////////////////////////
@@ -2705,7 +2705,7 @@ void cWorldLoaderHplMap::CreateDecal(    cXmlElement* apElement, tMeshEntityList
 
     ////////////////////////////////
     //Load Vertex data
-    cXmlElement* pDecalMeshElem = apElement->GetFirstElement("DecalMesh");
+    cXmlElement pDecalMeshElem = apElement->GetFirstElement("DecalMesh");
     cMesh* pMesh = cEngineFileLoading::LoadDecalMeshHelper(pDecalMeshElem, mpGraphics, mpResources, sName, sMaterial, decalColor,
                    apElement->GetAttributeFloat("Offset", 0));
     if(pMesh == NULL)
@@ -2772,7 +2772,7 @@ static cMeshEntity *GetAndRemoveMeshEntity(tMeshEntityList& alstMeshEntities, in
     return NULL;
 }
 
-void cWorldLoaderHplMap::CreateStaticObjectCombo(    cXmlElement* apElement, tMeshEntityList& alstMeshEntities,
+void cWorldLoaderHplMap::CreateStaticObjectCombo(    cXmlElement apElement, tMeshEntityList& alstMeshEntities,
         cRenderableContainer_BoxTree *apContainer)
 {
     tMeshEntityList lstCombineMeshes;
@@ -2832,7 +2832,7 @@ void cWorldLoaderHplMap::CreateStaticObjectCombo(    cXmlElement* apElement, tMe
 
 //-----------------------------------------------------------------------
 
-void cWorldLoaderHplMap::LoadEntities(cXmlElement* apXmlContents)
+void cWorldLoaderHplMap::LoadEntities(cXmlElement apXmlContents)
 {
     if(mlCurrentFlags & eWorldLoadFlag_FastEntityLoad)
     {
@@ -2844,7 +2844,7 @@ void cWorldLoaderHplMap::LoadEntities(cXmlElement* apXmlContents)
 
     /////////////////////////////////////
     //Iterate all entities in contents
-    cXmlElement* pXmlEntities = apXmlContents->GetFirstElement("Entities");
+    cXmlElement pXmlEntities = apXmlContents->GetFirstElement("Entities");
     cXmlNodeListIterator it = pXmlEntities->GetChildIterator();
 
     //Skip reporting static objects since they already loaded from cache
@@ -2853,7 +2853,7 @@ void cWorldLoaderHplMap::LoadEntities(cXmlElement* apXmlContents)
     int lEntityIdx = 0;
     while(it.HasNext())
     {
-        cXmlElement* pXmlEntity = it.Next()->ToElement();
+        cXmlElement pXmlEntity = it.Next();
 
         ReportProgressRange(fEntityProgStart, 0.85f, lEntityIdx++, lEntityCount);
         CreateLoadedEntity(pXmlEntity, &lstLightBillboardListConnections);
@@ -2894,7 +2894,7 @@ void cWorldLoaderHplMap::LoadEntities(cXmlElement* apXmlContents)
 
 //-----------------------------------------------------------------------
 
-void cWorldLoaderHplMap::CreateLoadedEntity(cXmlElement* apElement, tEFL_LightBillboardConnectionList *apLightBillboardList)
+void cWorldLoaderHplMap::CreateLoadedEntity(cXmlElement apElement, tEFL_LightBillboardConnectionList *apLightBillboardList)
 {
     tString sObjectType = apElement->GetValue();
 
@@ -2985,7 +2985,7 @@ void cWorldLoaderHplMap::CreateLoadedEntity(cXmlElement* apElement, tEFL_LightBi
 //-----------------------------------------------------------------------
 
 
-void cWorldLoaderHplMap::LoadEntity(const tString& asName, int alID, bool abActive, const cVector3f& avPos, const cVector3f& avRot, const cVector3f& avScale, cXmlElement* apElement)
+void cWorldLoaderHplMap::LoadEntity(const tString& asName, int alID, bool abActive, const cVector3f& avPos, const cVector3f& avRot, const cVector3f& avScale, cXmlElement apElement)
 {
     cMatrixf mtxTransform = cMath::MatrixRotate(avRot, eEulerRotationOrder_XYZ);
     mtxTransform.SetTranslation(avPos);
@@ -3013,7 +3013,7 @@ void cWorldLoaderHplMap::LoadEntity(const tString& asName, int alID, bool abActi
 
     //User variables
     cResourceVarsObject userVars;
-    cXmlElement *pUserVarsElem = apElement->GetFirstElement("UserVariables");
+    cXmlElement pUserVarsElem = apElement->GetFirstElement("UserVariables");
     if(pUserVarsElem)
     {
         userVars.LoadVariables(pUserVarsElem);
@@ -3028,7 +3028,7 @@ void cWorldLoaderHplMap::LoadEntity(const tString& asName, int alID, bool abActi
 
 //-----------------------------------------------------------------------
 
-void cWorldLoaderHplMap::LoadArea(const tString& asName, int alID, bool abActive, const cVector3f& avPos, const cVector3f& avRot, const cVector3f& avScale, cXmlElement* apElement)
+void cWorldLoaderHplMap::LoadArea(const tString& asName, int alID, bool abActive, const cVector3f& avPos, const cVector3f& avRot, const cVector3f& avScale, cXmlElement apElement)
 {
     cMatrixf mtxTransform = cMath::MatrixRotate(avRot, eEulerRotationOrder_XYZ);
     mtxTransform.SetTranslation(avPos);
@@ -3048,7 +3048,7 @@ void cWorldLoaderHplMap::LoadArea(const tString& asName, int alID, bool abActive
     }
 
     //Load variables
-    cXmlElement *pVarRootElem = apElement->GetFirstElement("UserVariables");
+    cXmlElement pVarRootElem = apElement->GetFirstElement("UserVariables");
     if(pVarRootElem)
     {
         pLoader->LoadVariables(pVarRootElem);

@@ -39,7 +39,9 @@
 // In absence of PUGIXML_CLASS/PUGIXML_FUNCTION definitions PUGIXML_API is used instead
 
 // Tune these constants to adjust memory-related behavior
-// #define PUGIXML_MEMORY_PAGE_SIZE 32768
+// atrim: every document has at least one page, and the .ent files of a map stay loaded with it.
+// Most of them need less than 8 KB.
+#define PUGIXML_MEMORY_PAGE_SIZE 8192
 // #define PUGIXML_MEMORY_OUTPUT_STACK 10240
 // #define PUGIXML_MEMORY_XPATH_PAGE_SIZE 4096
 

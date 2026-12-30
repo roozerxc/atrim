@@ -54,7 +54,7 @@ namespace hpl
 
 //-----------------------------------------------------------------------
 
-cFogArea *cEngineFileLoading::LoadFogArea(cXmlElement* apElement, const tString& asNamePrefix, cWorld *apWorld, bool abStatic)
+cFogArea *cEngineFileLoading::LoadFogArea(cXmlElement apElement, const tString& asNamePrefix, cWorld *apWorld, bool abStatic)
 {
     kBeginWorldEntityLoad();
 
@@ -75,7 +75,7 @@ cFogArea *cEngineFileLoading::LoadFogArea(cXmlElement* apElement, const tString&
 
 //-----------------------------------------------------------------------
 
-cParticleSystem *cEngineFileLoading::LoadParticleSystem(cXmlElement* apElement, const tString& asNamePrefix, cWorld *apWorld)
+cParticleSystem *cEngineFileLoading::LoadParticleSystem(cXmlElement apElement, const tString& asNamePrefix, cWorld *apWorld)
 {
     kBeginWorldEntityLoad();
 
@@ -99,7 +99,7 @@ cParticleSystem *cEngineFileLoading::LoadParticleSystem(cXmlElement* apElement, 
 
 //-----------------------------------------------------------------------
 
-cSoundEntity *cEngineFileLoading::LoadSound(cXmlElement* apElement, const tString& asNamePrefix, cWorld *apWorld)
+cSoundEntity *cEngineFileLoading::LoadSound(cXmlElement apElement, const tString& asNamePrefix, cWorld *apWorld)
 {
     kBeginWorldEntityLoad();
 
@@ -144,7 +144,7 @@ static eBillboardType ToBillboardType(const tString& asType)
     return eBillboardType_Point;
 }
 
-cBillboard *cEngineFileLoading::LoadBillboard(cXmlElement* apElement, const tString& asNamePrefix, cWorld *apWorld, cResources *apResources, bool abStatic,
+cBillboard *cEngineFileLoading::LoadBillboard(cXmlElement apElement, const tString& asNamePrefix, cWorld *apWorld, cResources *apResources, bool abStatic,
         tEFL_LightBillboardConnectionList *apLightBillboardList)
 {
     kBeginWorldEntityLoad();
@@ -218,7 +218,7 @@ static eTextureAnimMode ToTextureAnimMode(const tString& asType)
     return eTextureAnimMode_None;
 }
 
-iLight *cEngineFileLoading::LoadLight(    cXmlElement* apElement, const tString& asNamePrefix, cWorld *apWorld, cResources *apResources, bool abStatic)
+iLight *cEngineFileLoading::LoadLight(    cXmlElement apElement, const tString& asNamePrefix, cWorld *apWorld, cResources *apResources, bool abStatic)
 {
     kBeginWorldEntityLoad();
 
@@ -666,7 +666,7 @@ static void RemoveCoveredDecalParts(tFloatVec *apArrays, tIntVec &avIndices, int
 
 //-----------------------------------------------------------------------
 
-cMesh *cEngineFileLoading::LoadDecalMeshHelper(cXmlElement* apElement, cGraphics* apGraphics, cResources* apResources, const tString& asName, const tString& asMaterial, const cColor& aColor, float afSurfaceOffset)
+cMesh *cEngineFileLoading::LoadDecalMeshHelper(cXmlElement apElement, cGraphics* apGraphics, cResources* apResources, const tString& asName, const tString& asMaterial, const cColor& aColor, float afSurfaceOffset)
 {
     ////////////////////////////////
     //Load Vertex data
@@ -684,12 +684,12 @@ cMesh *cEngineFileLoading::LoadDecalMeshHelper(cXmlElement* apElement, cGraphics
         return NULL;
     }
 
-    cXmlElement *pDataArrayElem[4];
+    cXmlElement pDataArrayElem[4];
     pDataArrayElem[0] = apElement->GetFirstElement("Positions");
     pDataArrayElem[1] = apElement->GetFirstElement("Normals");
     pDataArrayElem[2] = apElement->GetFirstElement("TexCoords");
     pDataArrayElem[3] = apElement->GetFirstElement("Tangents");
-    cXmlElement *pIndicesElem = apElement->GetFirstElement("Indices");
+    cXmlElement pIndicesElem = apElement->GetFirstElement("Indices");
 
     tFloatVec vDataArrays[4];
     tIntVec vIdxArray;
@@ -774,7 +774,7 @@ cMesh *cEngineFileLoading::LoadDecalMeshHelper(cXmlElement* apElement, cGraphics
 
 //-----------------------------------------------------------------------
 
-void cEngineFileLoading::SetupWorldEntity(iEntity3D *apEntity, cXmlElement* apElement)
+void cEngineFileLoading::SetupWorldEntity(iEntity3D *apEntity, cXmlElement apElement)
 {
     if(apEntity == NULL)
     {

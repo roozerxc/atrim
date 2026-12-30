@@ -30,7 +30,7 @@ iLuxInsanityEvent::~iLuxInsanityEvent()
 
 //-----------------------------------------------------------------------
 
-void iLuxInsanityEvent::LoadData(cXmlElement * apVarElem)
+void iLuxInsanityEvent::LoadData(cXmlElement apVarElem)
 {
     msName = apVarElem->GetAttributeString("Name", "Unknown");
     msSet = apVarElem->GetAttributeString("Set", "");
@@ -74,7 +74,7 @@ cLuxInsanityEvent_Bugs::~cLuxInsanityEvent_Bugs()
 
 //-----------------------------------------------------------------------
 
-void cLuxInsanityEvent_Bugs::OnLoadData(cXmlElement * apVarElem)
+void cLuxInsanityEvent_Bugs::OnLoadData(cXmlElement apVarElem)
 {
     tString sImage = apVarElem->GetAttributeString("BugImage", "");
     if(sImage != "")
@@ -313,7 +313,7 @@ cLuxInsanityEvent_Particles::~cLuxInsanityEvent_Particles()
 
 //-----------------------------------------------------------------------
 
-void cLuxInsanityEvent_Particles::OnLoadData(cXmlElement * apVarElem)
+void cLuxInsanityEvent_Particles::OnLoadData(cXmlElement apVarElem)
 {
     msSoundFile = apVarElem->GetAttributeString("SoundFile", "");
     mbLoopSound = apVarElem->GetAttributeBool("LoopSound", false);
@@ -451,7 +451,7 @@ cLuxInsanityEvent_SoundStream::~cLuxInsanityEvent_SoundStream()
 
 //-----------------------------------------------------------------------
 
-void cLuxInsanityEvent_SoundStream::OnLoadData(cXmlElement * apVarElem)
+void cLuxInsanityEvent_SoundStream::OnLoadData(cXmlElement apVarElem)
 {
     msFile = apVarElem->GetAttributeString("File", "");
     mfVolume = apVarElem->GetAttributeFloat("Volume", 1);
@@ -628,7 +628,7 @@ cLuxInsanityEvent_Steps::~cLuxInsanityEvent_Steps()
 
 //-----------------------------------------------------------------------
 
-void cLuxInsanityEvent_Steps::OnLoadData(cXmlElement * apVarElem)
+void cLuxInsanityEvent_Steps::OnLoadData(cXmlElement apVarElem)
 {
     msSound = apVarElem->GetAttributeString("Sound", "");
     mfStepTime = apVarElem->GetAttributeFloat("StepTime", 1);
@@ -1048,7 +1048,7 @@ void cLuxInsanityHandler::LoadEvents(const tString& asFile)
     cXmlNodeListIterator it = pXmlDoc->GetChildIterator();
     while(it.HasNext())
     {
-        cXmlElement *pChildElem = it.Next()->ToElement();
+        cXmlElement pChildElem = it.Next();
 
         tString sType = pChildElem->GetValue();
         iLuxInsanityEvent* pEvent = EventTypeToData(sType);
