@@ -25,6 +25,12 @@ public:
 
     virtual bool IsStereo() = 0;
 
+    //Bytes the decoded sound takes in memory, 0 if it is streamed or silent.
+    virtual size_t GetMemorySize()
+    {
+        return 0;
+    }
+
     bool IsStream()
     {
         return mbStream;

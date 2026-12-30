@@ -113,6 +113,16 @@ int	OAL_Sample_GetChannels(cOAL_Sample* apSample)
 
 //------------------------------------------------------------------------
 
+size_t	OAL_Sample_GetMemorySize(cOAL_Sample* apSample)
+{
+	if (gpDevice == NULL || apSample == NULL) return 0;
+
+	//GetBytesPerSample is for one channel
+	return (size_t)(apSample->GetTotalTime() * apSample->GetFrequency()) * apSample->GetChannels() * apSample->GetBytesPerSample();
+}
+
+//------------------------------------------------------------------------
+
 int	OAL_Stream_GetChannels(cOAL_Stream* apStream)
 {
 	if (gpDevice == NULL) return 0;

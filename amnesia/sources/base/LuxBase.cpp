@@ -2109,6 +2109,10 @@ void cLuxBase::PreloadMapFiles(const tString& asMapName)
 
 //-----------------------------------------------------------------------
 
+//Limit for the sounds PinCommonSounds keeps. Late in the game over 700 sounds are used in two or
+//more maps, and they take about 140 MB decoded.
+static const size_t glMaxPinnedSoundBytes = 32 * 1024 * 1024;
+
 void cLuxBase::PinCommonSounds()
 {
     ////////////////////////////
@@ -2123,35 +2127,75 @@ void cLuxBase::PinCommonSounds()
         }
     }
 
-    std::set<tString> setNames;
+    //Sounds by the number of maps they are used in
+    std::map<int, std::set<tString> > mapNames;
     for(std::map<tString, int>::iterator it = mapCount.begin(); it != mapCount.end(); ++it)
     {
-        if(it->second >= 2 && msetPinnedSounds.find(it->first) == msetPinnedSounds.end())
+        if(it->second >= 2)
         {
-            setNames.insert(it->first);
+            mapNames[it->second].insert(it->first);
         }
     }
 
+    ////////////////////////////
+    // Choose the sounds used in the most maps, until the limit is reached
     cSoundManager *pSoundManager = mpEngine->GetResources()->GetSoundManager();
-    tStringVec vNames;
-    pSoundManager->GetSamplesInDiskOrder(setNames, vNames);
-
-    int lCount = 0;
-    for(size_t i = 0; i < vNames.size(); ++i)
+    std::set<iSoundData *> setSounds;
+    size_t lBytes = 0;
+    bool bFull = false;
+    for(std::map<int, std::set<tString> >::reverse_iterator groupIt = mapNames.rbegin(); groupIt != mapNames.rend() && bFull == false; ++groupIt)
     {
-        iSoundData *pData = pSoundManager->CreateSoundData(vNames[i], false);
-        if(pData)
+        tStringVec vNames;
+        pSoundManager->GetSamplesInDiskOrder(groupIt->second, vNames);
+
+        for(size_t i = 0; i < vNames.size(); ++i)
         {
-            //The extra user keeps it from being freed
-            pData->IncUserCount();
-            msetPinnedSounds.insert(vNames[i]);
-            ++lCount;
+            iSoundData *pData = pSoundManager->CreateSoundData(vNames[i], false);
+            //Two names can be the same sound, with and without the file extension
+            if(pData == NULL || setSounds.find(pData) != setSounds.end())
+            {
+                continue;
+            }
+
+            size_t lSoundBytes = pData->GetMemorySize();
+            if(lBytes + lSoundBytes > glMaxPinnedSoundBytes)
+            {
+                bFull = true;
+                break;
+            }
+
+            lBytes += lSoundBytes;
+            setSounds.insert(pData);
         }
     }
 
-    if(lCount > 0)
+    ////////////////////////////
+    // The extra user keeps a sound from being freed. Sounds that are no longer chosen lose it,
+    // the number of maps they are used in changes as more maps are visited.
+    int lAdded = 0;
+    int lDropped = 0;
+    for(std::set<iSoundData *>::iterator it = setSounds.begin(); it != setSounds.end(); ++it)
     {
-        Log("Kept %d sounds used in several maps loaded (%d in total)\n", lCount, (int)msetPinnedSounds.size());
+        if(msetPinnedSounds.find(*it) == msetPinnedSounds.end())
+        {
+            (*it)->IncUserCount();
+            ++lAdded;
+        }
+    }
+    for(std::set<iSoundData *>::iterator it = msetPinnedSounds.begin(); it != msetPinnedSounds.end(); ++it)
+    {
+        if(setSounds.find(*it) == setSounds.end())
+        {
+            (*it)->DecUserCount();
+            ++lDropped;
+        }
+    }
+    msetPinnedSounds.swap(setSounds);
+
+    if(lAdded > 0 || lDropped > 0)
+    {
+        Log("Kept %d sounds used in several maps loaded: %.1f MB%s (%d added, %d dropped)\n", (int)msetPinnedSounds.size(),
+            (float)lBytes / (1024.0f * 1024.0f), bFull ? ", limit reached" : "", lAdded, lDropped);
     }
 }
 

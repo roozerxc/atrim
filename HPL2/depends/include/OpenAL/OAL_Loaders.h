@@ -23,6 +23,9 @@ void OAL_Stream_SetLoop ( cOAL_Stream* apStream, bool abLoop );
 int OAL_Sample_GetChannels (cOAL_Sample* apSample);
 int OAL_Stream_GetChannels (cOAL_Stream* apStream);
 
+//Bytes the decoded sample takes in memory
+size_t OAL_Sample_GetMemorySize (cOAL_Sample* apSample);
+
 //Channels and length (seconds, 0 if unknown) of a sound file, read from its header without
 //loading it. Works without an OpenAL device, for the silent sound used when there is none.
 bool OAL_File_GetInfo ( const wstring& asFilename, int& alChannels, double& afTotalTime );

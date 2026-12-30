@@ -368,7 +368,7 @@ public:
     tString msSoundPreloadMap;
     bool mbSoundPreloadLoaded;
     bool mbSoundPreloadChanged;
-    std::set<tString> msetPinnedSounds;
+    std::set<iSoundData *> msetPinnedSounds;
     void PinCommonSounds();
     void LoadSoundPreloadList();
     void PreloadMapFiles(const tString& asMapName);

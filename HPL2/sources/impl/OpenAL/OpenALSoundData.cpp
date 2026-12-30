@@ -154,4 +154,16 @@ bool cOpenALSoundData::IsStereo()
 
 //-----------------------------------------------------------------------
 
+size_t cOpenALSoundData::GetMemorySize()
+{
+    if(mbStream || mpSample == NULL)
+    {
+        return 0;
+    }
+
+    return OAL_Sample_GetMemorySize(mpSample);
+}
+
+//-----------------------------------------------------------------------
+
 }

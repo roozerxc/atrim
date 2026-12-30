@@ -25,6 +25,8 @@ public:
 
     bool IsStereo();
 
+    size_t GetMemorySize();
+
     cOAL_Sample    *GetSample()
     {
         return ( mpSample );
