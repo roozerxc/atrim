@@ -1808,6 +1808,7 @@ bool cLuxBase::InitEngine()
     cResources::SetCreateAndLoadCompressedMaps(false);
 
 #ifdef _WIN32
+    cPlatformWin32::LogTimerInfo();
     cPlatformWin32::EnableLowFragmentationHeap();
 
     if(mpConfigHandler->mbFullscreen)

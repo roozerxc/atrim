@@ -32,12 +32,17 @@
 
 #include <algorithm>
 
+// Declared here as <intrin.h> can conflict with <windows.h> in Visual Studio 2005
+extern "C" void __cpuid(int apInfo[4], int alFunction);
+#pragma intrinsic(__cpuid)
+
 namespace hpl
 {
 
 static bool bTimerInitialized = false;
 static LARGE_INTEGER lTimerFrequency;
 static LARGE_INTEGER lTimerStart;
+static const char *gpTimerLockStatus = "could not be locked to one processor";
 
 //-----------------------------------------------------------------------
 
@@ -228,23 +233,41 @@ bool cPlatformWin32::GetFullscreenMonitorRect(int &alX, int &alY, int &alWidth, 
 
 //-----------------------------------------------------------------------
 
-void LockApplicationThread()
+// True if the time stamp counter runs at the same speed whatever the processor's clock speed is
+static bool HasInvariantTsc()
 {
-    // HPET usually runs at ~14.31818 MHz
-    // ACPI timer runs at ~3.579545 MHz
-
-    static LARGE_INTEGER iCpuFreq = {};
-    static bool bFreqQueried = false;
-
-    if(!bFreqQueried)
+    int vInfo[4];
+    __cpuid(vInfo, 0x80000000);
+    if((unsigned int)vInfo[0] < 0x80000007)
     {
-        bFreqQueried = true;
-        QueryPerformanceFrequency(&iCpuFreq);
+        return false;
     }
 
-    // Check if this is on an invariant TSC or safe virtualization
-    if(iCpuFreq.QuadPart >= 10000000)
+    __cpuid(vInfo, 0x80000007);
+    return (vInfo[3] & (1 << 8)) != 0;
+}
+
+//-----------------------------------------------------------------------
+
+void LockApplicationThread()
+{
+    LARGE_INTEGER lFrequency;
+    QueryPerformanceFrequency(&lFrequency);
+
+    // Only Windows XP and older read the time stamp counter (TSC) of the processor directly, and the
+    // frequency is then the processor's clock speed. Each core has its own TSC, which can differ on
+    // old processors, so time could jump when the thread moves to another core.
+    // The other timers are the same on all cores, and far slower: ACPI timer ~3.58 MHz,
+    // Windows 7 and 8 ~2 to 4 MHz, Windows 10 10 MHz, HPET ~14.3 MHz.
+    if(lFrequency.QuadPart < 100000000)
     {
+        gpTimerLockStatus = "same on all processors, no thread lock needed";
+        return;
+    }
+
+    if(HasInvariantTsc())
+    {
+        gpTimerLockStatus = "invariant TSC, no thread lock needed";
         return;
     }
 
@@ -281,12 +304,22 @@ void LockApplicationThread()
                 coreMask <<= 1;
             }
 
-            if(coreMask != 0)
+            if(coreMask != 0 && pSetThreadAffinity(GetCurrentThread(), coreMask) != 0)
             {
-                pSetThreadAffinity(GetCurrentThread(), coreMask);
+                gpTimerLockStatus = "TSC, main thread locked to one processor";
             }
         }
     }
+}
+
+//-----------------------------------------------------------------------
+
+void cPlatformWin32::LogTimerInfo()
+{
+    // Starts the timer if nothing has used it yet
+    cPlatform::GetApplicationTimeX();
+
+    Log(" Timer: %.3f MHz (%s)\n", (double)lTimerFrequency.QuadPart / 1000000.0, gpTimerLockStatus);
 }
 
 //-----------------------------------------------------------------------

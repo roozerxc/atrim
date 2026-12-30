@@ -11,6 +11,12 @@ public:
     void LockApplicationThread();
 
     /**
+     * Logs the frequency of the high resolution timer, and if the main thread had to be locked to one
+     * processor for it. Separate from the lock, as the timer starts before the log file is set.
+     */
+    static void LogTimerInfo();
+
+    /**
      * Makes the process DPI aware: window and screen sizes are then real pixels, and Windows does not
      * stretch the game on a display with scaling (125%, 150%...). Only works before SDL creates its
      * window. Does nothing on Windows versions without DPI scaling.
