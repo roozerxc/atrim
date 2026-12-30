@@ -623,6 +623,9 @@ void cLuxPreMenu::UpdateState()
     {
         if(mfAlphaFade <= 0.0f)
         {
+            cPlatform::LogMemoryUse("showing a pre-menu page");
+            Log("Image sheets: %d\n", gpBase->mpEngine->GetResources()->GetImageManager()->GetBitmapFrameNum());
+
             mfTimer = mpCurrentSection->GetTime();
             mCurrentState = eLuxPreMenuState_ShowPremenuSection;
         }

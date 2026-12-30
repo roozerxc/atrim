@@ -203,4 +203,20 @@ tWString cPlatform::GetScreenshotFileName(const tWString& asDir, const tWString&
 
 //---------------------------------------------------------------
 
+void cPlatform::LogMemoryUse(const char *asStep)
+{
+    static int lLastMB = 0;
+
+    int lUsedMB, lPeakMB, lLargestFreeMB;
+    if(GetMemoryUse(lUsedMB, lPeakMB, lLargestFreeMB) == false)
+    {
+        return;
+    }
+
+    Log("Memory after %s: %d MB (%+d MB)\n", asStep, lUsedMB, lUsedMB - lLastMB);
+    lLastMB = lUsedMB;
+}
+
+//---------------------------------------------------------------
+
 }

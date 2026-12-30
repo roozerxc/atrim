@@ -123,6 +123,12 @@ public:
     static bool GetMemoryUse(int &alUsedMB, int &alPeakMB, int &alLargestFreeMB);
 
     /**
+     * Logs the memory in use and how much it changed since the last call.
+     * \param asStep What was just done, for example "sound".
+     */
+    static void LogMemoryUse(const char *asStep);
+
+    /**
      * Memory installed in the machine in MB, 0 if the system can not tell. A 32 bit game can get a lower
      * number than there is when it is more than 2 GB.
      */

@@ -129,6 +129,7 @@ bool cGraphics::Init(    int alWidth, int alHeight, int alBpp, bool abFullscreen
         mpLowLevelGraphics->Init(alWidth, alHeight, alBpp, abFullscreen, aGpuProgramFormat, asWindowCaption,
                                  avWindowPos);
         mbScreenIsSetup = true;
+        cPlatform::LogMemoryUse("window and OpenGL");
     }
     else
     {

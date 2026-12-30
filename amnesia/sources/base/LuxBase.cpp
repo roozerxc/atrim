@@ -517,6 +517,7 @@ bool cLuxBase::Init(const tString &asCommandline)
     Log("Version %d.%d.%d build %s (%s) %s %s\n\n",
         kCurrentVersion_Major, kCurrentVersion_Minor, kCurrentVersion_Patch, GetBuildID(),
         kCurrentVersion_Branch, cPlatform::GetPlatformName().c_str(), pBuildType);
+    cPlatform::LogMemoryUse("reading the settings");
 
     /////////////////////////////
     // Init the engine
@@ -524,6 +525,7 @@ bool cLuxBase::Init(const tString &asCommandline)
     {
         return false;
     }
+    cPlatform::LogMemoryUse("shader warming, file index and language");
 
     /////////////////////////////
     // Check so all needed features are supported
@@ -538,6 +540,7 @@ bool cLuxBase::Init(const tString &asCommandline)
     {
         return false;
     }
+    cPlatform::LogMemoryUse("game modules and fonts");
 
 
     //////////////////////////

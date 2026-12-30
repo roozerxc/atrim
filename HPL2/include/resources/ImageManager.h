@@ -53,6 +53,15 @@ public:
 
     int CreateFrame(cVector2l avSize);
     void SetFrameLocked(int alHandle, bool abLocked);
+
+    /**
+     * Number of textures that small images are packed into. Each also has a copy in system memory,
+     * normally 1 MB (512x512).
+     */
+    int GetBitmapFrameNum()
+    {
+        return (int)mlstBitmapFrames.size();
+    }
 private:
     iLowLevelGraphics *mpLowLevelGraphics;
     cBitmapLoaderHandler *mpBitmapLoaderHandler;

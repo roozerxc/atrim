@@ -431,6 +431,7 @@ void cEngine::GameInit(iLowLevelEngineSetup *apGameSetup, tFlag alHplSetupFlags,
 
     //Init the resources
     mpResources->Init(mpGraphics, mpSystem, mpSound, mpScene, mpGui, mpPhysics);
+    cPlatform::LogMemoryUse("engine modules");
 
     //Init the graphics
     mpGraphics->Init(    apVars->mGraphics.mvScreenSize.x,
@@ -441,6 +442,7 @@ void cEngine::GameInit(iLowLevelEngineSetup *apGameSetup, tFlag alHplSetupFlags,
                          apVars->mGraphics.msWindowCaption,
                          apVars->mGraphics.mvWindowPosition,
                          mpResources, alHplSetupFlags);
+    cPlatform::LogMemoryUse("renderer");
 
     //Init Sound
     mpSound->Init(mpResources, apVars->mSound.msSoundDeviceName, apVars->mSound.mbSoundHardwareAcceleration, apVars->mSound.mbNoSound,
@@ -454,6 +456,8 @@ void cEngine::GameInit(iLowLevelEngineSetup *apGameSetup, tFlag alHplSetupFlags,
                   apVars->mSound.mlStreamBufferSize,
                   apVars->mSound.mlStreamBufferCount,
                   apVars->mSound.mbLowLevelLogging);
+
+    cPlatform::LogMemoryUse("sound");
 
     //Init physics
     mpPhysics->Init(mpResources);
